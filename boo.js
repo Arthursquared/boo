@@ -195,7 +195,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   function animerEcran(t){
     if(calme){ if(t-dernier>200){ dernier = t; ecran.peindre(cx,t-eveil<3000?'coeur':'logo',.5); dalle.needsUpdate = true; } return; }
     if(scene==='surprise'&&t-debut>6200) jouer(guide?.ecran||'film',t); if(t-dernier<40) return; dernier = t;      // 25 images par seconde suffisent a un petit ecran
-    ecran.peindre(cx,scene,max(0,t-debut)/1000,-axe.rotation.z); dalle.needsUpdate = true;
+    ecran.peindre(cx,scene,max(0,t-debut)/1000,scene==='maison'?guide?.plein||0:-axe.rotation.z); dalle.needsUpdate = true;
   }
 
   /* Geste */
@@ -273,6 +273,8 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     raconter(pose, cran=0){ if(!vitrine){ if(pose&&!guide){ const tours = round(m.y/(2*PI))*2*PI; m.y -= tours; m.cible -= tours; } else if(!pose&&guide){ deFace(); prochain = performance.now()+6000; } if(pose?.dos&&!guide?.dos) guideDos = performance.now()+350; guide = pose; zone.classList.toggle('recit',!!pose); if(scene!=='surprise'||performance.now()-debut>6200) jouer(pose?.ecran||'film'); cadrer(); } axe.rotation.z -= cran; },
     exposer(oui){ vitrine = oui; guide = null; zone.classList.remove('recit'); jouer('film'); m.vy = 0; if(oui){ m.y = calme?0:-2.4; m.vz = calme?0:1.4; versVue(0,0); } else deFace(); prochain = performance.now()+6000; cadrer(); rendu.render(monde,camera); },
     reperes, ouverture:()=>ouvert,
+    // Le milieu de son ecran, dans la page
+    ouEcran(){ repere.set(0,8,9); boo.localToWorld(repere).project(camera); return [(repere.x+1)/2*zone.clientWidth,(1-repere.y)/2*zone.clientHeight]; },
     // Dessine une fois ce qui n'apparait que plus loin, pour que la carte graphique l'ait deja
     preparer(){ for(const k of [1,0]){ ouvrir(k); rendu.render(monde,camera); } },
     voir:i=>versVue(m.y,i),

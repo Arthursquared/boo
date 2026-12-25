@@ -42,7 +42,7 @@ export function creerEcran(logo){
     for(const [ax,ay,bx,by,ra,rb,c,f0] of traits){ const f = f0*(1+extra), s = max(.5,f*1.1), ext = f*3.2+1, m = max(ra,rb)+ext, vx = bx-ax, vy = by-ay, vv = vx*vx+vy*vy+1e-6;
       for(let y=max(0,floor(min(ay,by)-m));y<=min(PY-1,max(ay,by)+m);y++) for(let x=max(0,floor(min(ax,bx)-m));x<=min(PX-1,max(ax,bx)+m);x++){ const k = borne(((x-ax)*vx+(y-ay)*vy)/vv), d = hypot(x-ax-vx*k,y-ay-vy*k)-mix(ra,rb,k); if(d>ext) continue; const n = hasard(x,y,g); let a = 1-doux(-s,s*1.25,d); a = borne(a+(n-.5)*2*a*(1-a)-(n>.84?.08:0)*a); if(d>0&&n>.8+.2*(d/ext)**.8) a = max(a,.6*(1-d/ext)); poser(x,y,c,a*force); } } }
   // La personne qui offre et celle qui recoit : toujours les memes silhouettes, pour qu'on les reconnaisse d'une image a l'autre
-  const TOI = 2, EUX = 0, marcher = (qui,t,extra=0,dx=0) => aerographe(corps(SILHOUETTES[qui],t/PAS/2).map(b=>[b[0]+dx,b[1],b[2]+dx,...b.slice(3)]),t,extra);
+  const TOI = 2, EUX = 0, marcher = (qui,t,extra=0,dx=0,force=1,taille=1) => aerographe(corps(SILHOUETTES[qui],t/PAS/2).map(([ax,ay,bx,by,ra,rb,c,f])=>{ const X = x => PX/2+(x-PX/2)*taille+dx, Y = y => SOL+(y-SOL)*taille; return [X(ax),Y(ay),X(bx),Y(by),ra*taille,rb*taille,c,f*taille]; }),t,extra,force);
   const filet = (t,ou) => { for(let i=0;i<34;i++){ const k = (t*.22+i/34)%1, [x,y] = ou(k), e = min(1,k*6,(1-k)*8), c = i%3?C.turquoise:C.blanc; for(let j=0;j<2;j++) poser(x+(hasard(i,j,7)-.5)*4,y+(hasard(i,j,8)-.5)*5,c,e*(.55+.45*sin(t*7+i*2)**2)); } };
   const marche = (t,force=1) => { const n = t/PAS, i = floor(n)%SILHOUETTES.length, f = n-floor(n); aerographe(corps(SILHOUETTES[i],n/2),t,max(0,1-f/.2,1-(1-f)/.14)*.9,force); };
   // Le mot monte d'un bloc derriere un bord invisible, et repart de la meme facon
@@ -59,14 +59,26 @@ export function creerEcran(logo){
     voix,
     coeur(t){ rect(0,0,PX,PY,C.fond); battre(t,C.blanc); },
     // La surprise : des points s'agitent, deviennent un coeur, puis Boo parle
-    surprise(t){ if(t<1.75) flotter(t,.75); else if(t<4) SCENES.coeur(t-1.75); else voix(t); },
+    surprise(t){ if(t<1.75) flotter(t,.75); else if(t<3.4) SCENES.coeur(t-1.75); else SCENES.bonjour(t-3.4); },
     // La molette : une couronne de crans, celui du haut suit la page
     crans(t,angle){ const n = 24, u = angle/TAU*n; for(let i=0;i<n;i++){ const a = i/n*TAU-PI/2, e = abs(((i-u)%n+n*1.5)%n-n/2), k = max(0,1-e/3.2), r = 24; const x = PX/2+cos(a)*r, y = PY/2+sin(a)*r; for(let j=-1;j<=1;j++) for(let l=-1;l<=1;l++) if(k>.6||!(j&&l)) poser(x+j,y+l,k>0?C.jaune.map(v=>v*(.35+.65*k)):[70,70,74]); } battre(.5,C.rouge); },
     // Un telephone s'approche : des ondes
     ondes(t){ for(let y=0;y<PY;y++) for(let x=0;x<PX;x++){ const d = hypot(x-PX/2+.5,y-PY/2+.5), p = ((d-t*22)%16+16)%16; if(d<5) poser(x,y,C.blanc); else if(p<3&&d<40) poser(x,y,C.turquoise,1-d/42); } },
+    toiSeul(t){ marcher(TOI,t*.8); },
+    euxSeul(t){ marcher(EUX,t*.8); },
     // Un peu de lumiere sort de la tete de l'une, et arrive jusqu'a l'autre
     toi(t){ marcher(TOI,t,0,-14); filet(t,k=>[31+k*60,17-sin(k*PI)*9+sin(k*11+t*2)*2.5*k]); },
     eux(t){ marcher(EUX,t,0,14); filet(t,k=>[-3+k*60,17-sin(k*PI)*9+sin(k*11+t*2)*2.5*(1-k)+k*20]); },
+    // La petite maison : vide et eteinte, puis une lumiere y entre, et quelqu'un y habite. Simple expres : le style des personnages n'est pas choisi
+    maison(t,plein=1){ const k = borne(plein), jour = doux(.2,.9,k), la = doux(.55,.95,k), teinte = (a,b,q=jour) => a.map((v,i)=>mix(v,b[i],q)), mur = teinte([62,66,80],C.jaune), piece = teinte([9,10,15],[112,66,14]);
+      for(let y=4;y<22;y++){ const l = round((y-3)*1.9); rect(PX/2-l,y,l*2,1,piece); rect(PX/2-l-2,y,3,1,mur); rect(PX/2+l-1,y,3,1,mur); }
+      rect(12,22,64,37,piece); rect(10,22,2,37,mur); rect(76,22,2,37,mur); rect(6,59,76,2,mur); rect(58,30,12,12,mur); rect(60,32,8,8,teinte([16,18,28],[40,112,255])); rect(63,32,2,8,mur); rect(60,35,8,2,mur);
+      rect(PX/2-1,6,1,7,mur); rect(PX/2-3,13,5,3,teinte([40,42,52],[255,244,200]));
+      if(k>.02&&la<1) for(let i=0;i<70;i++){ const a = i*2.4+t*(.8+hasard(i,1,9)), r = (3+hasard(i,2,9)*17)*(1-la*.7); if(hasard(i,3,9)<k*2) poser(38+cos(a)*r,42+sin(a)*r*.8,i%3?C.turquoise:C.blanc,(1-la)*(.5+.5*sin(t*6+i)**2)); }
+      // Les cartons se posent un par un
+      const carton = (x,y,l,h,quand) => { const v = borne((la-quand)/.2); if(v<=0) return; y -= round((1-v)*9); rect(x,y,l,h,[196,131,63],v); rect(x+(l>>1)-1,y,2,h,[243,220,174],v); rect(x,y+2,l,1,[120,74,30],v); };
+      carton(48,48,13,11,.3); carton(62,51,11,8,.5); carton(50,38,10,9,.7);
+      if(la>0) marcher(TOI,t*.7,(1-la)*1.4,-16,la,.72); },
     // Elle entre et parle
     bonjour(t){ const dx = -round((1-vif(t%6/.9))*50)-14; marcher(TOI,t,0,dx); if(t%6>.8) for(let i=0;i<5;i++){ const h = max(2,round(abs(sin(t*6.1+i*1.3))*(18-abs(i-2)*4))); rect(52+i*5,round(30-h/2),3,h,C.blanc); } },
     // On essaie plusieurs silhouettes, et on garde la bonne
@@ -84,7 +96,7 @@ export function creerEcran(logo){
       for(let k=0;k<24;k++) for(let e=0;e<2;e++) for(const a of [x+k,x+47-k]) poser(a,y+round(k*.75)+e,[120,120,126]); rect(x+21,y+15,6,6,C.rouge);
       if(v) for(const a of [x-7,x+53]) rect(a,y+8,2,16,C.turquoise); },
     // Ce que l'ecran montre au repos : le mot, le marcheur, les points, le coeur
-    film(t){ t %= 11; if(t<2.4) mot(t-.15,t-2.05); else if(t<5.7) marche(t-2.4,doux(0,.3,t-2.4)*(1-doux(3,3.3,t-2.4))); else if(t<7.6) flotter(t-5.7,.85); else if(t<10.3) battre(t-7.6,C.rouge); },
+    film(t){ t %= 11; if(t<2.4) mot(t-.15,t-2.05); else if(t<5.7) marcher(TOI,t,0,0,doux(0,.3,t-2.4)*(1-doux(3,3.3,t-2.4))); else if(t<7.6) flotter(t-5.7,.85); else if(t<10.3) battre(t-7.6,C.rouge); },
   };
   return {
     // Peint une image de la scene dans un contexte 2D de 88 x 65
