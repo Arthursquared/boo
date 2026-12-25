@@ -58,6 +58,10 @@ svg{display:block}
 #monde{background:linear-gradient(#2566c8,#5d9be6 36%,#8fb9ea 58%)}
 #monde h2{top:calc(var(--m)*.7);font-size:min(11.3vw,var(--h)*.24);line-height:.86;letter-spacing:-.055em;white-space:nowrap}
 #monde p{bottom:var(--bas);max-width:15em;font-weight:600;font-size:var(--sous);line-height:1.12;letter-spacing:-.025em}
+#bowling{background:#2b221d}
+#bowling h2{z-index:1;top:calc(var(--m)*1.1);font-size:min(6.9vw,var(--h)*.135);line-height:.9;letter-spacing:-.05em}
+#bowling p{z-index:1;left:calc(var(--m) + min(6.9vw,var(--h)*.135)*5.9);top:calc(var(--m)*1.1 + min(6.9vw,var(--h)*.135)*.12);font-weight:600;font-size:var(--sous);line-height:1.2;letter-spacing:-.025em}
+.plat #bowling{display:none}
 /* Deux personnes : le jour pour qui donne, la nuit pour qui recoit */
 .gens{padding:clamp(72px,9vw,150px) var(--m)}
 .gens ol{list-style:none;margin-top:clamp(44px,6vw,96px);display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(20px,2.6vw,44px)}
@@ -150,6 +154,8 @@ br.tel{display:none}
   #texte h2.long{font-size:min(8.6vw,var(--h)*0.05)}
   #reperes li{height:calc(12.5px*var(--rang));font-size:12.5px;padding-left:5px}
   br.tel{display:inline}
+  #bowling h2{top:28px;font-size:min(15.4vw,var(--h)*.084)}
+  #bowling p{left:var(--m);top:calc(38px + min(15.4vw,var(--h)*.084)*1.8)}
   #monde h2{top:34px;font-size:min(20.5vw,var(--h)*.125)}
   .gens{padding-block:64px}
   .gens ol{grid-template-columns:1fr;gap:26px;margin-top:32px}
@@ -196,7 +202,7 @@ br.tel{display:none}
 { let l = 0; const doigt = matchMedia('(pointer:coarse)').matches, mesurer = () => { if(doigt&&innerWidth===l) return; l = innerWidth; const s = document.documentElement.style; s.setProperty('--h','100svh'); s.setProperty('--h',Math.min(innerHeight,document.getElementById('jauge').offsetHeight)+'px'); }; mesurer(); addEventListener('resize',mesurer); }
 history.scrollRestoration = 'manual';      // recharger la page la reprend du debut, au lieu de tomber au milieu du recit
 self.Charge = (() => {
-  const POIDS = {"total": 2768047, "programmes": {"boo.js": 44663, "ecran.js": 7040, "recit.js": 1766, "famille.js": 8108, "gamme.js": 1688, "theatre.js": 4203, "personnages.js": 10893, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
+  const POIDS = {"total": 2768205, "programmes": {"boo.js": 44663, "ecran.js": 7040, "recit.js": 1766, "famille.js": 8108, "gamme.js": 1688, "theatre.js": 4361, "personnages.js": 10893, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
   const dedans = document.createElement('div'); dedans.append(...[...boite.children].map(n=>n.cloneNode(true))); jour.append(dedans); jour.ariaHidden = 'true'; boite.append(jour); const chiffres = boite.querySelectorAll('span');
   const avancer = p => { part = Math.max(part,Math.min(1,p)); boite.style.setProperty('--part',part); boite.setAttribute('aria-valuenow',Math.round(part*100)); minuteur ??= setInterval(compter,40); };
   const compter = () => { const but = Math.round(part*100); vu += Math.ceil((but-vu)/6); for(const c of chiffres) c.textContent = vu+'%'; if(vu>=but){ clearInterval(minuteur); minuteur = undefined; } };
@@ -236,6 +242,10 @@ self.Charge = (() => {
 <li><h3>They want more of you</h3><p>They hold their phone to it, once. Now you can send new messages. Boo buzzes, they shake.</p></li>
 </ol></section>
 </div>
+<section id="bowling" class="vue">
+<h2>One of them <br>is you.</h2><canvas aria-hidden="true"></canvas><p>Your face.<br>Your voice.<br>Your terrible jokes.</p>
+</section>
+
 <section id="famille" aria-label="All the colors">
 <h2>Pick yours.</h2>
 <canvas role="img" aria-label="Three Boos, clear, green and blue, standing together"></canvas>
@@ -346,8 +356,8 @@ $$('.vues button').forEach((b,i)=>{ b.onclick = () => boo.voir(i); });
 { const b = $('#panier span'), texte = b.textContent; let fin; $('#panier').onclick = () => { b.textContent = 'Coming soon'; clearTimeout(fin); fin = setTimeout(()=>{ b.textContent = texte; },2600); }; }
 function acheter(coque){ if(coque!==boos[actif].coque) colorer(coque); $('#produit').scrollIntoView({ behavior:calme?'instant':'smooth' }); }
 
-/* Les scenes en 3D : la vallee. Le meme moteur que Boo ; sans 3D, l'image reste */
-if(boo!==inerte){ const theatre = creerTheatre(boo); boo.theatre(theatre); theatre.monter($('#monde'),()=>import('./scenes/vallee.js')); window.__theatre = theatre; }
+/* Les scenes en 3D : la vallee, le bowling. Le meme moteur que Boo ; sans 3D, l'image de la vallee reste, et le bowling s'efface */
+if(boo!==inerte){ const theatre = creerTheatre(boo); boo.theatre(theatre); theatre.monter($('#monde'),()=>import('./scenes/vallee.js')); theatre.monter($('#bowling'),()=>import('./scenes/bowling.js')); window.__theatre = theatre; }
 
 /* Les gestes du recit */
 let don = 0, appuie = false, donne = false, coups = 0, ouvert = 0, parole = '', attente, n = 0;
