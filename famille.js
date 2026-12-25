@@ -54,6 +54,7 @@ export function creerFamille({ rendu, nettete, lampe, modele, habiller, environn
   const sous = e => { const o = toile.getBoundingClientRect(), x = e.clientX-o.left, y = e.clientY-o.top; return boos.findLast(b=>abs(x-b.cx)<larg*.3&&abs(y-b.cy)<haut*.33); };
 
   return {
+    refleter(environnement){ plateau.environment = environnement; },
     installer, nom:e=>toile&&sous(e)?.nom,
     survoler(e){ const b = e?sous(e):null; if(b!==vise&&b) b.t = 0; vise = b||null; return !!b; },
     // Une image de plus. Renvoie vrai si le rendu a servi

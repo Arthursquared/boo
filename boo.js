@@ -123,12 +123,13 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const rendu = new T.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'high-performance' });
   const nettete = r => { rendu.setPixelRatio(r); rendu.transmissionResolutionScale = min(1,1.4/r); };      // ce qu'on voit a travers le plastique est flou : inutile de le calculer en pleine definition
-  nettete(min(devicePixelRatio||1,innerWidth<700?3:2)); rendu.toneMapping = T.NeutralToneMapping; rendu.toneMappingExposure = 1.02;
+  nettete(min(devicePixelRatio||1,innerWidth<700?2.5:2)); rendu.toneMapping = T.NeutralToneMapping; rendu.toneMappingExposure = 1.02;
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFShadowMap; zone.append(rendu.domElement);
   const monde = new T.Scene, camera = new T.PerspectiveCamera(17,1,50,900); monde.background = new T.Color(fond);
   let octets = 0; const recu = n => surCharge?.(octets += n);
   const [gltf, hdr] = await Promise.all([fichier('boo.glb.txt',recu).then(b=>new GLTFLoader().parseAsync(b,'')), fichier('studio.hdr.txt',recu).then(lireHDR), logo.decode().catch(()=>{})]);
-  hdr.mapping = T.EquirectangularReflectionMapping; const p = new T.PMREMGenerator(rendu); monde.environment = p.fromEquirectangular(hdr).texture; monde.environmentRotation.y = -PI/2; hdr.dispose(); p.dispose();
+  hdr.mapping = T.EquirectangularReflectionMapping; monde.environmentRotation.y = -PI/2;
+  const refleter = () => { const p = new T.PMREMGenerator(rendu); monde.environment = p.fromEquirectangular(hdr).texture; hdr.dispose(); p.dispose(); }; refleter();
   monde.environmentIntensity = .95;
   const lampe = (x,y,z,force,champ,flou) => { const l = new T.DirectionalLight('#fff4e6',force); l.position.set(x,y,z); l.castShadow = true; Object.assign(l.shadow.camera,{ left:-champ,right:champ,top:champ,bottom:-champ,near:10,far:champ*5+200 }); l.shadow.mapSize.set(2048,2048); l.shadow.radius = flou; l.shadow.bias = -.0006; l.shadow.normalBias = .1; return l; };
   const soleil = lampe(-46,86,64,1.5,54,5); soleil.target.position.y = 16; monde.add(soleil,soleil.target);
@@ -293,8 +294,8 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     if(axe.userData.v){ axe.rotation.z -= axe.userData.v*dt; axe.userData.v *= exp(-3*dt); if(axe.userData.v<.05) axe.userData.v = 0; }
     animerEcran(t); ouvrir(guide?guide.ouvert:0); allumer(guide?.dos&&!calme?(t-guideDos)/22:1e3);
   }
-  // Le navigateur a repris la carte graphique (page longtemps en arriere-plan) : on repart de zero, a la meme hauteur
-  rendu.domElement.addEventListener('webglcontextlost',e=>e.preventDefault()); rendu.domElement.addEventListener('webglcontextrestored',()=>location.reload());
+  // Le navigateur a repris la carte graphique (memoire, page en arriere-plan) : three renvoie tout, il ne manque que les reflets. La page ne se recharge pas
+  rendu.domElement.addEventListener('webglcontextlost',e=>e.preventDefault()); rendu.domElement.addEventListener('webglcontextrestored',()=>{ refleter(); famille.refleter(monde.environment); taille = ''; cadrer(); });
   let visible = true; new IntersectionObserver(([e])=>{ visible = e.isIntersecting; }).observe(zone);
   let avant = 0, lentes = 0, vues = 0, pair = false;
   const image3D = t => { requestAnimationFrame(image3D); const e = t-avant; avant = t;
