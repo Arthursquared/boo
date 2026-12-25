@@ -230,8 +230,8 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const versVue = (angle,i) => { const t = VUES.map((v,n)=>[abs(angle-v-round((angle-v)/(2*PI))*2*PI),n]).filter(([,n])=>i===undefined||n===i).sort((a,b)=>a[0]-b[0])[0][1]; m.cible = VUES[t]+round((angle-VUES[t])/(2*PI))*2*PI; surVue?.(t); };
   const rayon = new T.Raycaster;
   const viser = e => { const b = zone.getBoundingClientRect(); rayon.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),camera); const o = rayon.intersectObjects(second.k>.5?[boo,second.objet]:[boo],true)[0]?.object; surPrise?.(o?.parent===second.objet?1:0,!!o); return o?.parent===second.objet?null:o; };
-  let doigt = false;                   // au doigt, seul un vrai clic compte : toucher pour arreter le defilement ne fait rien
-  zone.addEventListener('pointerdown',e=>{ if(!e.isPrimary) return; doigt = e.pointerType==='touch'; parcouru = 0; if(doigt&&guide) return; m.tenu = true; m.vy = m.vx = 0; px = e.clientX; py = e.clientY; parcouru = 0; sens = 0; allers = []; zone.setPointerCapture(e.pointerId); });
+  let doigt = false;                   // au doigt, on ne tourne pas Boo : le geste appartient a la page. Seul un vrai clic compte
+  zone.addEventListener('pointerdown',e=>{ if(!e.isPrimary) return; doigt = e.pointerType==='touch'; parcouru = 0; if(doigt) return; m.tenu = true; m.vy = m.vx = 0; px = e.clientX; py = e.clientY; parcouru = 0; sens = 0; allers = []; zone.setPointerCapture(e.pointerId); });
   zone.addEventListener('pointermove',e=>{ if(!m.tenu||!e.isPrimary) return; const dx = e.clientX-px, dy = e.clientY-py, t = performance.now(); px = e.clientX; py = e.clientY; parcouru += abs(dx)+abs(dy);
     m.y += dx*.011; m.vy = borne(dx*.35,-7,7); m.x = borne(m.x+dy*.006,-.7,.9); m.vz += dx*.012;
     const s = abs(dx)>3?Math.sign(dx):0; if(s&&s!==sens){ sens = s; allers = [...allers,t].filter(v=>t-v<900); if(allers.length>=4&&t-eveil>1500){ allers = []; reveiller(t); } } });
@@ -300,7 +300,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   let avant = 0, lentes = 0, vues = 0, pair = false;
   const image3D = t => { requestAnimationFrame(image3D); const e = t-avant; avant = t;
     if(famille.animer(min(.04,e/1000),enMouvement?.())) vues = lentes = 0; if(!visible) return;
-    if(e<400&&++vues>40){ if(e>42) lentes++; if(vues>100){ const r = rendu.getPixelRatio(); if(lentes>30&&r>1.8&&!enMouvement?.()){ nettete(max(1.8,r*.85)); cadrer(); } vues = lentes = 0; } }   // telephone lent : un peu moins de pixels, jamais flou (30 images par seconde en economie d'energie, c'est normal)
+    if(e<400&&++vues>40){ if(e>42) lentes++; if(vues>100){ const r = rendu.getPixelRatio(); if(lentes>30&&r>1.5&&!enMouvement?.()){ nettete(max(1.5,r*.85)); cadrer(); } vues = lentes = 0; } }   // telephone lent : un peu moins de pixels, jamais flou (30 images par seconde en economie d'energie, c'est normal)
     avancer(t,min(.04,e/1000)); rendu.shadowMap.autoUpdate = pair = !pair; rendu.render(monde,camera); rendu.shadowMap.autoUpdate = true; };      // les ombres une image sur deux : invisible, et un tiers de triangles en moins
   // Les programmes de la carte graphique se fabriquent sans bloquer la page, quand le navigateur le permet
   cadrer(); surEtape?.(.2); if(rendu.compileAsync) await Promise.race([rendu.compileAsync(monde,camera).catch(()=>{}),new Promise(f=>setTimeout(f,6000))]); surEtape?.(.4);
