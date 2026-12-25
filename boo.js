@@ -1,0 +1,242 @@
+// Boo en 3D : charge le modele, pose matieres et lumiere, gere le geste. La page ne connait que creerBoo().
+// Une seule scene pour tout le site : la page la deplace ou elle en a besoin (accueil, page produit).
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { COQUES, TOUCHES, CORDES, tenue } from './gamme.js';
+import { creerFamille } from './famille.js';
+
+const { PI, sin, cos, abs, min, max, exp, round, hypot } = Math;
+const borne = T.MathUtils.clamp;
+
+/* ---------- Reglages ---------- */
+const COEUR_FOND = '#e8001c', ENCRE = '#0d0b0b';
+const ECRAN = { px:88, py:65, x:0, y:8.6, l:32.04, h:24.04 };
+const PROFONDEUR_LOGO = -34;
+const LEDS = { pas:1.5, y:-13.4, z:-7.9 };
+// Les trois vues de la page produit, en radians : face, cote de la prise, dos
+export const VUES = [0,-1.13,PI];
+const HAUT = 58.8, BAS = -25.5;          // du haut du mousqueton au bas de la coque, en millimetres
+const CORDE = { r:.55, depart:66, anneaux:72, tour:12 };   // corde fine : prolonge celle du modele jusqu'au-dessus de l'ecran
+
+// Aucun pixel demesure ni invalide : un seul reflet trop fort, vu a travers le plastique, devenait une tache qui clignote
+T.ShaderChunk.opaque_fragment += '\n gl_FragColor.rgb=min(max(gl_FragColor.rgb,vec3(0.)),vec3(3.));';
+
+const image = (l,h,f) => { const c = Object.assign(document.createElement('canvas'),{width:l,height:h}); f(c.getContext('2d')); return c; };
+const texture = (c,srgb=true) => { const t = new T.CanvasTexture(c); if(srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+const greffer = (m,vertex,fragment) => { m.onBeforeCompile = s => { for(const [a,b] of vertex) s.vertexShader = s.vertexShader.replace(a,a+'\n'+b); for(const [a,b] of fragment) s.fragmentShader = s.fragmentShader.replace(a,a+'\n'+b); }; return m; };
+const BRUIT = `float h3(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+float bruit(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
+// Une grande fenetre de studio, vue en reflet : elle balaie les faces planes quand l'objet tourne
+const FENETRE = `float fenetre(vec3 r,float flou){ float x=r.x+r.y*.45; return smoothstep(-.98-flou,-.98+flou,x)*(1.-smoothstep(-.76-flou,-.76+flou,x))+.6*smoothstep(-.71-flou,-.71+flou,x)*(1.-smoothstep(-.66-flou,-.66+flou,x)); }`;
+const POSITION = [['#include <common>','varying vec3 vO,vNo;'],['#include <begin_vertex>','vO=position; vNo=normal;']];
+
+/* ---------- Matieres ---------- */
+function matieres(leds, nl, nh, dalle){
+  const std = o => new T.MeshStandardMaterial({ vertexColors:true, ...o });
+  const plastique = c => new T.MeshPhysicalMaterial({ vertexColors:true, color:c, roughness:.42, clearcoat:.25, clearcoatRoughness:.35 });
+  // Coque : plastique teinte dans la masse, satine, qui laisse passer la lumiere
+  // Epaisseur vraie de la matiere : parois du pourtour vues par la tranche, bords rasants ; ombres de contact autour de chaque piece posee dessus
+  const coque = c => greffer(new T.MeshPhysicalMaterial({ color:c.masse, roughness:.3, ior:1.46, transmission:.84, thickness:1.5, attenuationColor:c.coque, attenuationDistance:3.4, clearcoat:.35, clearcoatRoughness:.16 }), [['#include <common>','varying vec3 vO,vNo; varying mat3 posture;'],['#include <begin_vertex>','vO=position; vNo=normal; posture=mat3(modelMatrix);']], [
+    ['#include <common>','varying vec3 vO,vNo; varying mat3 posture; '+BRUIT+FENETRE+`
+      float arrondi(vec2 p,vec2 d,float r){ vec2 q=abs(p)-d*.5+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
+      float contact(vec3 p,vec3 n){ float a=1.;
+        if(n.z>.3||p.z>4.){ float m=length(p.xy-vec2(14.2,-16.9))-8.15; a*=m<0.?.45:mix(.5,1.,smoothstep(-.2,2.6,m)); }
+        if(n.z>.3){ a*=mix(.62,1.,smoothstep(-.1,1.1,arrondi(p.xy-vec2(0.,8.6),vec2(32.4,24.4),2.8))); float b=min(length(p.xy-vec2(-12.9,-13.6)),length(p.xy-vec2(-3.5,-14.3)))-4.5; a*=mix(.6,1.,smoothstep(-.1,1.3,b)); }
+        if(n.y>.6) a*=mix(.55,1.,smoothstep(1.1,2.4,length(vec2(abs(p.x)-2.9,p.z))));
+        if(n.z<-.6) a*=mix(.6,1.,smoothstep(1.4,2.3,length(vec2(abs(p.x)-15.2,p.y-19.2))));
+        if(n.x>.6) a*=mix(.6,1.,smoothstep(-.1,.9,arrondi(vec2(p.z+.4,p.y-1.),vec2(4.5,10.4),2.25)));
+        return a*mix(.55,1.,smoothstep(.05,.42,abs(p.z+.6))); }`],
+    ['#include <lights_fragment_end>',`float arete=0., satin=material.roughness, epais=material.thickness; { float nv=max(dot(normal,normalize(vViewPosition)),.28), bord=-arrondi(vO.xy,vec2(42.,50.),10.5), plat=smoothstep(.35,.8,abs(vNo.z)), e=fwidth(bord)+.12;
+      float mur=plat*(1.-smoothstep(1.75-e,1.75+e,bord)); arete=plat*smoothstep(1.75-e*1.6,1.75,bord)*(1.-smoothstep(1.75,1.75+e*1.6,bord));
+      material.thickness=epais*(.75+2.2*pow(max(1.-nv,0.),1.6)+1.9*mur); material.roughness=.13+.05*mur; material.diffuseColor=mix(material.diffuseColor,vec3(1.),.33*(1.-mur*.6)); }`],
+    ['#include <transmission_fragment>','material.roughness=satin; { float o=contact(vO,vNo); totalDiffuse=(totalDiffuse+diffuseColor.rgb*(.07+arete*.13))*o; totalSpecular=(totalSpecular+.075*smoothstep(.8,1.,abs(vNo.z))*fenetre(reflect(-normalize(vViewPosition),normal),.09))*o; }'],
+    ['#include <roughnessmap_fragment>','roughnessFactor*=.92+.16*bruit(vO*1.7);'],
+    ['#include <normal_fragment_maps>','{ vec3 g=vec3(bruit(vO*9.),bruit(vO*9.+17.),bruit(vO*9.+41.))-.5; normal=normalize(normal+g*.035*(1.-smoothstep(.05,.2,length(fwidth(vO))))+mat3(viewMatrix)*mat3(posture)*vec3(vO.xy*.0045,0.)*abs(vNo.z)); }'],
+  ]);
+  // Paroi interieure : seulement l'eclat de son arete, peint avant la coque pour etre vu au travers
+  const paroi = new T.ShaderMaterial({ side:T.DoubleSide, depthWrite:false, blending:T.CustomBlending, blendSrc:T.OneFactor, blendDst:T.OneMinusSrcAlphaFactor,
+    vertexShader:'varying vec3 n,v; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); n=normalMatrix*normal; v=-p.xyz; gl_Position=projectionMatrix*p; }',
+    fragmentShader:'varying vec3 n,v; void main(){ float f=pow(max(1.-abs(dot(normalize(n+1e-6),normalize(v))),0.),3.); gl_FragColor=vec4(vec3(.95,.98,1.)*f*.55,f*.6); }' });
+  // L'ecran : une dalle a points fins, du noir entre eux, comme l'animation de demarrage. La lumiere de chaque point est moyennee sur le pixel affiche : pas de moirage
+  const verre = new T.MeshPhysicalMaterial({ color:'#020203', roughness:.06, ior:1.52, emissive:'#fff', emissiveMap:dalle, emissiveIntensity:1 });
+  verre.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vE;').replace('#include <begin_vertex>',`#include <begin_vertex>\nvE=(position.xy-vec2(${ECRAN.x.toFixed(2)},${ECRAN.y.toFixed(2)}))/vec2(${(ECRAN.l-1.5).toFixed(2)},${(ECRAN.h-1.5).toFixed(2)})+.5;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vE; vec2 allume(vec2 x){ return floor(x)*.74+clamp(fract(x)-.13,0.,.74); } '+FENETRE).replace('#include <emissivemap_fragment>',`{ vec2 t=vec2(${ECRAN.px}.,${ECRAN.py}.), q=vE*t, e=max(fwidth(q),1e-4), u=mix((floor(q)+.5)/t,vE,smoothstep(.5,1.,e));
+      vec2 c=(allume(q+e*.5)-allume(q-e*.5))/e; float dedans=step(0.,vE.x)*step(vE.x,1.)*step(0.,vE.y)*step(vE.y,1.);
+      totalEmissiveRadiance=(textureLod(emissiveMap,u,max(log2(max(e.x,e.y)),0.)).rgb*1.35+vec3(.010,.011,.015))*c.x*c.y*dedans; totalEmissiveRadiance+=vec3(.95,.98,1.)*.06*fenetre(reflect(-normalize(vViewPosition),normal)+vec3((vE-.5)*.3,0.),.012); }`); };
+  const acier = std({ color:'#c9c6c1', metalness:1, roughness:.17 });
+  const corde = c => greffer(new T.MeshPhysicalMaterial({ vertexColors:true, color:c, roughness:.62, sheen:.35, sheenRoughness:.5, sheenColor:'#ffffff' }), [['#include <common>','varying vec2 vC;'],['#include <begin_vertex>','vC=uv;']], [
+    ['#include <common>','varying vec2 vC; float tresse(vec2 u){ vec2 q=vec2(u.x*1.9+u.y*4.,u.x*1.9-u.y*4.), f=abs(fract(q)-.5)*2.; float a=mod(floor(q.x)+floor(q.y),2.); float fil=.5+.5*sin((a>.5?q.x:q.y)*25.); return (1.-pow(a>.5?f.y:f.x,2.5))*.85+fil*.15; }'],
+    ['#include <color_fragment>','float tr=tresse(vC); diffuseColor.rgb*=.5+.62*tr;'],
+    ['#include <normal_fragment_maps>','{ vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition); vec3 r1=cross(dy,normal),r2=cross(normal,dx); float d=dot(dx,r1); normal=normalize((abs(d)+1e-9)*normal-sign(d)*(dFdx(tr)*r1+dFdy(tr)*r2)*.07); }'],
+  ]);
+  // Corde d'escalade : gaine tressee, avec un fil temoin d'une autre couleur dans chaque sens
+  const escalade = (c,temoin) => { const o = greffer(new T.MeshStandardMaterial({ vertexColors:true, color:c, roughness:.7 }), [['#include <common>','varying vec2 vC;'],['#include <begin_vertex>','vC=uv;']], [
+    ['#include <common>','varying vec2 vC; uniform vec3 temoin;'],
+    ['#include <color_fragment>','{ vec2 q=vec2(vC.x*2.2+vC.y*8.,vC.x*2.2-vC.y*8.), f=abs(fract(q)-.5)*2., i=mod(floor(q),8.); float a=mod(i.x+i.y,2.), k=a>.5?i.x:i.y; diffuseColor.rgb=mix(diffuseColor.rgb,temoin,step(k,1.5)); diffuseColor.rgb*=.62+.45*(1.-pow(a>.5?f.y:f.x,3.)); }'],
+  ]); const base = o.onBeforeCompile; o.onBeforeCompile = s => { s.uniforms.temoin = { value:new T.Color(temoin) }; base(s); }; return o; };
+  const brosse = greffer(new T.MeshPhysicalMaterial({ vertexColors:true, color:'#d4d5d6', metalness:1, roughness:.34, anisotropy:.88 }), [['#include <common>','varying vec2 vC;'],['#include <begin_vertex>','vC=uv;']], [
+    ['#include <common>','varying vec2 vC; float ha(float x){ return fract(sin(x*91.17)*43758.5453); }'],
+    ['#include <roughnessmap_fragment>','{ float r=vC.y*170., i=floor(r), k=mix(mix(ha(i),ha(i+1.),fract(r)),.5,smoothstep(.12,.45,fwidth(r))); roughnessFactor*=.82+.4*k; diffuseColor.rgb*=.93+.09*k; }'],
+  ]); brosse.defines.USE_UV = '';
+  brosse.anisotropyMap = texture(image(2,2,c=>{ c.fillStyle='rgb(255,128,255)'; c.fillRect(0,0,2,2); }),false);   // sens du brossage : autour de l'axe
+  const M = {
+    paroi, verre, acier, alu_brosse:brosse, gomme:std({ color:'#0b0c0e', roughness:.62 }), noir:std({ color:'#060607', roughness:.7 }),
+    alu:std({ color:'#c9cacc', metalness:1, roughness:.27 }), acier_mat:std({ color:'#b9bcc0', metalness:1, roughness:.4 }), etain:std({ color:'#dfe2e6', metalness:.9, roughness:.35 }), or:std({ color:'#e8b04a', metalness:1, roughness:.3 }),
+    circuit:std({ color:'#eef3f8', roughness:.5 }), circuit_vert:std({ color:'#1d5a3a', roughness:.5 }), puce:std({ color:'#101216', roughness:.5 }), ceramique:std({ color:'#b98a55', roughness:.6 }),
+    plastique_blanc:std({ color:'#f1efe9', roughness:.55 }), fut:std({ color:'#cfe4fb', roughness:.4 }), pochette:std({ color:'#d9dce0', metalness:.75, roughness:.42 }), kapton:std({ color:'#e8a81c', roughness:.35 }), fil_rouge:std({ color:'#c4141c', roughness:.5 }),
+    leds:new T.MeshBasicMaterial({ map:leds, blending:T.AdditiveBlending, depthWrite:false, side:T.DoubleSide, toneMapped:false }),
+  };
+  // Les pistes du circuit, peintes sur la carte blanche
+  greffer(M.circuit, POSITION, [['#include <common>','varying vec3 vO,vNo;'],['#include <color_fragment>',`{ vec2 p=vO.xy; float a=0.; for(int i=0;i<3;i++){ vec2 q=i==0?p:i==1?vec2(p.x+p.y,p.x-p.y)*.7071:p.yx+7.3; float l=abs(fract(q.x/1.25)-.5)*1.25; float z=step(.42,fract(sin(floor(q.x/1.25)*12.7+floor(q.y/7.)*4.1+float(i)*9.)*437.5)); a=max(a,(1.-smoothstep(.12,.2,l))*z*(i==1?step(0.,sin(p.x*.4)*sin(p.y*.5)):.8)); }
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.70,.88),a*.55); }`]]);
+  // Le dos : meme coque, avec la lumiere nette de chaque LED a fleur de plastique
+  const dos = c => { const d = coque(c), base = d.onBeforeCompile; d.onBeforeCompile = s => { base(s); s.uniforms.mot = { value:leds }; s.fragmentShader = s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D mot;').replace('#include <emissivemap_fragment>',`if(vNo.z<-.9){ vec2 l=vec2(-vO.x,vO.y-(${LEDS.y}))/vec2(${(nl*LEDS.pas).toFixed(2)},${(nh*LEDS.pas).toFixed(2)})+.5; if(all(greaterThan(l,vec2(0.)))&&all(lessThan(l,vec2(1.)))) totalEmissiveRadiance+=vec3(1.7)*smoothstep(.55,1.,texture2D(mot,l).g); }`); }; d.customProgramCacheKey = ()=>'dos'; return d; };
+  // Une matiere par couleur, fabriquee a la premiere demande puis gardee
+  const garde = {}, une = (cle,f) => garde[cle] ??= f();
+  M.robe = ({ coque:q, touches:t, corde:l }) => { const c = COQUES[q], d = TOUCHES[t], f = CORDES[l]; return {
+    coque_avant:une('avant '+q,()=>coque(c)), coque_arriere:une('dos '+q,()=>dos(c)), touche1:une('touche '+d.a,()=>plastique(d.a)), touche2:une('touche '+d.b,()=>plastique(d.b)),
+    cordon:une('cordon '+l,()=>corde(f.teinte)), corde:une('corde '+l,()=>escalade(f.teinte,f.temoin)) }; };
+  return M;
+}
+// Habille un exemplaire : pieces communes, puis pieces a la couleur
+const habiller = (objet,M,choix) => { const robe = M.robe(choix); objet.traverse(o=>{ if(!o.isMesh) return; const n = o.userData.matiere ??= o.material.name; o.material = robe[o.name] || robe[n] || M[n] || o.material; }); };
+
+/* ---------- Fichiers : compresses (gzip) puis ecrits en texte (base64), trois fois plus legers a charger ---------- */
+async function fichier(nom, recu){
+  const r = await fetch(new URL(nom,import.meta.url)); if(!r.ok) throw new Error(nom+' : '+r.status);
+  let texte = ''; const lettres = new TextDecoder, flux = r.body.getReader();
+  for(let m; !(m = await flux.read()).done; ){ texte += lettres.decode(m.value,{ stream:true }); recu(m.value.length); }
+  const o = Uint8Array.from(atob(texte.trim()),c=>c.charCodeAt(0));
+  return new Response(new Blob([o]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+function lireHDR(b){ const { data, width, height, type } = new HDRLoader().parse(b), t = new T.DataTexture(data,width,height,T.RGBAFormat,type); t.flipY = true; t.minFilter = t.magFilter = T.LinearFilter; t.colorSpace = T.LinearSRGBColorSpace; t.needsUpdate = true; return t; }
+
+/* ---------- Boo ---------- */
+export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, surVue, surCharge }){
+  const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const rendu = new T.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'high-performance' });
+  const nettete = r => { rendu.setPixelRatio(r); rendu.transmissionResolutionScale = min(1,1.4/r); };      // ce qu'on voit a travers le plastique est flou : inutile de le calculer en pleine definition
+  nettete(min(devicePixelRatio||1,innerWidth<700?3:2)); rendu.toneMapping = T.NeutralToneMapping; rendu.toneMappingExposure = 1.02;
+  rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFShadowMap; zone.append(rendu.domElement);
+  const monde = new T.Scene, camera = new T.PerspectiveCamera(17,1,50,900); monde.background = new T.Color(fond);
+  let octets = 0; const recu = n => surCharge?.(octets += n);
+  const [gltf, hdr] = await Promise.all([fichier('boo.glb.txt',recu).then(b=>new GLTFLoader().parseAsync(b,'')), fichier('studio.hdr.txt',recu).then(lireHDR), logo.decode().catch(()=>{})]);
+  hdr.mapping = T.EquirectangularReflectionMapping; const p = new T.PMREMGenerator(rendu); monde.environment = p.fromEquirectangular(hdr).texture; monde.environmentRotation.y = -PI/2; hdr.dispose(); p.dispose();
+  monde.environmentIntensity = .95;
+  const lampe = (x,y,z,force,champ,flou) => { const l = new T.DirectionalLight('#fff4e6',force); l.position.set(x,y,z); l.castShadow = true; Object.assign(l.shadow.camera,{ left:-champ,right:champ,top:champ,bottom:-champ,near:10,far:champ*5+200 }); l.shadow.mapSize.set(2048,2048); l.shadow.radius = flou; l.shadow.bias = -.0006; l.shadow.normalBias = .1; return l; };
+  const soleil = lampe(-46,86,64,1.5,54,5); soleil.target.position.y = 16; monde.add(soleil,soleil.target);
+
+  // Le logo d'une seule couleur (sans filtre de canvas : Safari ne les connait pas)
+  const teinter = (l,h,couleur) => image(round(l),round(h),c=>{ c.drawImage(logo,0,0,c.canvas.width,c.canvas.height); c.globalCompositeOperation = 'source-in'; c.fillStyle = couleur; c.fillRect(0,0,1e4,1e4); });
+
+  const nl = leds[0].length, nh = leds.length;
+  const mot = texture(image(nl*32,nh*32,c=>{ c.fillStyle='#000'; c.fillRect(0,0,nl*32,nh*32); leds.forEach((r,j)=>[...r].forEach((v,i)=>{ if(v!=='1') return; const x=i*32+16,y=j*32+16, g=c.createRadialGradient(x,y,5,x,y,16); g.addColorStop(0,'#7d93a8'); g.addColorStop(1,'#000'); c.fillStyle=g; c.fillRect(x-16,y-16,32,32); c.fillStyle='#fff'; c.beginPath(); c.roundRect(x-8,y-8,16,16,3); c.fill(); })); }));
+  const pix = image(ECRAN.px,ECRAN.py,()=>{}), cx = pix.getContext('2d'), dalle = texture(pix), M = matieres(mot,nl,nh,dalle);
+
+  const pivot = new T.Group, tour = new T.Group, boo = gltf.scene; monde.add(pivot); pivot.add(tour); tour.add(boo); pivot.position.y = HAUT; tour.position.y = -HAUT;
+  const P = {};
+  boo.traverse(o=>{ if(!o.isMesh) return; P[o.name] = o; const dedans = o.name.startsWith('dedans_')||o.name==='paroi'; o.castShadow = o.receiveShadow = !dedans; if(o.name==='paroi') o.renderOrder = 5; });
+  { const m = new T.Mesh(new T.PlaneGeometry(nl*LEDS.pas,nh*LEDS.pas),M.leds); m.position.set(0,LEDS.y,LEDS.z); m.rotation.y = PI; m.renderOrder = 4; boo.add(m); }
+  habiller(boo,M,choix); const modele = boo.clone();      // le modele sert a la famille
+  // Molette : elle tourne autour de son axe
+  const axe = new T.Group; axe.position.set(14.2,-16.9,0); boo.add(axe); for(const n of ['molette_flanc','molette_face']) axe.attach(P[n]);
+  const touches = [P.touche1,P.touche2].map(o=>{ o.userData = { z:o.position.z, v:0 }; return o; });
+
+  // La corde, du noeud jusqu'au-dessus de l'ecran : un tube dont on deplace l'axe a chaque image
+  const { anneaux:NA, tour:NT } = CORDE, brins = new T.BufferGeometry; {
+    const n = [], u = [], c = [], f = []; for(let i=0;i<=NA;i++) for(let j=0;j<=NT;j++){ const a = j/NT*2*PI; n.push(cos(a),0,-sin(a)); u.push(0,j/NT); c.push(1,1,1); if(i<NA&&j<NT){ const k = i*(NT+1)+j; f.push(k,k+1,k+NT+2,k,k+NT+2,k+NT+1); } }
+    brins.setAttribute('position',new T.BufferAttribute(new Float32Array(n.length),3)); brins.setAttribute('normal',new T.Float32BufferAttribute(n,3)); brins.setAttribute('uv',new T.Float32BufferAttribute(u,2)); brins.setAttribute('color',new T.Float32BufferAttribute(c,3)); brins.setIndex(f); }
+  const corde = new T.Mesh(brins); corde.name = 'corde'; corde.userData.matiere = 'corde'; corde.frustumCulled = false; corde.material = M.robe(choix).corde; monde.add(corde);
+  let plafond = 140; const bas0 = new T.Vector3, dir0 = new T.Vector3;
+  function tendre(s,onde){
+    bas0.set(0,CORDE.depart-HAUT-.4,0).applyEuler(pivot.rotation).add(pivot.position); dir0.set(0,1,0).applyEuler(pivot.rotation);
+    const L = max(10,plafond-bas0.y), p = brins.attributes.position, uv = brins.attributes.uv; let k = 0;
+    for(let i=0;i<=NA;i++){ const u = i/NA, r = 1-u, y = bas0.y+L*u, ventre = sin(PI*u)*u*r*4, mou = (-1.5+.5*sin(s*.7))*ventre+onde*sin(u*9-s*30)*r*sin(PI*min(1,u*3)/2);
+      const x = bas0.x*r*r*(1+2*u)+dir0.x*L*.45*u*r*r+mou, z = bas0.z*r*r*(1+2*u)+dir0.z*L*.45*u*r*r;
+      for(let j=0;j<=NT;j++,k++){ const a = j/NT*2*PI; p.setXYZ(k,x+cos(a)*CORDE.r,y,z-sin(a)*CORDE.r); uv.setX(k,y); } }
+    p.needsUpdate = uv.needsUpdate = true;
+  }
+
+  // Le grand logo, derriere Boo : dans la scene, pour que le plastique le laisse voir et le deforme
+  const mur = new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({ toneMapped:false, depthWrite:false, blending:T.CustomBlending, blendSrc:T.SrcAlphaFactor, blendDst:T.OneMinusSrcAlphaFactor })); mur.renderOrder = -1; mur.position.z = PROFONDEUR_LOGO; monde.add(mur);
+
+  /* Ecran */
+  // Le logo en points : chacun est franchement allume ou eteint, pas de contour baveux
+  const blanc = image(ECRAN.px,ECRAN.py,c=>{ const F = 8, w = 58, h = w*logo.naturalHeight/logo.naturalWidth, grand = image(ECRAN.px*F,ECRAN.py*F,g=>g.drawImage(teinter(w*F,h*F,'#fff'),round((ECRAN.px-w)/2)*F,round((ECRAN.py-h)/2)*F)).getContext('2d').getImageData(0,0,ECRAN.px*F,ECRAN.py*F).data;
+    c.fillStyle = '#fff'; for(let y=0;y<ECRAN.py;y++) for(let x=0;x<ECRAN.px;x++){ let v = 0; for(let j=0;j<F;j++) for(let i=0;i<F;i++) v += grand[((y*F+j)*ECRAN.px*F+x*F+i)*4+3]; if(v/(255*F*F)>.5) c.fillRect(x,y,1,1); } });
+  const COEUR = ['0110110','1111111','1111111','0111110','0011100','0001000'];
+  let eveil = -9e9, vu = '';
+  const battement = a => { const x = a%900; return x<130||(x>230&&x<360) ? 1 : 0; };
+  function dessinerEcran(t){
+    const a = t-eveil, actif = a>380&&a<4200, bat = actif?battement(a):0, cle = actif+'|'+bat; if(cle===vu) return; vu = cle;
+    const W = ECRAN.px, H = ECRAN.py; cx.fillStyle = actif?COEUR_FOND:'#000'; cx.fillRect(0,0,W,H);
+    if(actif){ const k = bat?7:6; cx.fillStyle = '#fff'; COEUR.forEach((r,j)=>[...r].forEach((v,i)=>{ if(v==='1') cx.fillRect(round((W-7*k)/2)+i*k,round((H-6*k)/2)+j*k,k,k); })); }
+    else { cx.drawImage(blanc,0,0); }
+    dalle.needsUpdate = true;
+  }
+
+  /* Geste */
+  let vitrine = false;                 // page produit : il s'arrete sur une vue, et ne se retourne pas tout seul
+  const m = { y:0, vy:0, x:.1, vx:0, z:0, vz:0, cible:0, tenu:false, choc:-9e9 };
+  let prochain = 0, sens = 0, allers = [], px = 0, py = 0, parcouru = 0;
+  const deFace = () => { m.cible = round(m.y/(2*PI))*2*PI; };
+  const reveiller = (t=performance.now()) => { eveil = t; m.choc = t; deFace(); surVue?.(0); prochain = t+9000; navigator.vibrate?.(30); };
+  // La vue la plus proche d'un angle, et le tour le plus court pour y aller
+  const versVue = (angle,i) => { const t = VUES.map((v,n)=>[abs(angle-v-round((angle-v)/(2*PI))*2*PI),n]).filter(([,n])=>i===undefined||n===i).sort((a,b)=>a[0]-b[0])[0][1]; m.cible = VUES[t]+round((angle-VUES[t])/(2*PI))*2*PI; surVue?.(t); };
+  const rayon = new T.Raycaster;
+  const viser = e => { const b = zone.getBoundingClientRect(); rayon.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),camera); return rayon.intersectObject(boo,true)[0]?.object; };
+  zone.addEventListener('pointerdown',e=>{ if(!e.isPrimary) return; m.tenu = true; m.vy = m.vx = 0; px = e.clientX; py = e.clientY; parcouru = 0; sens = 0; allers = []; zone.setPointerCapture(e.pointerId); });
+  zone.addEventListener('pointermove',e=>{ if(!m.tenu||!e.isPrimary) return; const dx = e.clientX-px, dy = e.clientY-py, t = performance.now(); px = e.clientX; py = e.clientY; parcouru += abs(dx)+abs(dy);
+    m.y += dx*.011; m.vy = borne(dx*.35,-7,7); m.x = borne(m.x+dy*.006,-.7,.9); m.vz += dx*.012;
+    const s = abs(dx)>3?Math.sign(dx):0; if(s&&s!==sens){ sens = s; allers = [...allers,t].filter(v=>t-v<900); if(allers.length>=4&&t-eveil>1500){ allers = []; reveiller(t); } } });
+  const lacher = e => { if(!m.tenu) return; m.tenu = false; const t = performance.now();
+    if(e.type==='pointerup'&&parcouru<8){ const o = viser(e); if(o&&!vitrine&&surClic) surClic(); else if(o){ if(o.parent===axe) axe.userData.v = (axe.userData.v||0)+5; else { if(touches.includes(o)) o.userData.v = -34; reveiller(t); } } }
+    if(t-eveil<1500){ deFace(); surVue?.(0); } else if(vitrine) versVue(m.y+m.vy*.22); else m.cible = round((m.y+m.vy*.22)/PI)*PI; prochain = t+9000; };
+  // A la souris : il se balance un peu quand on arrive dessus
+  let dessus = false; zone.addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse'||m.tenu) return; const b = zone.getBoundingClientRect(), { haut, bas } = cadre(), x = e.clientX-b.left-b.width/2, y = e.clientY-b.top, d = abs(x)<(bas-haut)*.26&&y>haut&&y<bas; if(d&&!dessus&&!calme){ m.vz += x<0?1.1:-1.1; m.vy += x<0?.9:-.9; } dessus = d; zone.classList.toggle('dessus',d&&!vitrine); });
+  zone.addEventListener('pointerup',lacher); zone.addEventListener('pointercancel',lacher);
+
+  /* Cadrage : l'objet tient dans l'espace que la page lui donne */
+  function cadrer(){
+    const W = zone.clientWidth, H = zone.clientHeight; if(!W||!H) return; const { haut, bas, marque } = cadre(), k = Math.tan(camera.fov*PI/360)*2/H;      // k : millimetres par pixel, a un millimetre de distance
+    const D = (HAUT-BAS)/(bas-haut)/k, milieu = (HAUT+BAS)/2, decale = round(H/2-(haut+bas)/2);
+    camera.aspect = W/H; camera.position.set(0,milieu,D+9); camera.lookAt(0,milieu,0); camera.near = D-150; camera.far = D+200; camera.setViewOffset(W,H,0,decale,W,H); rendu.setSize(W,H,false);
+    plafond = milieu+(H/2-decale+30)*k*camera.position.z; mur.visible = !!marque; if(!marque) return;
+    const mm = k*(camera.position.z-PROFONDEUR_LOGO), r = rendu.getPixelRatio(), cle = [marque.width,marque.height,r].join();
+    mur.scale.set(marque.width*mm,marque.height*mm,1); mur.position.x = (marque.left+marque.width/2-W/2)*mm; mur.position.y = milieu-(marque.top+marque.height/2+decale-H/2)*mm;
+    if(mur.userData.cle!==cle){ mur.userData.cle = cle; mur.material.map?.dispose(); const t = texture(teinter(marque.width*r,marque.height*r,ENCRE)); t.generateMipmaps = false; t.minFilter = T.LinearFilter; mur.material.map = t; mur.material.needsUpdate = true; }
+  }
+
+  /* La famille, sur la page d'accueil */
+  const contact = texture(image(128,128,c=>{ c.setTransform(1,0,0,.72,64,64); const g = c.createRadialGradient(0,0,18,0,0,52); g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(.5,'rgba(0,0,0,.5)'); g.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(-64,-90,128,180); }));
+  const famille = creerFamille({ rendu, nettete, lampe, modele, habiller:(o,nom)=>habiller(o,M,tenue(nom)), environnement:monde.environment, rotation:monde.environmentRotation, fond, contact, calme, pret:()=>vu==='false|0' });
+
+  /* Mouvement */
+  function avancer(t,dt){
+    if(!m.tenu){
+      if(!calme&&!vitrine&&t>prochain){ if(prochain) m.cible += PI; prochain = t+(round(m.cible/PI)%2?4200:7500); }
+      m.vy += (-9*(m.y-m.cible)-4.6*m.vy)*dt; m.y += m.vy*dt; m.vx += (-14*(m.x-.1)-6*m.vx)*dt; m.x += m.vx*dt;
+    }
+    m.vz += (-32*m.z-2.6*m.vz-m.vy*.35)*dt; m.z = borne(m.z+m.vz*dt,-.5,.5);
+    const c = (t-m.choc)/1000, k = calme||c>1.1?0:sin(c*34)*exp(-4.2*c), s = calme?0:t/1000;
+    tour.rotation.y = m.y-.44+(calme?0:.17*sin(s*.62)); pivot.rotation.set(m.x*.55+.02*sin(s*.8),0,m.z*.5+.018*sin(s*.95)+k*.13); pivot.position.x = m.z*9+(calme?0:.7*sin(s*.7)); boo.rotation.y = k*.1; tendre(s,k*1.6);
+    for(const o of touches){ const u = o.userData; u.v += (-420*(o.position.z-u.z)-30*u.v)*dt; o.position.z = max(o.position.z+u.v*dt,u.z-.8); }
+    if(axe.userData.v){ axe.rotation.z -= axe.userData.v*dt; axe.userData.v *= exp(-3*dt); if(axe.userData.v<.05) axe.userData.v = 0; }
+    dessinerEcran(t);
+  }
+  let visible = true; new IntersectionObserver(([e])=>{ visible = e.isIntersecting; }).observe(zone);
+  let avant = 0, lentes = 0, vues = 0;
+  const image3D = t => { requestAnimationFrame(image3D); const e = t-avant; avant = t;
+    if(famille.animer(min(.04,e/1000))) vues = lentes = 0; if(!visible) return;
+    if(e<400&&++vues>40){ if(e>42) lentes++; if(vues>100){ const r = rendu.getPixelRatio(); if(lentes>30&&r>1.8){ nettete(max(1.8,r*.85)); cadrer(); } vues = lentes = 0; } }   // telephone lent : un peu moins de pixels, jamais flou (30 images par seconde en economie d'energie, c'est normal)
+    avancer(t,min(.04,e/1000)); rendu.render(monde,camera); };
+  cadrer(); new ResizeObserver(()=>{ cadrer(); rendu.render(monde,camera); }).observe(zone);
+  const finirFamille = () => { while(famille.occupee) famille.animer(0); rendu.render(monde,camera); };
+  return { famille, finirFamille, reveiller, T, m, M, P, monde, camera, rendu, avancer, soleil,
+    habiller(choix){ habiller(boo,M,choix); corde.material = M.robe(choix).corde; },
+    balancer(){ if(!calme){ m.vz += .9; m.vy += 1.6; } },
+    exposer(oui){ vitrine = oui; m.vy = 0; if(oui){ m.y = calme?0:-2.4; m.vz = calme?0:1.4; versVue(0,0); } else deFace(); prochain = performance.now()+6000; visible = true; cadrer(); rendu.render(monde,camera); },
+    voir:i=>versVue(m.y,i),
+    demarrer(){ requestAnimationFrame(t=>{ avant = t; prochain = t+6000; if(!calme) m.y = -PI*1.1; image3D(t); }); } };
+}
