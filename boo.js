@@ -119,7 +119,7 @@ function deplier(g){ const { pas, milieu } = g.userData, p = g.attributes.positi
 function lireHDR(b){ const { data, width, height, type } = new HDRLoader().parse(b), t = new T.DataTexture(data,width,height,T.RGBAFormat,type); t.flipY = true; t.minFilter = t.magFilter = T.LinearFilter; t.colorSpace = T.LinearSRGBColorSpace; t.needsUpdate = true; return t; }
 
 /* ---------- Boo ---------- */
-export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, surVue, surPrise, surCharge, enMouvement }){
+export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, surVue, surPrise, surCharge, surEtape, enMouvement }){
   const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const rendu = new T.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'high-performance' });
   const nettete = r => { rendu.setPixelRatio(r); rendu.transmissionResolutionScale = min(1,1.4/r); };      // ce qu'on voit a travers le plastique est flou : inutile de le calculer en pleine definition
@@ -301,7 +301,9 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     if(famille.animer(min(.04,e/1000),enMouvement?.())) vues = lentes = 0; if(!visible) return;
     if(e<400&&++vues>40){ if(e>42) lentes++; if(vues>100){ const r = rendu.getPixelRatio(); if(lentes>30&&r>1.8&&!enMouvement?.()){ nettete(max(1.8,r*.85)); cadrer(); } vues = lentes = 0; } }   // telephone lent : un peu moins de pixels, jamais flou (30 images par seconde en economie d'energie, c'est normal)
     avancer(t,min(.04,e/1000)); rendu.shadowMap.autoUpdate = pair = !pair; rendu.render(monde,camera); rendu.shadowMap.autoUpdate = true; };      // les ombres une image sur deux : invisible, et un tiers de triangles en moins
-  cadrer(); new ResizeObserver(()=>{ cadrer(); rendu.render(monde,camera); }).observe(zone);
+  // Les programmes de la carte graphique se fabriquent sans bloquer la page, quand le navigateur le permet
+  cadrer(); surEtape?.(.2); if(rendu.compileAsync) await Promise.race([rendu.compileAsync(monde,camera).catch(()=>{}),new Promise(f=>setTimeout(f,6000))]); surEtape?.(.4);
+  new ResizeObserver(()=>{ cadrer(); rendu.render(monde,camera); }).observe(zone);
   const finirFamille = () => { while(famille.occupee) famille.animer(0); rendu.render(monde,camera); };
   return { famille, finirFamille, reveiller, T, m, M, P, monde, camera, rendu, avancer, soleil,
     // rang : 0 pour le premier Boo, 1 pour le deuxieme
