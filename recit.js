@@ -1,0 +1,20 @@
+// Le recit : ce que Boo montre pendant qu'on fait defiler l'accueil. Une ligne par chapitre, dans l'ordre des textes de la page.
+// angle et penche en radians ; x, y : le point vise sur l'objet, en millimetres
+// large (ordinateur) et haut (telephone) : agrandissement, puis ou ce point se pose a l'ecran, de 0 a 1
+const { PI, min, max, pow } = Math;
+export const CHAPITRES = [
+  { angle:.1,     penche:.1,  x:0,  y:5,   large:[1.6,.72,.52], haut:[1.4,.5,.42], secoue:true },   // on le secoue
+  { angle:.12,    penche:.34, x:9,  y:-13, large:[3.2,.72,.52], haut:[2.5,.5,.42] },                // la molette
+  { angle:-1.0,   penche:.12, x:0,  y:3,   large:[1.8,.72,.52], haut:[1.7,.5,.42] },                // la coque transparente, la prise
+  { angle:PI+.44, penche:.0,  x:0,  y:0,   large:[1.9,.72,.52], haut:[1.75,.5,.42] },               // le dos allume
+];
+const doux = t => { t = min(1,max(0,(t-.12)/.66)); return t*t*(3-2*t); };
+const entre = (a,b,e) => a+(b-a)*e;
+
+// avancee : 0 sur le premier ecran, puis 1 par chapitre
+export function pose(avancee, large){
+  const i = min(CHAPITRES.length-1,Math.floor(avancee)), e = doux(avancee-i), a = CHAPITRES[i-1], b = CHAPITRES[i], depart = { angle:0, penche:.1 };
+  const vue = (c,base) => { if(!c) return base; const [zoom,tx,ty] = large?c.large:c.haut; return { zoom, x:c.x, y:c.y, tx, ty }; };
+  return { angle:entre((a||depart).angle,b.angle,e), penche:entre((a||depart).penche,b.penche,e),
+    vue(base){ const u = vue(a,base), v = vue(b,base); return { zoom:u.zoom*pow(v.zoom/u.zoom,e), x:entre(u.x,v.x,e), y:entre(u.y,v.y,e), tx:entre(u.tx,v.tx,e), ty:entre(u.ty,v.ty,e) }; } };
+}

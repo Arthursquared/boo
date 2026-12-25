@@ -177,6 +177,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   }
 
   /* Geste */
+  let guide = null;                    // le recit de l'accueil : c'est le defilement qui le tourne
   let vitrine = false;                 // page produit : il s'arrete sur une vue, et ne se retourne pas tout seul
   const m = { y:0, vy:0, x:.1, vx:0, z:0, vz:0, cible:0, tenu:false, choc:-9e9 };
   let prochain = 0, sens = 0, allers = [], px = 0, py = 0, parcouru = 0;
@@ -194,17 +195,22 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     if(e.type==='pointerup'&&parcouru<8){ const o = viser(e); if(o&&!vitrine&&surClic) surClic(); else if(o){ if(o.parent===axe) axe.userData.v = (axe.userData.v||0)+5; else { if(touches.includes(o)) o.userData.v = -34; reveiller(t); } } }
     if(t-eveil<1500){ deFace(); surVue?.(0); } else if(vitrine) versVue(m.y+m.vy*.22); else m.cible = round((m.y+m.vy*.22)/PI)*PI; prochain = t+9000; };
   // A la souris : il se balance un peu quand on arrive dessus
-  let dessus = false; zone.addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse'||m.tenu) return; const b = zone.getBoundingClientRect(), { haut, bas } = cadre(), x = e.clientX-b.left-b.width/2, y = e.clientY-b.top, d = abs(x)<(bas-haut)*.26&&y>haut&&y<bas; if(d&&!dessus&&!calme){ m.vz += x<0?1.1:-1.1; m.vy += x<0?.9:-.9; } dessus = d; zone.classList.toggle('dessus',d&&!vitrine); });
+  let dessus = false; zone.addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse'||m.tenu) return; if(guide){ dessus = false; return zone.classList.remove('dessus'); } const b = zone.getBoundingClientRect(), { haut, bas } = cadre(), x = e.clientX-b.left-b.width/2, y = e.clientY-b.top, d = abs(x)<(bas-haut)*.26&&y>haut&&y<bas; if(d&&!dessus&&!calme){ m.vz += x<0?1.1:-1.1; m.vy += x<0?.9:-.9; } dessus = d; zone.classList.toggle('dessus',d&&!vitrine); });
   zone.addEventListener('pointerup',lacher); zone.addEventListener('pointercancel',lacher);
 
   /* Cadrage : l'objet tient dans l'espace que la page lui donne */
+  let taille = '';
   function cadrer(){
     const W = zone.clientWidth, H = zone.clientHeight; if(!W||!H) return; const { haut, bas, marque } = cadre(), k = Math.tan(camera.fov*PI/360)*2/H;      // k : millimetres par pixel, a un millimetre de distance
     const D = (HAUT-BAS)/(bas-haut)/k, milieu = (HAUT+BAS)/2, decale = round(H/2-(haut+bas)/2);
-    camera.aspect = W/H; camera.position.set(0,milieu,D+9); camera.lookAt(0,milieu,0); camera.near = D-150; camera.far = D+200; camera.setViewOffset(W,H,0,decale,W,H); rendu.setSize(W,H,false);
-    plafond = milieu+(H/2-decale+30)*k*camera.position.z; mur.visible = !!marque; if(!marque) return;
-    const mm = k*(camera.position.z-PROFONDEUR_LOGO), r = rendu.getPixelRatio(), cle = [marque.width,marque.height,r].join();
-    mur.scale.set(marque.width*mm,marque.height*mm,1); mur.position.x = (marque.left+marque.width/2-W/2)*mm; mur.position.y = milieu-(marque.top+marque.height/2+decale-H/2)*mm;
+    camera.aspect = W/H; camera.position.set(0,milieu,D+9); camera.lookAt(0,milieu,0); camera.near = D-150; camera.far = D+200; 
+    // Le recit peut s'approcher d'un point de l'objet : on agrandit une partie de l'image, sans changer la perspective
+    const mmpx = k*camera.position.z, base = { zoom:1, x:0, y:milieu, tx:.5, ty:(haut+bas)/2/H }, v = guide?guide.vue(base):base, ox = W/2+v.x/mmpx-v.tx*W/v.zoom, oy = H/2-(v.y-milieu)/mmpx-v.ty*H/v.zoom;
+    camera.setViewOffset(W,H,ox,oy,W/v.zoom,H/v.zoom); const r = rendu.getPixelRatio(), dim = [W,H,r].join(); if(dim!==taille){ taille = dim; rendu.setSize(W,H,false); }
+    plafond = milieu+(H/2-oy+30)*mmpx; mur.visible = !!marque&&marque.top+marque.height>0; if(!mur.visible) return;
+    const mm = k*(camera.position.z-PROFONDEUR_LOGO), cle = [marque.width,marque.height,r].join();
+    // Il reste a sa place dans la page, meme quand le recit s'approche de l'objet
+    const z = v.zoom; mur.scale.set(marque.width*mm/z,marque.height*mm/z,1); mur.position.x = (ox+(marque.left+marque.width/2)/z-W/2)*mm; mur.position.y = milieu-(oy+(marque.top+marque.height/2)/z-H/2)*mm;
     if(mur.userData.cle!==cle){ mur.userData.cle = cle; mur.material.map?.dispose(); const t = texture(teinter(marque.width*r,marque.height*r,ENCRE)); t.generateMipmaps = false; t.minFilter = T.LinearFilter; mur.material.map = t; mur.material.needsUpdate = true; }
   }
 
@@ -215,8 +221,8 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   /* Mouvement */
   function avancer(t,dt){
     if(!m.tenu){
-      if(!calme&&!vitrine&&t>prochain){ if(prochain) m.cible += PI; prochain = t+(round(m.cible/PI)%2?4200:7500); }
-      m.vy += (-9*(m.y-m.cible)-4.6*m.vy)*dt; m.y += m.vy*dt; m.vx += (-14*(m.x-.1)-6*m.vx)*dt; m.x += m.vx*dt;
+      if(guide) m.cible = guide.angle; else if(!calme&&!vitrine&&t>prochain){ if(prochain) m.cible += PI; prochain = t+(round(m.cible/PI)%2?4200:7500); }
+      const [raideur,frein] = guide?[46,12]:[9,4.6]; m.vy += (-raideur*(m.y-m.cible)-frein*m.vy)*dt; m.y += m.vy*dt; m.vx += (-14*(m.x-(guide?guide.penche:.1))-6*m.vx)*dt; m.x += m.vx*dt;
     }
     m.vz += (-32*m.z-2.6*m.vz-m.vy*.35)*dt; m.z = borne(m.z+m.vz*dt,-.5,.5);
     const c = (t-m.choc)/1000, k = calme||c>1.1?0:sin(c*34)*exp(-4.2*c), s = calme?0:t/1000;
@@ -236,7 +242,9 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   return { famille, finirFamille, reveiller, T, m, M, P, monde, camera, rendu, avancer, soleil,
     habiller(choix){ habiller(boo,M,choix); corde.material = M.robe(choix).corde; },
     balancer(){ if(!calme){ m.vz += .9; m.vy += 1.6; } },
-    exposer(oui){ vitrine = oui; m.vy = 0; if(oui){ m.y = calme?0:-2.4; m.vz = calme?0:1.4; versVue(0,0); } else deFace(); prochain = performance.now()+6000; visible = true; cadrer(); rendu.render(monde,camera); },
+    // Suit le defilement de l'accueil : une pose du recit, ou rien sur le premier ecran. La molette tourne avec la page
+    raconter(pose, cran=0){ if(!vitrine){ if(pose&&!guide){ const tours = round(m.y/(2*PI))*2*PI; m.y -= tours; m.cible -= tours; } else if(!pose&&guide){ deFace(); prochain = performance.now()+6000; } guide = pose; cadrer(); } axe.rotation.z -= cran; },
+    exposer(oui){ vitrine = oui; guide = null; m.vy = 0; if(oui){ m.y = calme?0:-2.4; m.vz = calme?0:1.4; versVue(0,0); } else deFace(); prochain = performance.now()+6000; visible = true; cadrer(); rendu.render(monde,camera); },
     voir:i=>versVue(m.y,i),
     demarrer(){ requestAnimationFrame(t=>{ avant = t; prochain = t+6000; if(!calme) m.y = -PI*1.1; image3D(t); }); } };
 }
