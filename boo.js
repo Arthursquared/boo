@@ -119,7 +119,7 @@ function deplier(g){ const { pas, milieu } = g.userData, p = g.attributes.positi
 function lireHDR(b){ const { data, width, height, type } = new HDRLoader().parse(b), t = new T.DataTexture(data,width,height,T.RGBAFormat,type); t.flipY = true; t.minFilter = t.magFilter = T.LinearFilter; t.colorSpace = T.LinearSRGBColorSpace; t.needsUpdate = true; return t; }
 
 /* ---------- Boo ---------- */
-export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, surVue, surCharge, enMouvement }){
+export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, surVue, surPrise, surCharge, enMouvement }){
   const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const rendu = new T.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'high-performance' });
   const nettete = r => { rendu.setPixelRatio(r); rendu.transmissionResolutionScale = min(1,1.4/r); };      // ce qu'on voit a travers le plastique est flou : inutile de le calculer en pleine definition
@@ -177,15 +177,27 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const { anneaux:NA, tour:NT } = CORDE, brins = new T.BufferGeometry; {
     const n = [], u = [], c = [], f = []; for(let i=0;i<=NA;i++) for(let j=0;j<=NT;j++){ const a = j/NT*2*PI; n.push(cos(a),0,-sin(a)); u.push(0,j/NT); c.push(1,1,1); if(i<NA&&j<NT){ const k = i*(NT+1)+j; f.push(k,k+1,k+NT+2,k,k+NT+2,k+NT+1); } }
     brins.setAttribute('position',new T.BufferAttribute(new Float32Array(n.length),3)); brins.setAttribute('normal',new T.Float32BufferAttribute(n,3)); brins.setAttribute('uv',new T.Float32BufferAttribute(u,2)); brins.setAttribute('color',new T.Float32BufferAttribute(c,3)); brins.setIndex(f); }
-  const corde = new T.Mesh(brins); corde.name = 'corde'; corde.userData.matiere = 'corde'; corde.frustumCulled = false; corde.material = M.robe(choix).corde; monde.add(corde);
+  const brins2 = brins.clone(), corde = new T.Mesh(brins); corde.name = 'corde'; corde.userData.matiere = 'corde'; corde.frustumCulled = false; corde.material = M.robe(choix).corde; monde.add(corde);
   let plafond = 140; const bas0 = new T.Vector3, dir0 = new T.Vector3;
-  function tendre(s,onde){
-    bas0.set(0,CORDE.depart-HAUT-.4,0).applyEuler(pivot.rotation).add(pivot.position); dir0.set(0,1,0).applyEuler(pivot.rotation);
+  function tendre(brins,pivot,ancre,s,onde){
+    bas0.set(0,CORDE.depart-HAUT-.4,0).applyEuler(pivot.rotation).add(pivot.position); bas0.x -= ancre; dir0.set(0,1,0).applyEuler(pivot.rotation);
     const L = max(10,plafond-bas0.y), p = brins.attributes.position, uv = brins.attributes.uv; let k = 0;
     for(let i=0;i<=NA;i++){ const u = i/NA, r = 1-u, y = bas0.y+L*u, ventre = sin(PI*u)*u*r*4, mou = (-1.5+.5*sin(s*.7))*ventre+onde*sin(u*9-s*30)*r*sin(PI*min(1,u*3)/2);
-      const x = bas0.x*r*r*(1+2*u)+dir0.x*L*.45*u*r*r+mou, z = bas0.z*r*r*(1+2*u)+dir0.z*L*.45*u*r*r;
+      const x = ancre+bas0.x*r*r*(1+2*u)+dir0.x*L*.45*u*r*r+mou, z = bas0.z*r*r*(1+2*u)+dir0.z*L*.45*u*r*r;
       for(let j=0;j<=NT;j++,k++){ const a = j/NT*2*PI; p.setXYZ(k,x+cos(a)*CORDE.r,y,z-sin(a)*CORDE.r); uv.setX(k,y); } }
     p.needsUpdate = uv.needsUpdate = true;
+  }
+
+  // Le deuxieme Boo, sur la page produit : il vient se pendre a cote du premier, avec son propre ecran et sa propre corde
+  const ECART = 27, pix2 = image(ECRAN.px,ECRAN.py,()=>{}), cx2 = pix2.getContext('2d'), dalle2 = texture(pix2), M2 = { ...M, verre:M.ecran(dalle2) };
+  const second = { objet:modele.clone(), pivot:new T.Group, tour:new T.Group, corde:new T.Mesh(brins2,corde.material), voulu:false, k:0, v:0, z:0, vz:0, y:0, vy:0 };
+  second.pivot.add(second.tour); second.tour.add(second.objet); second.pivot.position.y = HAUT; second.tour.position.y = -HAUT; second.corde.frustumCulled = false; monde.add(second.pivot,second.corde);
+  const montrer = oui => { second.pivot.visible = second.corde.visible = oui; }; montrer(false); habiller(second.objet,M2,choix);
+  function accompagner(s,dt){
+    const d = second, but = vitrine&&d.voulu?1:0; if(!but&&d.k===0) return;
+    if(calme) d.k = but; else { d.v += (60*(but-d.k)-14*d.v)*dt; d.k += d.v*dt; } if(abs(but-d.k)+abs(d.v)<.002) d.k = but, d.v = 0; else cadrer(); montrer(d.k>0);
+    d.vz += (-32*d.z-2.6*d.vz-m.vy*.35)*dt; d.z = borne(d.z+d.vz*dt,-.5,.5); d.vy += (-11*d.y-4.6*d.vy)*dt; d.y += d.vy*dt;
+    const ancre = ECART+(1-d.k)*90; d.tour.rotation.y = m.y+d.y-.34+(calme?0:.15*sin(s*.55+2)); d.pivot.rotation.set(m.x*.55+.02*sin(s*.7+1),0,d.z*.5+.018*sin(s*.85+2)); d.pivot.position.x = ancre+d.z*9+(calme?0:.7*sin(s*.6+1)); tendre(brins2,d.pivot,ancre,s,0);
   }
 
   // Le grand logo, derriere Boo : dans la scene, pour que le plastique le laisse voir et le deforme
@@ -202,6 +214,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   function animerEcran(t){
     if(calme){ if(t-dernier>200){ dernier = t; ecran.peindre(cx,t-eveil<3000?'coeur':'logo',.5); dalle.needsUpdate = true; } return; }
     if(scene==='surprise'&&t-debut>6200) jouer(guide?.ecran||'film',t); if(t-dernier<40) return; dernier = t;      // 25 images par seconde suffisent a un petit ecran
+    if(second.k>0){ ecran.peindre(cx2,'film',max(0,t-debut)/1000+5); dalle2.needsUpdate = true; }
     ecran.peindre(cx,scene,max(0,t-debut)/1000,scene==='maison'?max(apport,guide?.plein||0):scene==='porte'?{ coups, depuis:(t-coup)/1000 }:-axe.rotation.z); dalle.needsUpdate = true;
   }
 
@@ -215,7 +228,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   // La vue la plus proche d'un angle, et le tour le plus court pour y aller
   const versVue = (angle,i) => { const t = VUES.map((v,n)=>[abs(angle-v-round((angle-v)/(2*PI))*2*PI),n]).filter(([,n])=>i===undefined||n===i).sort((a,b)=>a[0]-b[0])[0][1]; m.cible = VUES[t]+round((angle-VUES[t])/(2*PI))*2*PI; surVue?.(t); };
   const rayon = new T.Raycaster;
-  const viser = e => { const b = zone.getBoundingClientRect(); rayon.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),camera); return rayon.intersectObject(boo,true)[0]?.object; };
+  const viser = e => { const b = zone.getBoundingClientRect(); rayon.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),camera); const o = rayon.intersectObjects(second.k>.5?[boo,second.objet]:[boo],true)[0]?.object; surPrise?.(o?.parent===second.objet?1:0,!!o); return o?.parent===second.objet?null:o; };
   let doigt = false;                   // au doigt, seul un vrai clic compte : toucher pour arreter le defilement ne fait rien
   zone.addEventListener('pointerdown',e=>{ if(!e.isPrimary) return; doigt = e.pointerType==='touch'; parcouru = 0; if(doigt&&guide) return; m.tenu = true; m.vy = m.vx = 0; px = e.clientX; py = e.clientY; parcouru = 0; sens = 0; allers = []; zone.setPointerCapture(e.pointerId); });
   zone.addEventListener('pointermove',e=>{ if(!m.tenu||!e.isPrimary) return; const dx = e.clientX-px, dy = e.clientY-py, t = performance.now(); px = e.clientX; py = e.clientY; parcouru += abs(dx)+abs(dy);
@@ -249,7 +262,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   /* Cadrage : l'objet tient dans l'espace que la page lui donne */
   let taille = '';
   function cadrer(){
-    const W = zone.clientWidth, H = zone.clientHeight; if(!W||!H) return; const { haut, bas, marque } = cadre(), k = Math.tan(camera.fov*PI/360)*2/H;      // k : millimetres par pixel, a un millimetre de distance
+    const W = zone.clientWidth, H = zone.clientHeight; if(!W||!H) return; const { haut, bas, marque } = cadre(second.k), k = Math.tan(camera.fov*PI/360)*2/H;      // k : millimetres par pixel, a un millimetre de distance
     const D = (HAUT-BAS)/(bas-haut)/k, milieu = (HAUT+BAS)/2, decale = round(H/2-(haut+bas)/2);
     camera.aspect = W/H; camera.position.set(0,milieu,D+9); camera.lookAt(0,milieu,0); camera.near = D-150; camera.far = D+200; 
     // Le recit peut s'approcher d'un point de l'objet : on agrandit une partie de l'image, sans changer la perspective
@@ -275,7 +288,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     }
     m.vz += (-32*m.z-2.6*m.vz-m.vy*.35)*dt; m.z = borne(m.z+m.vz*dt,-.5,.5);
     const c = (t-m.choc)/1000, k = calme||c>1.1?0:sin(c*34)*exp(-4.2*c), s = calme?0:t/1000;
-    tour.rotation.y = m.y-.44+(calme?0:.17*sin(s*.62))+(guide?regard.x*.2:0); pivot.rotation.set(m.x*.55+.02*sin(s*.8)+(guide?regard.y*.07:0),0,m.z*.5+.018*sin(s*.95)+k*.13); if(effort>0||nuit!==(guide?.nuit||0)) veiller(); pivot.position.x = m.z*9+(calme?0:.7*sin(s*.7)); boo.rotation.y = k*.1; tendre(s,k*1.6);
+    const a = -ECART*second.k; tour.rotation.y = m.y-.44+.78*second.k+(calme?0:.17*sin(s*.62))+(guide?regard.x*.2:0); pivot.rotation.set(m.x*.55+.02*sin(s*.8)+(guide?regard.y*.07:0),0,m.z*.5+.018*sin(s*.95)+k*.13); if(effort>0||nuit!==(guide?.nuit||0)) veiller(); pivot.position.x = a+m.z*9+(calme?0:.7*sin(s*.7)); boo.rotation.y = k*.1; tendre(brins,pivot,a,s,k*1.6); accompagner(s,dt);
     for(const o of touches){ const u = o.userData; u.v += (-420*(o.position.z-u.z)-30*u.v)*dt; o.position.z = max(o.position.z+u.v*dt,u.z-.8); }
     if(axe.userData.v){ axe.rotation.z -= axe.userData.v*dt; axe.userData.v *= exp(-3*dt); if(axe.userData.v<.05) axe.userData.v = 0; }
     animerEcran(t); ouvrir(guide?guide.ouvert:0); allumer(guide?.dos&&!calme?(t-guideDos)/22:1e3);
@@ -291,11 +304,14 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   cadrer(); new ResizeObserver(()=>{ cadrer(); rendu.render(monde,camera); }).observe(zone);
   const finirFamille = () => { while(famille.occupee) famille.animer(0); rendu.render(monde,camera); };
   return { famille, finirFamille, reveiller, T, m, M, P, monde, camera, rendu, avancer, soleil,
-    habiller(choix){ habiller(boo,M,choix); corde.material = M.robe(choix).corde; },
-    balancer(){ if(!calme){ m.vz += .9; m.vy += 1.6; } },
+    // rang : 0 pour le premier Boo, 1 pour le deuxieme
+    habiller(choix,rang=0){ habiller(rang?second.objet:boo,rang?M2:M,choix); (rang?second.corde:corde).material = M.robe(choix).corde; },
+    balancer(rang=0){ if(calme) return; const b = rang?second:m; b.vz += .9; b.vy += 1.6; },
+    // Un ou deux Boos dans la vitrine
+    doubler(oui){ second.voulu = oui; },
     // Suit le defilement de l'accueil : une pose du recit, ou rien sur le premier ecran. La molette tourne avec la page
     raconter(pose, cran=0){ if(!vitrine){ if(pose&&!guide){ const tours = round(m.y/(2*PI))*2*PI; m.y -= tours; m.cible -= tours; } else if(!pose&&guide){ deFace(); prochain = performance.now()+6000; } if(pose?.dos&&!guide?.dos) guideDos = performance.now()+350; guide = pose; zone.classList.toggle('recit',!!pose); if(performance.now()>tenuJusqu) jouer(pose?.ecran||'film'); veiller(); cadrer(); } axe.rotation.z -= cran; },
-    exposer(oui){ vitrine = oui; guide = null; tenuJusqu = 0; eclairer(0); zone.classList.remove('recit'); jouer('film'); m.vy = 0; if(oui){ m.y = calme?0:-2.4; m.vz = calme?0:1.4; versVue(0,0); } else deFace(); prochain = performance.now()+6000; cadrer(); rendu.render(monde,camera); },
+    exposer(oui){ vitrine = oui; second.k = oui&&second.voulu?1:0; second.v = 0; montrer(second.k>0); guide = null; tenuJusqu = 0; eclairer(0); zone.classList.remove('recit'); jouer('film'); m.vy = 0; if(oui){ m.y = calme?0:-2.4; m.vz = calme?0:1.4; versVue(0,0); } else deFace(); prochain = performance.now()+6000; cadrer(); rendu.render(monde,camera); },
     nuit:()=>nuit, nuitBouge:()=>nuit!==(guide?.nuit||0)||effort>0||rebond.x!==0||rebond.v!==0,
     // Rester appuye : donne va de 0 a 1, appuie dit si le doigt est pose
     // Une fois tout donne, la lumiere revient lentement, avec l'onde
@@ -310,7 +326,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     // Le milieu de son ecran, dans la page
     ouEcran(){ repere.set(0,8,9); boo.localToWorld(repere).project(camera); return [(repere.x+1)/2*zone.clientWidth,(1-repere.y)/2*zone.clientHeight]; },
     // Dessine une fois ce qui n'apparait que plus loin, pour que la carte graphique l'ait deja
-    preparer(){ for(const k of [1,0]){ ouvrir(k); rendu.render(monde,camera); } },
+    preparer(){ montrer(true); for(const k of [1,0]){ ouvrir(k); rendu.render(monde,camera); montrer(false); } },
     voir:i=>versVue(m.y,i),
     demarrer(){ requestAnimationFrame(t=>{ avant = t; prochain = t+6000; if(!calme) m.y = -PI*1.1; image3D(t); }); } };
 }

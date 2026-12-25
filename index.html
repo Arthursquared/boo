@@ -55,19 +55,29 @@ svg{display:block}
 
 /* L'achat : une phrase, dont on change les mots */
 #produit{display:grid;grid-template-columns:1fr 1fr;min-height:100vh;min-height:100svh;background:#fff}
-.vitrine{position:relative;background:var(--jour);overflow:hidden;min-height:50svh}
+.vitrine{position:sticky;top:0;align-self:start;height:100vh;height:100svh;background:var(--jour);overflow:hidden}
 .vitrine .vues{position:absolute;z-index:1;left:0;right:0;bottom:clamp(18px,3vh,34px);display:flex;justify-content:center;gap:1.3em}
 .vues button,#phrase button{padding:.1em 0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}
 .vues button{opacity:.45;text-decoration:none}
 .vues [aria-pressed=true]{opacity:1}
 .choix{padding:var(--m);display:flex;flex-direction:column;justify-content:space-between;gap:36px}
-#phrase{font-size:var(--grand);line-height:1.12;letter-spacing:-.012em;text-wrap:pretty}
+#phrase{font-size:var(--grand);line-height:1.12;letter-spacing:-.012em}
+#phrase p{text-wrap:pretty}
+#phrase p+p{margin-top:.5em}
+#phrase .autre{color:#8b8b88}
 #phrase button{padding:0;letter-spacing:inherit;text-align:left}
 #phrase button:not([aria-expanded=true]){text-decoration-color:rgb(0 0 0/.28)}
+.plus{display:grid;gap:18px;font-size:var(--dit);line-height:1.25}
+.plus>button{justify-self:start;text-align:left;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}
+.plus div{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.plus .cordes{flex-wrap:nowrap;gap:12px}
+.cordes button{width:34px;height:34px;border-radius:50%;background:var(--rond)}
+.cordes [aria-pressed=true]{outline:1px solid #000;outline-offset:3px}
+#caisse{display:flex;justify-content:space-between;align-items:baseline;gap:1em;font-size:var(--grand);line-height:1.1;letter-spacing:-.012em;margin-bottom:.35em}
 .ronds{display:flex;flex-wrap:wrap;gap:14px}
 .ronds button{width:52px;height:52px;border-radius:50%;background:var(--rond);box-shadow:inset 0 0 0 1px rgb(0 0 0/.12)}
 .ronds [aria-checked=true]{outline:1px solid #000;outline-offset:4px}
-#panier{font-size:var(--grand);line-height:1.1;letter-spacing:-.012em;text-align:left;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.14em;margin-top:.3em}
+#panier{font-size:var(--grand);line-height:1.1;letter-spacing:-.012em;text-align:left;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.14em}
 @media(hover:hover){.vues button:hover{opacity:1}#phrase button:hover{text-decoration-color:#000}#panier:hover{text-decoration-thickness:4px}}
 
 /* Ce qu'il y a dedans, et les questions : du texte, simplement */
@@ -96,7 +106,8 @@ footer svg+svg{height:14px;width:auto;margin:22px auto 0}
   #deux{font-size:clamp(25px,7.2vw,40px)}
   .page{row-gap:34px}
   #produit{display:flex;flex-direction:column}
-  .vitrine{height:min(46svh,100svh - 370px);min-height:200px;flex:none}
+  .vitrine{height:min(44svh,100svh - 330px);min-height:200px;width:100%;flex:none;z-index:1}
+  #phrase{font-size:28px}
   .choix{flex:1;gap:26px}
   .ronds{gap:12px}
   .ronds button{width:min(52px,9.2vw);height:min(52px,9.2vw)}
@@ -137,9 +148,13 @@ html.plat{scroll-snap-type:none}
 <section id="produit" aria-label="Buy Boo">
 <div class="vitrine"><div class="vues"><button type="button">Front</button><button type="button">Side</button><button type="button">Back</button></div></div>
 <div class="choix">
-<h2 id="phrase">One <button type="button" data-rayon="coque"></button> Boo, with <button type="button" data-rayon="touches"></button> buttons, on a <button type="button" data-rayon="corde"></button> cord.</h2>
+<h2 id="phrase">
+<p>One <button type="button" data-rayon="coque"></button> Boo, with <button type="button" data-rayon="touches"></button> buttons, on a <button type="button" data-rayon="corde"></button> cord.</p>
+<p>And one <button type="button" data-rayon="coque"></button> Boo, with <button type="button" data-rayon="touches"></button> buttons, on a <button type="button" data-rayon="corde"></button> cord.</p>
+</h2>
 <div class="ronds" role="radiogroup"></div>
-<div><p>About 5 cm tall. We have not set the price yet.</p><button type="button" id="panier" aria-live="polite">Add to cart</button></div>
+<div class="plus"><button type="button" id="paire"></button><div><span id="encore"></span><div class="cordes" role="group" aria-label="Spare cords"></div></div></div>
+<div><div id="caisse"><output id="total"></output><button type="button" id="panier" aria-live="polite">Add to cart</button></div><p>Boo is not on sale yet, and prices can still change.</p></div>
 </div>
 </section>
 <section class="page" id="technique">
@@ -180,20 +195,20 @@ html.plat{scroll-snap-type:none}
 <script type="module">
 import { creerBoo } from './boo.js';
 import { SCENES, pose, doux } from './recit.js';
-import { COQUES, TOUCHES, CORDES, tenue } from './gamme.js';
+import { COQUES, TOUCHES, CORDES, PRIX, total, tenue } from './gamme.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], racine = document.documentElement, plan = $('#plan'), scene = $('#scene'), vitrine = $('.vitrine'), toile = $('#famille canvas'), deux = $('#deux');
 const large = () => innerWidth>innerHeight*.9, calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const logo = new Image; logo.src = 'data:image/svg+xml,'+encodeURIComponent($('#marque svg').outerHTML);
-let choix = tenue('blue'), surProduit = false, dernierGeste = 0;
+let surProduit = false, dernierGeste = 0;
 
 /* La place de Boo : sous le grand nom, ou au milieu de la vitrine */
-const cadre = () => { const o = scene.getBoundingClientRect(); if(surProduit){ const h = Math.min(o.height*(large()?.72:.71),o.width*1.3), haut = (o.height-h)*(large()?.42:.14); return { haut, bas:haut+h }; }
+const cadre = (paire=0) => { const o = scene.getBoundingClientRect(); if(surProduit){ const h = Math.min(o.height*(large()?.72:.71),o.width*(1.3-.54*paire)), haut = (o.height-h)*(large()?.42:.14); return { haut, bas:haut+h }; }
   const m = $('#marque').getBoundingClientRect(), H = plan.clientHeight, haut = large()?H*.16:m.height*.42; return { marque:{ left:m.left-o.left, top:m.top-o.top, width:m.width, height:m.height }, haut, bas:large()?H*.86:haut+Math.min(o.width*.8,H*.56) }; };
 
 /* Le chargement : le jour se leve. Les fichiers comptent pour 90 %, la preparation de l'image pour le reste */
 const charge = $('#charge'), avancement = part => { charge.style.setProperty('--part',part); charge.ariaValueNow = Math.round(part*100); };
 const inerte = new Proxy(()=>inerte,{ get:()=>inerte, apply:()=>inerte });      // tient lieu de Boo quand il n'y a pas de 3D
-const boo = await creerBoo(scene,{ surCharge:octets=>avancement(Math.min(1,octets/1806920)*.9), logo, leds:["10000000000000000000", "10000000000000000000", "10000000000000000000", "11111000111100011110", "10000101000010100001", "10000101000010100001", "10000101000010100001", "10000101000010100001", "11111000111100011110"], fond:'#f4f4f3', choix, cadre, enMouvement:()=>performance.now()-dernierGeste<180, surVue:montrerVue }).catch(e=>{ racine.classList.add('plat'); charge.remove(); console.warn('Boo sans 3D :',e.message); }) || inerte;
+const boo = await creerBoo(scene,{ surCharge:octets=>avancement(Math.min(1,octets/1806920)*.9), logo, leds:["10000000000000000000", "10000000000000000000", "10000000000000000000", "11111000111100011110", "10000101000010100001", "10000101000010100001", "10000101000010100001", "10000101000010100001", "11111000111100011110"], fond:'#f4f4f3', choix:tenue('blue'), cadre, surPrise:(rang,oui)=>{ if(oui&&surProduit) prendre(rang); }, enMouvement:()=>performance.now()-dernierGeste<180, surVue:montrerVue }).catch(e=>{ racine.classList.add('plat'); charge.remove(); console.warn('Boo sans 3D :',e.message); }) || inerte;
 
 /* La famille : coque, position a l'ecran (0 a 1), angle */
 const PLANS = {
@@ -207,22 +222,32 @@ toile.addEventListener('click',e=>{ const nom = boo.famille.nom(e); if(nom) ache
 
 /* L'achat : chaque mot souligne ouvre ses couleurs */
 const RAYONS = { coque:['Shell',COQUES,c=>c.pastille], touches:['Buttons',TOUCHES,t=>`linear-gradient(90deg,${t.a} 50%,${t.b} 50%)`], corde:['Cord',CORDES,c=>c.teinte] }, mots = g => g.nom.toLowerCase().replace(', ',' and ');
-let rayon = 'coque', libre = new Set;      // libre : ce que le client a choisi lui-meme ; le reste suit la coque
+// Les Boos du panier. libre : ce que le client a choisi lui-meme ; le reste suit la coque
+const boos = [tenue('blue'),tenue('pink')].map(choix=>({ choix, libre:new Set })), phrases = $$('#phrase p'), cordes = new Set; let rayon = 'coque', actif = 0, deuxBoos = false, essai;
 function montrerVue(i){ $$('.vues button').forEach((b,n)=>{ b.ariaPressed = n===i; }); }
 function afficher(){
-  for(const b of $$('[data-rayon]')){ const [,gamme] = RAYONS[b.dataset.rayon]; b.textContent = mots(gamme[choix[b.dataset.rayon]]); b.ariaExpanded = b.dataset.rayon===rayon; }
+  phrases.forEach((p,i)=>{ p.hidden = i>0&&!deuxBoos; p.classList.toggle('autre',i!==actif); for(const b of p.querySelectorAll('button')){ b.textContent = mots(RAYONS[b.dataset.rayon][1][boos[i].choix[b.dataset.rayon]]); b.ariaExpanded = i===actif&&b.dataset.rayon===rayon; } });
   const [titre,gamme,pastille] = RAYONS[rayon]; $('.ronds').ariaLabel = titre;
-  $('.ronds').replaceChildren(...Object.entries(gamme).map(([cle,g])=>{ const b = Object.assign(document.createElement('button'),{ type:'button', role:'radio', ariaLabel:g.nom, ariaChecked:choix[rayon]===cle, onclick(){ choisir(cle); } }); b.style.setProperty('--rond',pastille(g)); return b; }));
+  $('.ronds').replaceChildren(...Object.entries(gamme).map(([cle,g])=>rond(g.nom,pastille(g),{ role:'radio', ariaChecked:boos[actif].choix[rayon]===cle },()=>choisir(cle))));
+  $('#paire').textContent = deuxBoos?`Take just one, \u20ac${PRIX.un}.`:`One for each of you, \u20ac${PRIX.deux} each.`;
+  $('#encore').textContent = `Spare cords, \u20ac${PRIX.corde} each, \u20ac${PRIX.cordes} for two.`; $('#total').textContent = '\u20ac'+total(deuxBoos?2:1,cordes.size);
 }
+const rond = (nom,fond,etat,onclick) => { const b = Object.assign(document.createElement('button'),{ type:'button', ariaLabel:nom, onclick, ...etat }); b.style.setProperty('--rond',fond); return b; };
+const vetir = (rang=actif) => { boo.habiller(boos[rang].choix,rang); boo.balancer(rang); };
+function habillerDe(coque){ const b = boos[actif], t = tenue(coque); b.choix = { coque, touches:b.libre.has('touches')?b.choix.touches:t.touches, corde:b.libre.has('corde')?b.choix.corde:t.corde }; }
 function choisir(cle){
-  if(rayon==='coque'){ const t = tenue(cle); choix = { coque:cle, touches:libre.has('touches')?choix.touches:t.touches, corde:libre.has('corde')?choix.corde:t.corde }; } else { libre.add(rayon); choix = { ...choix, [rayon]:cle }; boo.voir(0); }
-  boo.habiller(choix); boo.balancer(); const i = $$('.ronds button').indexOf(document.activeElement); afficher(); if(i>=0) $$('.ronds button')[i].focus({ preventScroll:true });
+  clearTimeout(essai); const b = boos[actif]; if(rayon==='coque') habillerDe(cle); else { b.libre.add(rayon); b.choix = { ...b.choix, [rayon]:cle }; boo.voir(0); }
+  vetir(); const i = $$('.ronds button').indexOf(document.activeElement); afficher(); if(i>=0) $$('.ronds button')[i].focus({ preventScroll:true });
 }
-for(const b of $$('[data-rayon]')) b.onclick = () => { rayon = b.dataset.rayon; afficher(); };
+function prendre(rang){ if(rang!==actif){ actif = rang; afficher(); } }
+phrases.forEach((p,i)=>{ for(const b of p.querySelectorAll('button')) b.onclick = () => { actif = i; rayon = b.dataset.rayon; afficher(); }; });
+$('#paire').onclick = () => { deuxBoos = !deuxBoos; actif = deuxBoos?1:0; rayon = 'coque'; if(deuxBoos){ if(boos[0].choix.coque===boos[1].choix.coque) habillerDe(boos[0].choix.coque==='pink'?'blue':'pink'); vetir(1); } boo.voir(0); boo.doubler(deuxBoos); afficher(); };
+// Une corde en plus : Boo l'essaie un instant, puis remet la sienne
+$('.cordes').append(...Object.entries(CORDES).map(([cle,c])=>rond(c.nom+' cord',c.teinte,{ ariaPressed:'false' },e=>{ const oui = !cordes.delete(cle); if(oui) cordes.add(cle); e.currentTarget.ariaPressed = oui; clearTimeout(essai); if(oui){ const rang = actif; boo.habiller({ ...boos[rang].choix, corde:cle },rang); boo.balancer(rang); essai = setTimeout(()=>vetir(rang),2600); } else vetir(); afficher(); })));
 $$('.vues button').forEach((b,i)=>{ b.onclick = () => boo.voir(i); });
 // La vente n'est pas ouverte : le bouton le dit, et ne prend pas d'argent
 { const b = $('#panier'), texte = b.textContent; let fin; b.onclick = () => { b.textContent = 'Coming soon'; clearTimeout(fin); fin = setTimeout(()=>{ b.textContent = texte; },2600); }; }
-function acheter(coque){ if(coque!==choix.coque){ libre = new Set; choix = tenue(coque); boo.habiller(choix); } rayon = 'coque'; afficher(); $('#produit').scrollIntoView(); }
+function acheter(coque){ if(coque!==boos[actif].choix.coque){ boos[actif].libre = new Set; habillerDe(coque); vetir(); } rayon = 'coque'; afficher(); $('#produit').scrollIntoView(); }
 
 /* Les gestes du recit */
 const MOTS = ['I still have your hoodie. No, you can\u2019t have it back.','Look up. OK, now smile. Perfect.','I miss your terrible singing.','You were right. Don\u2019t get used to it.','I saved you the last bite. Then I ate it. Sorry.','Drink some water. Love, me.','I like you more than pizza. Slightly.','Text me when you\u2019re home. Always.','I practised this message. It went better in the shower.'];
@@ -253,7 +278,7 @@ function defiler(dt){
 }
 // Changer Boo de place coute une image : on le fait quand la page est immobile, ou juste avant qu'on le voie
 function demenager(y,h){
-  const d = deux.offsetTop, f = y+vitrine.getBoundingClientRect().top, pause = performance.now()-dernierGeste>180, achat = y<d+h*.4?false:y>f-h*1.4?true:pause?y>(d+f)/2:surProduit; if(achat===surProduit) return false;
+  const d = deux.offsetTop, f = $('#produit').offsetTop, pause = performance.now()-dernierGeste>180, achat = y<d+h*.4?false:y>f-h*1.4?true:pause?y>(d+f)/2:surProduit; if(achat===surProduit) return false;
   surProduit = achat; (achat?vitrine:plan).prepend(scene); boo.exposer(achat); return true;
 }
 /* Aimant : arretee entre deux scenes, la page finit le chemin, dans le sens ou on allait */
