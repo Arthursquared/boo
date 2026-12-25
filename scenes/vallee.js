@@ -100,6 +100,6 @@ export async function creer({ T, personnages, boo }){
       for(const g of gens){ const j = t-g.joie, enJoie = j>=0&&j<2.1, o = g.p.objet, geste = enJoie?(g.geste==='assis'?'assis':'saute'):j>=2.1&&j<4&&g.geste==='regarde'?'applaudit':g.geste; g.p.faire(geste).visage({ rire:j>=0&&j<4.2||g.geste==='danse'||g.geste==='coucou' });
         // De temps en temps, l'un d'eux se retourne vers nous
         const tour = g.geste==='coucou'?0:g.geste==='danse'?.5*sin(t*.5):g.vers+(enJoie?0:0), o2 = tour-o.rotation.y; o.rotation.y += (atan2(sin(o2),cos(o2)))*min(1,dt*4); g.p.vivre(t,dt); if(g.geste==='assis') o.position.y = relief(o.position.x,o.position.z)-1.62; }
-      { const v = sin(t*.9)>.2; perche.vivre(t,dt); if(v){ const a = sin(t*9); perche.os.brasD.rotation.set(-.1,0,2.3+.1*a); perche.os.avantD.rotation.set(0,0,.4+.35*a); } }
+      { const q = min(1,max(0,(sin(t*.9)-.05)/.4)), v = q*q*(3-2*q), a = sin(t*9), vers = (o,x,y,z) => { const r = o.rotation; r.set(r.x+(x-r.x)*v,r.y+(y-r.y)*v,r.z+(z-r.z)*v); }; perche.vivre(t,dt); vers(perche.os.brasD,-.1,0,2.3+.1*a); vers(perche.os.avantD,0,0,.4+.35*a); }   // le bras monte et redescend en douceur
       for(const c of coureurs){ const u = ((t*15/longueur+c.ecart)%1+1)%1, v = min(.999,u+.004), a = piste.getPointAt(u), b = piste.getPointAt(v), o = c.p.objet; o.position.set(a.x,relief(a.x,a.z),a.z); o.rotation.y = atan2(b.x-a.x,b.z-a.z); if(c.p.geste==='saute'&&(c.saut = (c.saut||0)+dt)>1.6){ c.saut = 0; c.p.faire('course'); } c.p.vivre(t,dt); } } };
 }
