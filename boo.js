@@ -11,7 +11,7 @@ const { PI, sin, cos, abs, min, max, exp, round, hypot, floor } = Math;
 const borne = T.MathUtils.clamp;
 
 /* ---------- Reglages ---------- */
-const ENCRE = '#0d0b0b';
+const ENCRE = '#000000';
 const ECRAN = { px:PX, py:PY, x:0, y:8.6, l:32.04, h:24.04 };
 const PROFONDEUR_LOGO = -34;
 const LEDS = { pas:1.5, y:-13.4, z:-7.9 };
@@ -56,7 +56,7 @@ function matieres(leds, nl, nh, dalle){
     ['#include <transmission_fragment>','material.roughness=satin; { float o=contact(vO,vNo); totalDiffuse=(totalDiffuse+diffuseColor.rgb*(.07+arete*.13))*o; totalSpecular=(totalSpecular+.075*smoothstep(.8,1.,abs(vNo.z))*fenetre(reflect(-normalize(vViewPosition),normal),.09))*o; }'],
     ['#include <roughnessmap_fragment>','roughnessFactor*=.92+.16*bruit(vO*1.7);'],
     ['#include <normal_fragment_maps>','{ vec3 g=vec3(bruit(vO*9.),bruit(vO*9.+17.),bruit(vO*9.+41.))-.5; normal=normalize(normal+g*.035*(1.-smoothstep(.05,.2,length(fwidth(vO))))+mat3(viewMatrix)*mat3(posture)*vec3(vO.xy*.0045,0.)*abs(vNo.z)); }'],
-    ['#include <emissivemap_fragment>','{ vec2 e=vO.xy-vec2(0.,6.); totalEmissiveRadiance+=lueur*(.3+.7*attenuationColor)*exp(-dot(e,e)*.0021); }'],
+    ['#include <emissivemap_fragment>','{ vec2 e=vO.xy-vec2(0.,6.); totalEmissiveRadiance+=lueur*(.08+attenuationColor)*exp(-dot(e,e)*.0021); }'],
   ], { lueur:LUEUR });
   // Paroi interieure : seulement l'eclat de son arete, peint avant la coque pour etre vu au travers
   const paroi = new T.ShaderMaterial({ side:T.DoubleSide, depthWrite:false, blending:T.CustomBlending, blendSrc:T.OneFactor, blendDst:T.OneMinusSrcAlphaFactor,
@@ -132,6 +132,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   monde.environmentIntensity = .95;
   const lampe = (x,y,z,force,champ,flou) => { const l = new T.DirectionalLight('#fff4e6',force); l.position.set(x,y,z); l.castShadow = true; Object.assign(l.shadow.camera,{ left:-champ,right:champ,top:champ,bottom:-champ,near:10,far:champ*5+200 }); l.shadow.mapSize.set(2048,2048); l.shadow.radius = flou; l.shadow.bias = -.0006; l.shadow.normalBias = .1; return l; };
   const soleil = lampe(-46,86,64,1.5,54,5); soleil.target.position.y = 16; monde.add(soleil,soleil.target);
+  const contre = new T.DirectionalLight('#dfe8ff',0); contre.position.set(-70,60,-34); monde.add(contre);      // la nuit, un filet de lumiere dessine le contour
 
   // Le logo d'une seule couleur (sans filtre de canvas : Safari ne les connait pas)
   const teinter = (l,h,couleur) => image(round(l),round(h),c=>{ c.drawImage(logo,0,0,c.canvas.width,c.canvas.height); c.globalCompositeOperation = 'source-in'; c.fillStyle = couleur; c.fillRect(0,0,1e4,1e4); });
@@ -231,17 +232,17 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
 
   // La nuit : la page et la lumiere du studio s'eteignent, l'ecran et les LED restent
   const clair = new T.Color(fond), sombre = new T.Color(ENCRE); let nuit = 0;
-  const veiller = () => eclairer(max(guide?.nuit||0,effort));      // le rituel assombrit aussi la page
-  function eclairer(k){ if(k===nuit) return; nuit = k; monde.background.lerpColors(clair,sombre,1-(1-k)**2.4); monde.environmentIntensity = .95-.8*k; soleil.intensity = 1.5-1.38*k; }
+  const veiller = () => eclairer(max(guide?.nuit||0,effort*effort));      // le rituel assombrit aussi la page
+  function eclairer(k){ if(k===nuit) return; nuit = k; monde.background.lerpColors(clair,sombre,1-(1-k)**2.4); monde.environmentIntensity = .95-.87*k; soleil.intensity = 1.5*(1-k); contre.intensity = 2.2*k; }
 
   // La lumiere dans la coque, et le petit rebond de tout l'objet : un geste les lance, ils retombent seuls
-  const ESSENCE = new T.Color('#19c9d6'), CHAUD = new T.Color('#ff9d2e'), eclat = { force:0, teinte:ESSENCE }, rebond = { x:0, v:0 }, regard = { x:0, y:0, vx:0, vy:0 };
+  const ESSENCE = new T.Color('#ffd9a0'), CHAUD = new T.Color('#ff9d2e'), eclat = { force:0, teinte:ESSENCE }, rebond = { x:0, v:0 }, regard = { x:0, y:0, vx:0, vy:0 };
   const choquer = (force,teinte) => { eclat.force = force; eclat.teinte = teinte; rebond.v += force*2.1; };
   function diffuser(t,dt){
     eclat.force *= exp(-dt*2.6); if(eclat.force<.003) eclat.force = 0;
     rebond.v += (-260*rebond.x-13*rebond.v)*dt; rebond.x += rebond.v*dt; if(abs(rebond.x)+abs(rebond.v)*.05<.0004) rebond.x = rebond.v = 0;
     const porte = guide?.ecran==='porte'?nuit*(.10+.05*coups+.02*sin(t*.0022)):0, l = LUEUR.value; l.copy(eclat.teinte).multiplyScalar(eclat.force);
-    l.r += ESSENCE.r*effort*(.1+apport*.75); l.g += ESSENCE.g*effort*(.1+apport*.75); l.b += ESSENCE.b*effort*(.1+apport*.75); l.r += CHAUD.r*porte; l.g += CHAUD.g*porte; l.b += CHAUD.b*porte;
+    l.r += ESSENCE.r*effort*(.05+apport*.42); l.g += ESSENCE.g*effort*(.05+apport*.42); l.b += ESSENCE.b*effort*(.05+apport*.42); l.r += CHAUD.r*porte; l.g += CHAUD.g*porte; l.b += CHAUD.b*porte;
     regard.x += (regard.vx-regard.x)*(1-exp(-dt*5)); regard.y += (regard.vy-regard.y)*(1-exp(-dt*5));
   }
 
@@ -274,10 +275,10 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     }
     m.vz += (-32*m.z-2.6*m.vz-m.vy*.35)*dt; m.z = borne(m.z+m.vz*dt,-.5,.5);
     const c = (t-m.choc)/1000, k = calme||c>1.1?0:sin(c*34)*exp(-4.2*c), s = calme?0:t/1000;
-    tour.rotation.y = m.y-.44+(calme?0:.17*sin(s*.62))+(guide?regard.x*.2:0); pivot.rotation.set(m.x*.55+.02*sin(s*.8)+(guide?regard.y*.07:0),0,m.z*.5+.018*sin(s*.95)+k*.13); if(effort>0||nuit!==(guide?.nuit||0)) veiller(); if(effort>0&&!calme){ pivot.rotation.z += sin(t*.075)*.012*effort; pivot.rotation.x += sin(t*.091)*.01*effort; } pivot.position.x = m.z*9+(calme?0:.7*sin(s*.7)); boo.rotation.y = k*.1; tendre(s,k*1.6);
+    tour.rotation.y = m.y-.44+(calme?0:.17*sin(s*.62))+(guide?regard.x*.2:0); pivot.rotation.set(m.x*.55+.02*sin(s*.8)+(guide?regard.y*.07:0),0,m.z*.5+.018*sin(s*.95)+k*.13); if(effort>0||nuit!==(guide?.nuit||0)) veiller(); pivot.position.x = m.z*9+(calme?0:.7*sin(s*.7)); boo.rotation.y = k*.1; tendre(s,k*1.6);
     for(const o of touches){ const u = o.userData; u.v += (-420*(o.position.z-u.z)-30*u.v)*dt; o.position.z = max(o.position.z+u.v*dt,u.z-.8); }
     if(axe.userData.v){ axe.rotation.z -= axe.userData.v*dt; axe.userData.v *= exp(-3*dt); if(axe.userData.v<.05) axe.userData.v = 0; }
-    animerEcran(t); ouvrir(guide?guide.ouvert:0); allumer(guide?.dos&&!calme?(t-guideDos)/28:1e3);
+    animerEcran(t); ouvrir(guide?guide.ouvert:0); allumer(guide?.dos&&!calme?(t-guideDos)/22:1e3);
   }
   // Le navigateur a repris la carte graphique (page longtemps en arriere-plan) : on repart de zero, a la meme hauteur
   rendu.domElement.addEventListener('webglcontextlost',e=>e.preventDefault()); rendu.domElement.addEventListener('webglcontextrestored',()=>location.reload());
