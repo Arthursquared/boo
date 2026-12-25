@@ -41,6 +41,9 @@ export function creerEcran(logo){
   function aerographe(traits,t,extra=0,force=1){ const g = floor(t*9)%5;
     for(const [ax,ay,bx,by,ra,rb,c,f0] of traits){ const f = f0*(1+extra), s = max(.5,f*1.1), ext = f*3.2+1, m = max(ra,rb)+ext, vx = bx-ax, vy = by-ay, vv = vx*vx+vy*vy+1e-6;
       for(let y=max(0,floor(min(ay,by)-m));y<=min(PY-1,max(ay,by)+m);y++) for(let x=max(0,floor(min(ax,bx)-m));x<=min(PX-1,max(ax,bx)+m);x++){ const k = borne(((x-ax)*vx+(y-ay)*vy)/vv), d = hypot(x-ax-vx*k,y-ay-vy*k)-mix(ra,rb,k); if(d>ext) continue; const n = hasard(x,y,g); let a = 1-doux(-s,s*1.25,d); a = borne(a+(n-.5)*2*a*(1-a)-(n>.84?.08:0)*a); if(d>0&&n>.8+.2*(d/ext)**.8) a = max(a,.6*(1-d/ext)); poser(x,y,c,a*force); } } }
+  // La personne qui offre et celle qui recoit : toujours les memes silhouettes, pour qu'on les reconnaisse d'une image a l'autre
+  const TOI = 2, EUX = 0, marcher = (qui,t,extra=0,dx=0) => aerographe(corps(SILHOUETTES[qui],t/PAS/2).map(b=>[b[0]+dx,b[1],b[2]+dx,...b.slice(3)]),t,extra);
+  const filet = (t,ou) => { for(let i=0;i<34;i++){ const k = (t*.22+i/34)%1, [x,y] = ou(k), e = min(1,k*6,(1-k)*8), c = i%3?C.turquoise:C.blanc; for(let j=0;j<2;j++) poser(x+(hasard(i,j,7)-.5)*4,y+(hasard(i,j,8)-.5)*5,c,e*(.55+.45*sin(t*7+i*2)**2)); } };
   const marche = (t,force=1) => { const n = t/PAS, i = floor(n)%SILHOUETTES.length, f = n-floor(n); aerographe(corps(SILHOUETTES[i],n/2),t,max(0,1-f/.2,1-(1-f)/.14)*.9,force); };
   // Le mot monte d'un bloc derriere un bord invisible, et repart de la meme facon
   const mot = (entree,sortie=0) => { const d = round((1-vif(entree/.63))*PY+borne(sortie/.34)**4*PY); for(let y=0;y<PY;y++) for(let x=0;x<PX;x++) if(logo[y*PX+x]&&y+d<PY) poser(x,y+d,C.blanc); };
@@ -61,14 +64,21 @@ export function creerEcran(logo){
     crans(t,angle){ const n = 24, u = angle/TAU*n; for(let i=0;i<n;i++){ const a = i/n*TAU-PI/2, e = abs(((i-u)%n+n*1.5)%n-n/2), k = max(0,1-e/3.2), r = 24; const x = PX/2+cos(a)*r, y = PY/2+sin(a)*r; for(let j=-1;j<=1;j++) for(let l=-1;l<=1;l++) if(k>.6||!(j&&l)) poser(x+j,y+l,k>0?C.jaune.map(v=>v*(.35+.65*k)):[70,70,74]); } battre(.5,C.rouge); },
     // Un telephone s'approche : des ondes
     ondes(t){ for(let y=0;y<PY;y++) for(let x=0;x<PX;x++){ const d = hypot(x-PX/2+.5,y-PY/2+.5), p = ((d-t*22)%16+16)%16; if(d<5) poser(x,y,C.blanc); else if(p<3&&d<40) poser(x,y,C.turquoise,1-d/42); } },
-    // Un viseur, un eclair, un personnage : a chaque photo, une autre silhouette
-    photo(t){ const D = 1.9, i = floor(t/D), f = t-i*D, v = 26-round(3*(1-vif(f/.5))); aerographe(corps(SILHOUETTES[i%SILHOUETTES.length],.12),t,max(0,1-f/.35)*.9);
+    // Un peu de lumiere sort de la tete de l'une, et arrive jusqu'a l'autre
+    toi(t){ marcher(TOI,t,0,-14); filet(t,k=>[31+k*60,17-sin(k*PI)*9+sin(k*11+t*2)*2.5*k]); },
+    eux(t){ marcher(EUX,t,0,14); filet(t,k=>[-3+k*60,17-sin(k*PI)*9+sin(k*11+t*2)*2.5*(1-k)+k*20]); },
+    // Elle entre et parle
+    bonjour(t){ const dx = -round((1-vif(t%6/.9))*50)-14; marcher(TOI,t,0,dx); if(t%6>.8) for(let i=0;i<5;i++){ const h = max(2,round(abs(sin(t*6.1+i*1.3))*(18-abs(i-2)*4))); rect(52+i*5,round(30-h/2),3,h,C.blanc); } },
+    // On essaie plusieurs silhouettes, et on garde la bonne
+    photo(t){ t %= 7.6; const D = 1.9, i = min(2,floor(t/D)), f = t-i*D, qui = [3,0,TOI][i], v = 26-round(3*(1-vif(f/.5))); aerographe(corps(SILHOUETTES[qui],.12),t,max(0,1-f/.35)*.9);
       for(const a of [-1,1]) for(const b of [-1,1]){ const x = PX/2+a*(v+4), y = PY/2+b*v; for(let k=0;k<9;k++) for(let e=0;e<2;e++){ poser(x-a*k,y-b*e,C.blanc); poser(x-a*e,y-b*k,C.blanc); } }
-      if(f>D-.12||(i&&f<.22)) rect(0,0,PX,PY,C.blanc,f>1?1:1-f/.22); },
+      if((i<2||f>3.68)&&f>D-.12||(i&&f<.22)) rect(0,0,PX,PY,C.blanc,f>1?1:1-f/.22); },
     // Un paquet s'agite, son couvercle saute, un coeur en sort
     cadeau(t){ t %= 4; const o = vif((t-1.5)/.7)*(1-doux(3.5,3.9,t)), s = t<1.5&&t>.5?round(sin(t*38)*1.6):0, x = 26+s, y = 33;
       if(o>.02){ const h = round(o*20); COEUR.forEach((r,j)=>[...r].forEach((v,i)=>{ if(v==='1') rect(33+i*3,y+2-h+j*3,3,3,C.rose); })); }
       const l = round(o*6), m = round(o*18); rect(x,y,36,26,C.bleu); rect(x+15,y,6,26,C.jaune); rect(x-2+l,y-8-m,40,8,C.bleu.map(v=>min(255,v*1.2))); rect(x+15+l,y-8-m,6,8,C.jaune); rect(x+9+l,y-13-m,7,5,C.jaune); rect(x+20+l,y-13-m,7,5,C.jaune); },
+    // Le meme paquet a l'envers : le coeur rentre, le couvercle se pose
+    offrir(t){ const a = 3-t%4.5; SCENES.cadeau(a>1.5?a:.2); },
     // Une lettre arrive et vibre : il y a du nouveau
     lettre(t){ t %= 3; const v = t>.7&&t<1.9?round(sin(t*46)*2):0, y = round(17-(1-vif(t/.6))*60), x = 20+v; rect(x,y,48,32,C.blanc);
       for(let k=0;k<24;k++) for(let e=0;e<2;e++) for(const a of [x+k,x+47-k]) poser(a,y+round(k*.75)+e,[120,120,126]); rect(x+21,y+15,6,6,C.rouge);
