@@ -2,11 +2,14 @@
 // angle et penche en radians ; x, y : le point vise sur l'objet, en millimetres
 // large (ordinateur) et haut (telephone) : agrandissement, puis ou ce point se pose a l'ecran, de 0 a 1
 const { PI, min, max, pow } = Math;
+// ecran : ce qu'il affiche ; ouvert : les pieces ecartees, de 0 a 1 ; dos : les LED s'allument une par une
 export const CHAPITRES = [
-  { angle:.1,     penche:.1,  x:0,  y:5,   large:[1.6,.72,.52], haut:[1.4,.5,.42], secoue:true },   // on le secoue
-  { angle:.12,    penche:.34, x:9,  y:-13, large:[3.2,.72,.52], haut:[2.5,.5,.42] },                // la molette
-  { angle:-1.0,   penche:.12, x:0,  y:3,   large:[1.8,.72,.52], haut:[1.7,.5,.42] },                // la coque transparente, la prise
-  { angle:PI+.44, penche:.0,  x:0,  y:0,   large:[1.9,.72,.52], haut:[1.75,.5,.42] },               // le dos allume
+  { angle:.1,     penche:.1,  x:0,  y:5,   large:[1.6,.72,.52],  haut:[1.4,.5,.42], secoue:true, ecran:'film' },   // on le secoue
+  { angle:.12,    penche:.34, x:3,  y:-3,  large:[2.15,.72,.5], haut:[2,.5,.42], ecran:'crans' },               // la molette
+  { angle:.95,    penche:.06, x:0,  y:7,   large:[2,.72,.52],    haut:[1.8,.5,.42], ecran:'voix' },                // il parle
+  { angle:-1.0,   penche:.12, x:0,  y:3,   large:[1.8,.72,.52],  haut:[1.7,.5,.42], ecran:'marche' },              // la coque transparente, la prise
+  { angle:-.5,    penche:.16, x:-2, y:-1,  large:[1.25,.66,.46], haut:[.95,.5,.36], ecran:'marche', ouvert:1 },    // tout s'ouvre
+  { angle:PI+.44, penche:.0,  x:0,  y:0,   large:[1.9,.72,.52],  haut:[1.75,.5,.42], ecran:'film', dos:true },     // le dos allume
 ];
 const doux = t => { t = min(1,max(0,(t-.12)/.66)); return t*t*(3-2*t); };
 const entre = (a,b,e) => a+(b-a)*e;
@@ -15,6 +18,7 @@ const entre = (a,b,e) => a+(b-a)*e;
 export function pose(avancee, large){
   const i = min(CHAPITRES.length-1,Math.floor(avancee)), e = doux(avancee-i), a = CHAPITRES[i-1], b = CHAPITRES[i], depart = { angle:0, penche:.1 };
   const vue = (c,base) => { if(!c) return base; const [zoom,tx,ty] = large?c.large:c.haut; return { zoom, x:c.x, y:c.y, tx, ty }; };
-  return { angle:entre((a||depart).angle,b.angle,e), penche:entre((a||depart).penche,b.penche,e),
+  const proche = e>.5?b:a||depart;
+  return { ecran:proche.ecran, dos:!!b.dos&&e>.8, ouvert:entre((a||depart).ouvert||0,b.ouvert||0,e), angle:entre((a||depart).angle,b.angle,e), penche:entre((a||depart).penche,b.penche,e),
     vue(base){ const u = vue(a,base), v = vue(b,base); return { zoom:u.zoom*pow(v.zoom/u.zoom,e), x:entre(u.x,v.x,e), y:entre(u.y,v.y,e), tx:entre(u.tx,v.tx,e), ty:entre(u.ty,v.ty,e) }; } };
 }

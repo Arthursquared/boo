@@ -4,7 +4,7 @@ const { PI, sin, cos, abs, min, max } = Math;
 const PASSES = 28;                    // poses de lampe additionnees pour des ombres douces
 const DEMI = 25;                      // du sol au centre d'un Boo, en millimetres
 
-export function creerFamille({ rendu, nettete, lampe, modele, habiller, environnement, rotation, fond, contact, pret, calme }){
+export function creerFamille({ rendu, nettete, lampe, modele, habiller, environnement, rotation, fond, contact, calme, animerEcran }){
   // Le sol et les ombres
   const plancher = new T.Scene, fantome = new T.MeshBasicMaterial({ colorWrite:false, depthWrite:false }); plancher.background = new T.Color(fond);
   const sol = new T.Mesh(new T.PlaneGeometry(4000,4000),new T.ShadowMaterial({ color:'#1a1410', opacity:.36 })); sol.rotation.x = -PI/2; sol.receiveShadow = true; plancher.add(sol);
@@ -27,12 +27,12 @@ export function creerFamille({ rendu, nettete, lampe, modele, habiller, environn
     larg = Math.ceil(largeur*W*1.9); haut = Math.ceil(largeur*W*2);
     const champ = max(42/largeur,42/largeur*H/W)*.75, soleil = lampe(-D*.42,D*.30,D*.16,2.1,champ,3.5), base = soleil.position.clone(); jetables.push(soleil,soleil.target);
     const viseur = new T.Raycaster, plansol = new T.Plane(new T.Vector3(0,1,0),0), ou = new T.Vector3, centre = new T.Vector3;
-    boos = plan.map(([nom,x,y,angle])=>{ viseur.setFromCamera(new T.Vector2(x*2-1,1-y*2),camera); viseur.ray.intersectPlane(plansol,ou);
+    boos = plan.map(([nom,x,y,angle],rang)=>{ viseur.setFromCamera(new T.Vector2(x*2-1,1-y*2),camera); viseur.ray.intersectPlane(plansol,ou);
       const objet = modele.clone(); habiller(objet,nom); objet.position.set(ou.x,DEMI,ou.z); objet.rotation.y = angle; objet.visible = false; plateau.add(objet);
       objet.traverse(o=>{ if(!OMBRE.includes(o.name)) return; const g = new T.Group; g.position.copy(objet.position); g.rotation.copy(objet.rotation); const f = new T.Mesh(o.geometry,fantome); f.position.copy(o.position); f.rotation.copy(o.rotation); f.scale.copy(o.scale); f.castShadow = true; g.add(f); jetables.push(g); });
       const tache = new T.Mesh(new T.PlaneGeometry(64,46),new T.MeshBasicMaterial({ map:contact, transparent:true, opacity:.55, depthWrite:false, toneMapped:false })); tache.position.set(ou.x,.05,ou.z); tache.rotation.set(-PI/2,0,angle); jetables.push(tache);
       centre.set(ou.x,DEMI+3,ou.z).project(camera); const cx = (centre.x+1)/2*W, cy = (1-centre.y)/2*H;
-      return { nom, objet, angle, ou:ou.clone(), cx, cy, x:Math.round(cx-larg/2), y:Math.round(cy-haut/2), vers:cos(angle)<0?1:-Math.sign(angle||1), k:0, v:0, t:0, cliche:feuille(larg*r,haut*r) }; }).sort((a,b)=>a.cy-b.cy);
+      return { nom, rang, objet, angle, ou:ou.clone(), cx, cy, x:Math.round(cx-larg/2), y:Math.round(cy-haut/2), vers:cos(angle)<0?1:-Math.sign(angle||1), k:0, v:0, t:0, cliche:feuille(larg*r,haut*r) }; }).sort((a,b)=>a.cy-b.cy);
     plancher.add(...jetables);
     toile.width = W*r; toile.height = H*r; c2 = toile.getContext('2d'); image = feuille(W*r,H*r); const ci = image.getContext('2d'), avant = rendu.getPixelRatio();
     // Une etape par image affichee, pour ne jamais bloquer la page : les Boos d'abord, puis les ombres qui s'adoucissent
@@ -46,7 +46,7 @@ export function creerFamille({ rendu, nettete, lampe, modele, habiller, environn
     spot.position.set(ou.x-D*.42,D*.30,ou.z+D*.16); spot.target.position.copy(objet.position); spot.shadow.camera.far = D*1.2;
     const taille = rendu.getSize(new T.Vector2), rr = rendu.getPixelRatio(), l = min(larg,taille.x), h = min(haut,taille.y);
     camera.setViewOffset(W,H,b.x,b.y,l,h); objet.visible = true; rendu.setClearColor(0,0); rendu.setViewport(0,0,l,h); rendu.setScissor(0,0,l,h); rendu.setScissorTest(true);
-    rendu.render(plateau,camera);
+    animerEcran(b.rang,b.t,b.k>.02); rendu.render(plateau,camera);
     rendu.setScissorTest(false); rendu.setViewport(0,0,taille.x,taille.y); objet.visible = false; camera.clearViewOffset();
     const c = b.cliche.getContext('2d'); c.clearRect(0,0,b.cliche.width,b.cliche.height); c.drawImage(rendu.domElement,0,rendu.domElement.height-Math.round(h*rr),Math.round(l*rr),Math.round(h*rr),0,0,l*r,h*r);
   }
@@ -58,7 +58,7 @@ export function creerFamille({ rendu, nettete, lampe, modele, habiller, environn
     survoler(e){ const b = e?sous(e):null; if(b!==vise&&b) b.t = 0; vise = b||null; return !!b; },
     // Une image de plus. Renvoie vrai si le rendu a servi
     animer(dt){
-      if(etapes.length){ if(!pret()) return false; etapes.shift()(); return true; }
+      if(etapes.length){ etapes.shift()(); return true; }
       let bouge = false; if(calme) return false;
       for(const b of boos){ const but = b===vise?1:0; if(!but&&b.k===0) continue; b.t += dt; b.v += (90*(but-b.k)-13*b.v)*dt; b.k += b.v*dt; if(!but&&abs(b.k)<.004&&abs(b.v)<.02) b.k = b.v = 0; tirer(b); bouge = true; }
       if(bouge) assembler(); return bouge;

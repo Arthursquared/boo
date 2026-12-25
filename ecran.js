@@ -1,0 +1,71 @@
+// L'ecran de Boo : des animations peintes point par point, sur 88 x 65 points. Tout depend du temps : la meme image revient toujours au meme instant.
+// Le marcheur et les points qui se rassemblent viennent de l'animation de premier demarrage.
+export const PX = 88, PY = 65;
+const { PI, sin, cos, exp, abs, min, max, floor, round, hypot, sqrt, imul } = Math, TAU = 2*PI, RAD = PI/180;
+const borne = (x,a=0,b=1) => min(b,max(a,x)), doux = (a,b,x) => { x = borne((x-a)/(b-a)); return x*x*(3-2*x); }, mix = (a,b,k) => a+(b-a)*k, vif = x => x>=1?1:1-2**(-10*max(0,x));
+const hasard = (x,y,g) => { let n = imul(x,374761393)^imul(y,668265263)^imul(g,1442695041); n = imul(n^(n>>>13),1274126177); return ((n^(n>>>16))>>>0)/4294967296; };
+const C = { jaune:[255,212,30], bleu:[40,112,255], rouge:[255,40,40], orange:[255,124,28], rose:[255,96,170], turquoise:[22,204,206], violet:[134,74,255], blanc:[255,255,255], fond:[232,0,28] };
+const VIVES = [C.jaune,C.bleu,C.orange,C.rose,C.turquoise,C.violet];
+const COEUR = ['0110110','1111111','1111111','0111110','0011100','0001000'];
+
+/* Le marcheur : une seule marche, plusieurs silhouettes */
+const PAS = .55, S = 46, SOL = 58, COURTE = .56;
+const SILHOUETTES = [
+  { tete:'rose', haut:'jaune', bas:'bleu', pied:'orange', buste:1, jambe:1, flou:1, amp:1.35, plie:4, penche:-7, bras:'plies' },
+  { tete:'orange', haut:'violet', bas:'turquoise', buste:1.1, jambe:1.12, flou:1.5, amp:1.1, plie:12, penche:12, bras:'ballants' },
+  { tete:'turquoise', haut:'rose', bas:'violet', pied:'jaune', buste:1, jambe:1, flou:1, amp:1.45, plie:4, penche:-3, bras:'ouverts' },
+  { tete:'rose', haut:'turquoise', bas:'orange', buste:1.08, jambe:1.15, flou:1.6, amp:1.15, plie:9, penche:-11, bras:'ballants' },
+  { tete:'violet', haut:'orange', bas:'jaune', pied:'bleu', buste:1, jambe:1, flou:1.1, amp:1.4, plie:6, penche:9, bras:'devant' } ];
+// Angles d'une vraie marche, en degres, sur un cycle (0 = le talon touche le sol)
+const HANCHE = [[0,29],[.12,23],[.3,4],[.5,-17],[.6,-11],[.75,17],[.87,32]], GENOU = [[0,4],[.14,19],[.4,6],[.52,14],[.62,42],[.72,62],[.85,32],[.95,6]], CHEVILLE = [[0,2],[.07,-6],[.3,6],[.47,11],[.62,-19],[.78,2],[.95,3]];
+function courbe(P,u){ u -= floor(u); const n = P.length, q = k => { const m = ((k%n)+n)%n; return [P[m][0]+floor(k/n),P[m][1]]; }; let i = n-1; for(let k=0;k<n;k++) if(u>=P[k][0]&&(k===n-1||u<P[k+1][0])) i = k;
+  const a = q(i-1), b = q(i), c = q(i+1), d = q(i+2), h = c[0]-b[0], x = (u-b[0])/h, m0 = (c[1]-a[1])/(c[0]-a[0])*h, m1 = (d[1]-b[1])/(d[0]-b[0])*h; return (2*x**3-3*x*x+1)*b[1]+(x**3-2*x*x+x)*m0+(3*x*x-2*x**3)*c[1]+(x**3-x*x)*m1; }
+function jambe(u,p){ const h = (courbe(HANCHE,u)-7)*p.amp+7+p.plie, k = max(0,courbe(GENOU,u))+p.plie*2, o = (h-k+courbe(CHEVILLE,u)+p.plie)*RAD, a = h*RAD, b = (h-k)*RAD, g = [sin(a)*.235,cos(a)*.235], c = [g[0]+sin(b)*.225,g[1]+cos(b)*.225];
+  const pied = (f,d) => [c[0]+cos(o)*f+sin(o)*d,c[1]-sin(o)*f+cos(o)*d], talon = pied(-.025,.03), pointe = pied(.085,.03); return { g, c, talon, pointe, bas:max(talon[1],pointe[1]) }; }
+const appui = (u,p) => { let s = 0; for(let k=-3;k<=3;k++) s += max(jambe(u+k*.016,p).bas,jambe(u+.5+k*.016,p).bas); return s/7; };
+const GESTES = { ballants:w=>[w*30,24+14*w], plies:w=>[w*38-8,80+12*w], ouverts:(w,cote)=>cote>0?[-84+14*w,-10]:[84-14*w,10], devant:(w,cote)=>[70+12*w-cote*10,14] };
+function corps(p,u){       // des taches allongees : deux bouts, deux rayons, une couleur, un flou
+  const hy = -appui(u,p)*COURTE-.02, pen = (p.penche+4*sin(u*TAU*2))*RAD, ep = [sin(pen)*.15,hy-cos(pen)*.15], X = PX/2-ep[0]*.7*S, trait = []; let ombre = 1;
+  const seg = (a,b,ra,rb,c,f) => trait.push([X+a[0]*S,SOL+a[1]*S,X+b[0]*S,SOL+b[1]*S,ra*S,rb*S,C[c].map(v=>v*ombre),f*S*p.flou]);
+  const uneJambe = v => { const j = jambe(v,p), q = a => [a[0]*COURTE,hy+a[1]*COURTE]; seg([0,hy+.015],q(j.g),.06*p.jambe,.052*p.jambe,p.bas,.022); seg(q(j.g),q(j.c),.052*p.jambe,.046*p.jambe,p.bas,.022); if(p.pied) seg(q(j.talon),q(j.pointe),.028,.026,p.pied,.014); };
+  const unBras = (v,cote) => { const [ea,co] = GESTES[p.bras](-cos(v*TAU),cote), a = ea*RAD+pen*.4, b = a+co*RAD, e = [ep[0]+.05*sin(a),ep[1]+.035], c = [e[0]+sin(a)*.085,e[1]+cos(a)*.085], m = [c[0]+sin(b)*.055,c[1]+cos(b)*.055]; seg(e,c,.042,.038,p.haut,.02); seg(c,m,.038,.032,p.haut,.02); const f = [m[0]+sin(b)*.045,m[1]+cos(b)*.045]; seg(f,[f[0]+.006,f[1]+.004],.029,.027,p.tete,.015); };
+  ombre = .8; unBras(u+.5,-1); uneJambe(u+.5); ombre = 1; uneJambe(u); seg([ep[0]*.15,hy-.03],[ep[0],ep[1]+.03],.088*p.buste,.096*p.buste,p.haut,.028); unBras(u,1);
+  const inc = pen*.8, menton = [ep[0]+.012,ep[1]-.15]; seg(menton,[menton[0]+sin(inc)*.125,menton[1]-cos(inc)*.125],.135,.205,p.tete,.03); return trait;
+}
+
+// logo : les 88 x 65 points du mot, 1 allume, 0 eteint
+export function creerEcran(logo){
+  const N = PX*PY, lum = new Float32Array(N*3), pixels = new ImageData(PX,PY);
+  const poser = (x,y,c,a=1) => { x = round(x); y = round(y); if(x<0||y<0||x>=PX||y>=PY||a<=0) return; const i = (y*PX+x)*3; for(let q=0;q<3;q++) lum[i+q] += (c[q]-lum[i+q])*min(1,a); };
+  const rect = (x,y,l,h,c,a) => { for(let j=0;j<h;j++) for(let i=0;i<l;i++) poser(x+i,y+j,c,a); };
+  function aerographe(traits,t,extra=0,force=1){ const g = floor(t*9)%5;
+    for(const [ax,ay,bx,by,ra,rb,c,f0] of traits){ const f = f0*(1+extra), s = max(.5,f*1.1), ext = f*3.2+1, m = max(ra,rb)+ext, vx = bx-ax, vy = by-ay, vv = vx*vx+vy*vy+1e-6;
+      for(let y=max(0,floor(min(ay,by)-m));y<=min(PY-1,max(ay,by)+m);y++) for(let x=max(0,floor(min(ax,bx)-m));x<=min(PX-1,max(ax,bx)+m);x++){ const k = borne(((x-ax)*vx+(y-ay)*vy)/vv), d = hypot(x-ax-vx*k,y-ay-vy*k)-mix(ra,rb,k); if(d>ext) continue; const n = hasard(x,y,g); let a = 1-doux(-s,s*1.25,d); a = borne(a+(n-.5)*2*a*(1-a)-(n>.84?.08:0)*a); if(d>0&&n>.8+.2*(d/ext)**.8) a = max(a,.6*(1-d/ext)); poser(x,y,c,a*force); } } }
+  const marche = (t,force=1) => { const n = t/PAS, i = floor(n)%SILHOUETTES.length, f = n-floor(n); aerographe(corps(SILHOUETTES[i],n/2),t,max(0,1-f/.2,1-(1-f)/.14)*.9,force); };
+  // Le mot monte d'un bloc derriere un bord invisible, et repart de la meme facon
+  const mot = (entree,sortie=0) => { const d = round((1-vif(entree/.63))*PY+borne(sortie/.34)**4*PY); for(let y=0;y<PY;y++) for(let x=0;x<PX;x++) if(logo[y*PX+x]&&y+d<PY) poser(x,y+d,C.blanc); };
+  const battre = (t,c) => { const x = ((t%.9)+.9)%.9, k = x<.13||(x>.23&&x<.36)?7:6; COEUR.forEach((r,j)=>[...r].forEach((v,i)=>{ if(v==='1') rect(round((PX-7*k)/2)+i*k,round((PY-6*k)/2)+j*k,k,k,c); })); };
+  // Des points de couleur flottent, puis se rassemblent en coeur
+  const CASES = []; COEUR.forEach((r,j)=>[...r].forEach((v,i)=>{ if(v==='1') for(let a=0;a<6;a++) for(let b=0;b<6;b++) if((a+b)%2===0) CASES.push([23+i*6+a,14+j*6+b]); }));
+  const essaim = CASES.map((b,i)=>({ b, an:hasard(i,1,5)*TAU, ray:sqrt(-2*Math.log(1-.97*hasard(i,2,5))), r:hasard(i,3,5), s:hasard(i,4,5)*TAU, c:VIVES[floor(hasard(i,6,5)*VIVES.length)] }));
+  function flotter(t,rassemble){ for(const p of essaim){ const w = doux(p.r*.3,.6+p.r*.3,t-rassemble), an = p.an+t*(.5+1.2*p.r), e = doux(0,.35,t); poser(mix(PX/2+cos(an)*p.ray*15*e,p.b[0],w),mix(PY/2+sin(an)*p.ray*12*e,p.b[1],w),p.c.map((v,q)=>mix(v,C.rouge[q],w)),.55+.45*sin(t*6+p.s)**2); } }
+  const voix = t => { for(let i=0;i<15;i++){ const o = abs(sin(t*5.1+i*.9))*.55+abs(sin(t*8.3-i*1.7))*.45, h = max(2,round(o*(1-abs(i-7)/9.5)*44)); rect(8+i*5,round((PY-h)/2),3,h,C.blanc); } };
+  const SCENES = {
+    logo(){ mot(9); },
+    marche,
+    voix,
+    coeur(t){ rect(0,0,PX,PY,C.fond); battre(t,C.blanc); },
+    // La surprise : des points s'agitent, deviennent un coeur, puis Boo parle
+    surprise(t){ if(t<1.75) flotter(t,.75); else if(t<4) SCENES.coeur(t-1.75); else voix(t); },
+    // La molette : une couronne de crans, celui du haut suit la page
+    crans(t,angle){ const n = 24, u = angle/TAU*n; for(let i=0;i<n;i++){ const a = i/n*TAU-PI/2, e = abs(((i-u)%n+n*1.5)%n-n/2), k = max(0,1-e/3.2), r = 24; const x = PX/2+cos(a)*r, y = PY/2+sin(a)*r; for(let j=-1;j<=1;j++) for(let l=-1;l<=1;l++) if(k>.6||!(j&&l)) poser(x+j,y+l,k>0?C.jaune.map(v=>v*(.35+.65*k)):[70,70,74]); } battre(.5,C.rouge); },
+    // Un telephone s'approche : des ondes
+    ondes(t){ for(let y=0;y<PY;y++) for(let x=0;x<PX;x++){ const d = hypot(x-PX/2+.5,y-PY/2+.5), p = ((d-t*22)%16+16)%16; if(d<5) poser(x,y,C.blanc); else if(p<3&&d<40) poser(x,y,C.turquoise,1-d/42); } },
+    // Ce que l'ecran montre au repos : le mot, le marcheur, les points, le coeur
+    film(t){ t %= 11; if(t<2.4) mot(t-.15,t-2.05); else if(t<5.7) marche(t-2.4,doux(0,.3,t-2.4)*(1-doux(3,3.3,t-2.4))); else if(t<7.6) flotter(t-5.7,.85); else if(t<10.3) battre(t-7.6,C.rouge); },
+  };
+  return {
+    // Peint une image de la scene dans un contexte 2D de 88 x 65
+    peindre(c,scene,t,info){ lum.fill(0); SCENES[scene](t,info); const d = pixels.data; for(let i=0;i<N;i++){ d[i*4] = lum[i*3]; d[i*4+1] = lum[i*3+1]; d[i*4+2] = lum[i*3+2]; d[i*4+3] = 255; } c.putImageData(pixels,0,0); },
+  };
+}
