@@ -22,7 +22,14 @@ body{background:var(--fond);color:var(--encre);font:600 14px/1 Instrument,"Helve
 h2{white-space:nowrap;font-weight:600;font-size:clamp(44px,7vw,104px);line-height:.95;letter-spacing:-.04em}
 /* Les mots du recit : toujours au meme endroit, et jamais sur Boo */
 .mot{position:absolute;z-index:2;left:var(--marge);top:52%;width:46vw;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .16s linear,transform 0s .16s,visibility 0s .16s}
-.mot.ici{opacity:1;visibility:visible;transform:none;transition:opacity .4s ease-out .14s,transform .7s cubic-bezier(.16,1,.3,1) .14s,visibility 0s .14s}
+.mot.ici{opacity:1;visibility:visible;transform:none;transition:none}
+/* Le titre monte derriere un bord invisible, puis la phrase, puis le bouton. En remontant la page, tout vient d'en haut */
+.la .mot.ici>*{animation:.7s cubic-bezier(.16,1,.3,1) .1s backwards monte}
+.la .mot.ici>h2{animation:.85s cubic-bezier(.16,1,.3,1) .14s backwards leve}
+.la .mot.ici>p{animation-delay:.26s}
+.la .mot.ici>.geste{animation-delay:.38s}
+@keyframes monte{from{opacity:0;transform:translateY(calc(var(--sens,1)*22px))}}
+@keyframes leve{from{opacity:0;clip-path:inset(-.1em -.2em 100% -.2em);transform:translateY(calc(var(--sens,1)*.55em))}to{clip-path:inset(-.1em -.2em -.3em -.2em)}}
 .mot h2{white-space:normal;text-wrap:balance;font-size:min(6.6vw,12vh,104px)}
 .mot p{text-wrap:balance;margin-top:.9em;max-width:21em;font-size:clamp(17px,1.5vw,21px);line-height:1.3;letter-spacing:-.015em}
 .mot small{display:block;margin-bottom:1em;font:400 13px/1.2 Plex,ui-monospace,monospace;letter-spacing:0}
@@ -32,6 +39,17 @@ h2{white-space:nowrap;font-weight:600;font-size:clamp(44px,7vw,104px);line-heigh
 .mot.cri p{margin-top:2.2em}
 .defile{position:absolute;z-index:2;right:var(--marge);bottom:calc(var(--marge) + env(safe-area-inset-bottom));font:400 13px/1.2 Plex,ui-monospace,monospace;letter-spacing:0;pointer-events:none;transition:opacity .2s}
 .parti .defile{opacity:0}
+/* En bas pendant le recit : ou on en est, et le son */
+#bas{position:absolute;z-index:2;left:var(--marge);right:var(--marge);bottom:calc(var(--marge) - 8px + env(safe-area-inset-bottom));display:flex;justify-content:flex-end;gap:24px;align-items:center;height:30px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+.parti #bas{opacity:1;visibility:visible;transition:opacity .3s}
+#pas{display:flex;gap:5px}
+#pas i{width:7px;height:7px;background:currentColor;opacity:.2;transition:opacity .3s,transform .5s cubic-bezier(.2,1.8,.4,1)}
+#pas i.fait{opacity:1}
+#pas i.la{transform:scale(1.45)}
+#son{position:relative;font:400 13px/1 Plex,ui-monospace,monospace;letter-spacing:0;margin:-7px 0}
+#son::before{content:'';position:absolute;inset:0 -12px}
+/* Sur iPhone, seul un vrai interrupteur fait vibrer : on en pose un, invisible, sur les boutons */
+.pilule input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
 .geste{display:flex;align-items:center;gap:16px;margin-top:22px}
 .mot .geste small{margin:0}
 /* Pendant le rituel, il ne reste que la lumiere, le bouton et Boo */
@@ -162,6 +180,7 @@ html.plat{scroll-snap-type:none}
   .mot p{margin-top:.7em}
   .geste{margin-top:16px}
   .mot.cri p{margin-top:1.4em}
+  #bas{justify-content:space-between}
   #reperes li{--tige:calc(12.5px*var(--rang));font-size:11px;padding-left:4px}
   .etapes ol{grid-template-columns:1fr;gap:40px}
   .etapes li{display:grid;grid-template-columns:42% 1fr;grid-template-rows:auto auto 1fr;column-gap:16px;align-content:start}
@@ -182,10 +201,13 @@ html.plat{scroll-snap-type:none}
   #panier{height:calc(7.6*var(--u))}
 }
 @media(max-aspect-ratio:9/10) and (max-height:600px){.mot small{margin-bottom:.4em}.mot h2{font-size:6.6vh}.mot p{font-size:16px;margin-top:.5em}.geste{margin-top:10px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.mot{transition:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.mot{transition:none}.la .mot.ici>*{animation:none!important}}
+/* Plus bas, chaque etape arrive avec la page (la ou le navigateur sait le faire sans calcul) */
+@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.etapes li,dl div,.bloc h2{animation:arrive linear backwards;animation-timeline:view();animation-range:entry 0% entry 90%}}}
+@keyframes arrive{from{opacity:0;transform:translateY(46px)}}
 </style>
 <script type="importmap">{"imports":{"three":"./three/three.module.min.js","three/addons/":"./three/"}}</script>
-<link rel="modulepreload" href="three/three.module.min.js"><link rel="modulepreload" href="three/three.core.min.js"><link rel="modulepreload" href="boo.js"><link rel="modulepreload" href="famille.js"><link rel="modulepreload" href="gamme.js"><link rel="modulepreload" href="recit.js"><link rel="modulepreload" href="ecran.js">
+<link rel="modulepreload" href="three/three.module.min.js"><link rel="modulepreload" href="three/three.core.min.js"><link rel="modulepreload" href="boo.js"><link rel="modulepreload" href="famille.js"><link rel="modulepreload" href="gamme.js"><link rel="modulepreload" href="recit.js"><link rel="modulepreload" href="ecran.js"><link rel="modulepreload" href="son.js">
 <link rel="preload" as="fetch" crossorigin href="boo.glb.txt"><link rel="preload" as="fetch" crossorigin href="studio.hdr.txt">
 </head>
 <body>
@@ -202,11 +224,12 @@ html.plat{scroll-snap-type:none}
 <div class="mot"><small>You</small><h2>Leave a piece of you.</h2><p>Press, hold, and don’t let go. Boo takes it from there.</p><div class="geste"><button type="button" class="pilule" id="tenir"><span>Press and hold</span></button><small>or keep scrolling</small></div></div>
 <div class="mot"><small>You</small><h2>You just moved in.</h2><p>Lights on, boxes down. That little one is you.</p></div>
 <div class="mot"><small>You</small><h2>Now give it away.</h2><p>Wrap it. Say nothing. Look innocent.</p></div>
-<div class="mot"><small>Your partner</small><h2>Someone’s in there.</h2><p>A small door, and a light on behind it.</p><div class="geste"><button type="button" class="pilule" id="toquer">Knock knock</button><small>or keep scrolling</small></div></div>
+<div class="mot"><small>Your partner</small><h2>Someone’s in there.</h2><p>A small door, and a light on behind it.</p><div class="geste"><button type="button" class="pilule" id="toquer"><span>Knock knock</span></button><small>or keep scrolling</small></div></div>
 <div class="mot cri"><small>Your partner</small><h2>It’s you!</h2><p>“Hey, it’s me. Well, almost.”</p></div>
-<div class="mot"><small>Your partner</small><h2>Shake it.</h2><p id="dit" aria-live="polite">They shake, you say something. They never know what.</p><div class="geste"><button type="button" class="pilule" id="secouer">Shake it</button><small>or keep scrolling</small></div></div>
+<div class="mot"><small>Your partner</small><h2>Shake it.</h2><p id="dit" aria-live="polite">They shake, you say something. They never know what.</p><div class="geste"><button type="button" class="pilule" id="secouer"><span>Shake it</span></button><small>or keep scrolling</small></div></div>
 <div class="mot"><small>The object</small><h2>Open it up.</h2><p>A clear shell and six layers, every one of them made to be looked at.</p></div>
 <canvas id="gens" aria-hidden="true"></canvas>
+<div id="bas"><div id="pas" aria-hidden="true"></div><button type="button" id="son" aria-pressed="false">Sound off</button></div>
 <ul id="reperes" aria-label="What is inside"><li data-couche="reglages" style="--rang:6.6">Dial, buttons</li><li data-couche="avant" style="--rang:5.6">Front shell</li><li data-couche="dalle" style="--rang:4.6">Screen</li><li data-couche="carte" style="--rang:3.6">Main board</li><li data-couche="batterie" style="--rang:2.6">Battery</li><li data-couche="dos" style="--rang:1.6">Back lights</li></ul>
 </div>
 </section>
@@ -285,6 +308,7 @@ html.plat{scroll-snap-type:none}
 <script type="module">
 import { creerBoo } from './boo.js';
 import { CHAPITRES, pose } from './recit.js';
+import { son } from './son.js';
 import { PX, PY, creerEcran } from './ecran.js';
 import { COQUES, TOUCHES, CORDES, tenue } from './gamme.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], scene = $('#scene'), plan = $('#plan'), suite = $('#donner'), vitrine = $('.vitrine'), toile = $('#famille canvas');
@@ -301,7 +325,7 @@ const charge = $('#charge'), avancement = part => { const n = Math.round(part*10
 // Pas de 3D : la page reste entiere, avec une photo a la place
 const echec = () => { document.documentElement.classList.add('plat'); charge.remove(); };
 const inerte = new Proxy(()=>inerte,{ get:()=>inerte, apply:()=>inerte });      // tient lieu de Boo quand il n'y a pas de 3D : il ignore tout
-const boo = await creerBoo(scene,{ surCharge:octets=>avancement(Math.min(1,octets/3052368)*.9), logo, leds:["10000000000000000000", "10000000000000000000", "10000000000000000000", "11111000111100011110", "10000101000010100001", "10000101000010100001", "10000101000010100001", "10000101000010100001", "11111000111100011110"], fond:getComputedStyle(document.documentElement).getPropertyValue('--fond').trim(), choix, cadre, surClic:()=>chapitre?gestes[CHAPITRES[chapitre-1].geste]?.():acheter(choix.coque), enMouvement:()=>performance.now()-dernierGeste<180, surVue:montrerVue }).catch(e=>{ echec(); console.warn('Boo sans 3D :',e.message); }) || inerte;
+const boo = await creerBoo(scene,{ surCharge:octets=>avancement(Math.min(1,octets/1806920)*.9), logo, leds:["10000000000000000000", "10000000000000000000", "10000000000000000000", "11111000111100011110", "10000101000010100001", "10000101000010100001", "10000101000010100001", "10000101000010100001", "11111000111100011110"], fond:getComputedStyle(document.documentElement).getPropertyValue('--fond').trim(), choix, cadre, surClic:()=>chapitre?gestes[CHAPITRES[chapitre-1].geste]?.():acheter(choix.coque), enMouvement:()=>performance.now()-dernierGeste<180, surVue:montrerVue }).catch(e=>{ echec(); console.warn('Boo sans 3D :',e.message); }) || inerte;
 
 /* La famille : coque, position a l'ecran (0 a 1), angle. Au survol il bouge un peu, un clic mene a l'achat, dans sa couleur */
 const PLANS = {
@@ -346,7 +370,7 @@ function defiler(dt){
   avancee = dt&&Math.abs(but-avancee)>.0005&&!change?avancee+(but-avancee)*(1-Math.exp(-dt*13)):but; const p = avancee;
   if(y!==avant) plan.style.setProperty('--sortie',-Math.min(y,h*1.2)+'px');
   boo.raconter(p>.02?pose(p,large()):null,(y-Math.max(0,avant))*.005); avant = y;
-  const n = Math.round(p-.12); if(n!==chapitre){ chapitre = n; $$('.mot').forEach((m,i)=>m.classList.toggle('ici',i===n)); if(n<2) don = 0; if(n<5) coups = 0, boo.toquer(0), $('#toquer').textContent = 'Knock knock'; plan.parentElement.classList.toggle('parti',n>0); }
+  const n = Math.round(p-.12); if(n!==chapitre){ chapitre = n; plan.style.setProperty('--sens',sens); [...$('#pas').children].forEach((c,i)=>{ c.classList.toggle('fait',i<n); c.classList.toggle('la',i===n-1); }); $$('.mot').forEach((m,i)=>m.classList.toggle('ici',i===n)); if(n<2) don = 0; if(n<5) coups = 0, boo.toquer(0), dire('#toquer','Knock knock'); plan.parentElement.classList.toggle('parti',n>0); }
   const nuit = boo.nuit()>.45; if(nuit!==plan.classList.contains('nuit')){ plan.classList.toggle('nuit',nuit); document.body.style.background = nuit?'var(--encre)':''; $('meta[name=theme-color]').content = nuit?'#0d0b0b':'#e9e7e3'; }
 }
 const aller = n => scrollTo({ top:n*plan.offsetHeight, behavior:calme?'instant':'smooth' });
@@ -362,9 +386,12 @@ const MOTS = ['I still have your hoodie. No, you can\u2019t have it back.','Look
 let mot = -1, attente;
 function secouer(){
   boo.reveiller(); const dit = $('#dit'); let n; do n = Math.floor(Math.random()*MOTS.length); while(n===mot); mot = n;
-  dit.textContent = '\u2026'; clearTimeout(attente); attente = setTimeout(()=>{ dit.classList.add('parle'); dit.textContent = MOTS[n]; $('#secouer').textContent = 'Shake again'; },1500);
+  dit.textContent = '\u2026'; clearTimeout(attente); attente = setTimeout(()=>{ dit.classList.add('parle'); dit.textContent = MOTS[n]; son.parler(MOTS[n]); dire('#secouer','Shake again'); },1500);
+  son.secouer(); { const [x,y] = boo.ouEcran(); onde(x,y,{ portee:.5, duree:.9, couleurs:FETE, epais:30 }); }
 }
 $('#secouer').onclick = secouer;
+// Le texte d'un bouton, sans toucher a ce qui est pose dessus
+function dire(b,texte){ $(b+' span').textContent = texte; }
 
 /* Rester appuye pour laisser un bout de soi : la lumiere part du doigt. Relacher trop tot la fait repartir doucement */
 let don = 0, appuye = false, source = null;
@@ -374,14 +401,14 @@ addEventListener('pointermove',e=>{ if(appuye) placer(e); }); for(const n of ['p
 plan.addEventListener('contextmenu',e=>{ if(chapitre) e.preventDefault(); });
 $('#tenir').addEventListener('keydown',e=>{ if((e.key===' '||e.key==='Enter')&&!e.repeat){ e.preventDefault(); source = null; appuye = true; } }); $('#tenir').addEventListener('keyup',()=>{ appuye = false; });
 function donner(dt){
-  if(don<1){ const avantDon = don; don = Math.min(1,Math.max(0,don+(appuye?dt/2.6:-dt*.45))); if(don!==avantDon||appuye){ $('#tenir').style.setProperty('--don',don); if(don>=1){ appuye = false; const y = scrollY; setTimeout(()=>{ if(chapitre===2&&Math.abs(scrollY-y)<4) aller(3); },900); } } }
+  if(don<1){ const avantDon = don; don = Math.min(1,Math.max(0,don+(appuye?dt/2.6:-dt*.45))); if(don!==avantDon||appuye){ $('#tenir').style.setProperty('--don',don); if(don>=1){ appuye = false; const y = scrollY, [ex,ey] = boo.ouEcran(); son.recu(); onde(ex,ey,{ portee:1.3, duree:1.9, couleurs:ESSENCE, epais:110 }); setTimeout(()=>{ if(chapitre===2&&Math.abs(scrollY-y)<4) aller(3); },1050); } } }
   else if(chapitre>1) $('#tenir').style.setProperty('--don',1);
-  boo.absorber(chapitre>1&&chapitre<5?don:0,appuye); plan.classList.toggle('tenu',appuye);
+  son.tenir(don,appuye); boo.absorber(chapitre>1&&chapitre<5?don:0,appuye,dt); plan.classList.toggle('tenu',appuye);
 }
 
 /* Toquer : trois coups, et la porte s'ouvre */
 let coups = 0;
-function toquer(){ if(coups>=3) return; boo.toquer(++coups); $('#toquer').textContent = ['','Again','Once more','\u2026'][coups]; if(coups===3) setTimeout(()=>{ if(chapitre===5) aller(6); },450); }
+function toquer(){ if(coups>=3) return; boo.toquer(++coups); dire('#toquer',['','Again','Once more','\u2026'][coups]); { const [x,y] = boo.ouEcran(); if(coups<3){ son.toquer(coups); onde(x,y,{ portee:.42, duree:.7, couleurs:NUITEUSE, epais:26 }); sursaut = performance.now(); } else { son.toquer(3); son.ouvrir(); onde(x,y,{ portee:1.25, duree:1.7, couleurs:FETE, epais:90, retard:.12 }); } } if(coups===3) setTimeout(()=>{ if(chapitre===5) aller(6); },450); }
 $('#toquer').onclick = toquer;
 /* Aimant : si la page s'arrete entre deux scenes, elle finit doucement le chemin, dans le sens ou on allait. Jamais pendant un geste, jamais hors du recit */
 let doigts = 0, sens = 1, dernierY = 0;
@@ -390,6 +417,11 @@ function aimanter(){
   dernierGeste = performance.now()+400; aller(sens>0?(reste>.12?Math.ceil(a):Math.floor(a)):(reste<.88?Math.floor(a):Math.ceil(a)));
 }
 const gestes = { toquer, secouer };
+$('#son').onclick = () => { const oui = son.basculer(); $('#son').textContent = oui?'Sound on':'Sound off'; $('#son').ariaPressed = oui; };
+$('#pas').append(...CHAPITRES.map(()=>document.createElement('i')));
+if('switch' in HTMLInputElement.prototype) for(const b of $$('.pilule')){ const i = Object.assign(document.createElement('input'),{ type:'checkbox', tabIndex:-1, ariaHidden:'true' }); i.setAttribute('switch',''); b.append(i); }
+// Boo suit la souris du regard, ou le doigt pendant le rituel
+plan.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse'||appuye) boo.regarder(e.clientX/innerWidth*2-1,e.clientY/innerHeight*2-1); }); for(const n of ['pointerleave','pointerup']) plan.addEventListener(n,()=>boo.regarder(0,0));
 $('#recit').append(...Array.from({ length:CHAPITRES.length+1 },(_,n)=>{ const c = Object.assign(document.createElement('i'),{ className:'cale' }); c.style.top = `calc(${n}*100svh)`; return c; }));
 afficher();
 
@@ -403,21 +435,43 @@ const noms = Object.fromEntries($$('#reperes li').map(l=>[l.dataset.couche,l]));
 /* Par-dessus la 3D, en gros points : la lumiere qui quitte le doigt, la personne qui recoit, et la fete quand la porte s'ouvre */
 const gens = $('#gens'), cg = gens.getContext('2d'), brouillon = Object.assign(document.createElement('canvas'),{ width:PX, height:PY }).getContext('2d',{ willReadFrequently:true });
 const hasard = i => { const x = Math.sin(i*127.1+3.7)*43758.5453; return x-Math.floor(x); }, rampe = (a,b,x) => { x = Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x); }, ESSENCE = ['#22d3d0','#0d9fd6','#ffb400'], FETE = ['#22d3d0','#ff60aa','#ffd41e','#2870ff','#ff7c1c','#864aff'];
-let gensPeints = 0, gensVides = true, elan = 0;
+let gensPeints = 0, gensVides = true, elan = 0, sursaut = -9e9;
+/* L'onde : au moment du contact, une vague de points part de l'ecran de Boo et traverse la page */
+const ondes = [], NUITEUSE = ['#ffd27a','#ffffff'];
+function onde(x,y,{ portee, duree, couleurs, epais, retard=0 }){ if(!calme) ondes.push({ x, y, portee, duree, couleurs, epais, depart:performance.now()+retard*1000 }); }
+function peindreOnde(o,t,W,H,pas){
+  const k = (t-o.depart)/1000/o.duree; if(k<0) return; const L = Math.hypot(W,H)*o.portee*.8, R = L*(1-(1-k)**2.6), force = Math.min(1,k*14)*(1-k)**1.1, dehors = R+o.epais*1.1, dedans = Math.max(0,R-o.epais*2.2), lots = o.couleurs.map(()=>new Path2D);
+  for(let j=Math.max(0,Math.floor((o.y-dehors)/pas)),jf=Math.min(H,o.y+dehors)/pas;j<jf;j++){ const y = (j+.5)*pas, dy = y-o.y, l = Math.sqrt(Math.max(0,dehors*dehors-dy*dy));
+    for(let i=Math.max(0,Math.floor((o.x-l)/pas)),fin=Math.min(W,o.x+l)/pas;i<fin;i++){ const x = (i+.5)*pas, d = Math.hypot(x-o.x,dy); if(d<dedans) continue; const q = d>R?(d-R)/o.epais/.5:(R-d)/o.epais, g = pas*.92*Math.exp(-q*q)*force; if(g<.8) continue; const n = hasard(i*31+j*17); lots[n*lots.length|0].rect(x-g/2,y-g/2,g,g); } }
+  lots.forEach((p,i)=>{ cg.fillStyle = o.couleurs[i]; cg.fill(p); });
+}
+/* La personne : 88 x 65 points agrandis, puis une grille de vides entre eux */
+const petite = Object.assign(document.createElement('canvas'),{ width:PX, height:PY }), cpe = petite.getContext('2d'), grande = document.createElement('canvas'), cgr = grande.getContext('2d'); let trame = null;
+function silhouette(s,C){
+  if(grande.width!==PX*C){ grande.width = PX*C; grande.height = PY*C; trame = new Path2D; const v = Math.max(1,Math.round(C*.2)); for(let i=1;i<=PX;i++) trame.rect(i*C-v,0,v,PY*C); for(let i=1;i<=PY;i++) trame.rect(0,i*C-v,PX*C,v); }
+  ecran.peindre(brouillon,'eux',s); const im = brouillon.getImageData(0,0,PX,PY), d = im.data; for(let i=0;i<d.length;i+=4){ const v = Math.max(d[i],d[i+1],d[i+2]); if(v<40){ d[i+3] = 0; continue; } const f = 222/v; d[i] *= f; d[i+1] *= f; d[i+2] *= f; d[i+3] = Math.min(255,v*1.085); } cpe.putImageData(im,0,0);
+  cgr.globalCompositeOperation = 'copy'; cgr.imageSmoothingEnabled = false; cgr.drawImage(petite,0,0,PX*C,PY*C); cgr.globalCompositeOperation = 'destination-out'; cgr.fill(trame);
+}
 function peindreGens(t){
-  const a = avancee, recoit = rampe(4.45,4.8,a)*(1-rampe(7.15,7.45,a)), depuis = a>4.6&&a<6.6?boo.surprise():-1; elan += ((appuye?1:0)-elan)*.12;
-  const flux = Math.max(elan,rampe(2.1,2.35,a)*(1-rampe(2.6,2.85,a))*(don<1?1:0)), voit = !surProduit&&(recoit>0||flux>.02||depuis>=0&&depuis<3); if(!voit){ if(!gensVides){ cg.clearRect(0,0,gens.width,gens.height); gensVides = true; } return; }
-  if(t-gensPeints<30) return; gensPeints = t; gensVides = false;
+  const a = avancee, recoit = rampe(4.4,4.85,a)*(1-rampe(7.15,7.45,a)), depuis = a>4.6&&a<6.6?boo.surprise():-1; elan += ((appuye?1:0)-elan)*.12;
+  while(ondes.length&&t>ondes[0].depart+ondes[0].duree*1000) ondes.shift();
+  const flux = Math.max(elan,rampe(2.1,2.35,a)*(1-rampe(2.6,2.85,a))*(don<1?1:0)), air = calme?0:rampe(.4,.9,a)*(1-rampe(7.2,7.6,a)), voit = !surProduit&&(recoit>0||flux>.02||air>0||ondes.length||depuis>=0&&depuis<3); if(!voit){ if(!gensVides){ cg.clearRect(0,0,gens.width,gens.height); gensVides = true; } return; }
+  if(t-gensPeints<(flux>.02||ondes.length||depuis>=0&&depuis<3?12:30)) return; gensPeints = t; gensVides = false;
   const W = plan.clientWidth, H = plan.clientHeight, r = Math.min(2,devicePixelRatio||1); if(gens.width!==Math.round(W*r)||gens.height!==Math.round(H*r)){ gens.width = Math.round(W*r); gens.height = Math.round(H*r); }
   cg.setTransform(r,0,0,r,0,0); cg.clearRect(0,0,W,H);
-  const c = large()?Math.min(W*.005,H*.0076):Math.min(W*.0094,H*.0052), s = calme?.4:t/1000, [bx,by] = boo.ouEcran();
-  // Celle qui recoit : dans l'ombre, puis elle saute de joie
-  if(recoit>0){ const nuit = plan.classList.contains('nuit'), saut = depuis>.7&&depuis<3.2&&!calme?Math.abs(Math.sin((depuis-.7)*7.5))*(1-(depuis-.7)/2.5)*c*9:0, cx = W*(large()?.33:.25), pied = H*(large()?.465:.52)-saut; ecran.peindre(brouillon,'eux',s); const d = brouillon.getImageData(0,0,PX,PY).data;
-    for(let y=0;y<PY;y++) for(let x=0;x<PX;x++){ const i = (y*PX+x)*4, v = Math.max(d[i],d[i+1],d[i+2]); if(v<40) continue; const f = 222/v; cg.globalAlpha = Math.min(1,v/235)*recoit*(nuit?.55:1); cg.fillStyle = `rgb(${d[i]*f|0} ${d[i+1]*f|0} ${d[i+2]*f|0})`; cg.fillRect(cx+(x-PX/2)*c,pied+(y-58)*c,c*.8,c*.8); } }
+  const C = Math.max(2,Math.round((large()?Math.min(W*.005,H*.0076):Math.min(W*.0094,H*.0052))*r)), c = C/r, s = calme?.4:t/1000, [bx,by] = boo.ouEcran(), nuit = boo.nuit();
+  // Un peu de lumiere en suspension : elle derive, et s'ecarte quand la page defile. Pendant le rituel, Boo l'attire
+  if(air>0){ cg.fillStyle = nuit>.5?'#ffe2a8':'#0d0b0b'; for(let i=0;i<34;i++){ const p = .4+hasard(i+60); let x = ((hasard(i)*1.2+Math.sin(s*.11+i)*.03)%1.1)*W, y = (((hasard(i+30)-a*.22*p-s*.006*p)%1+1)%1)*H; x += (bx-x)*elan*don*.7; y += (by-y)*elan*don*.7; const g = i%5?2.5:4; cg.globalAlpha = air*(.1+.32*nuit)*(.45+.55*Math.sin(s*(.6+p*.5)+i*2)**2); cg.fillRect(x,y,g,g); } }
+  // Celle qui recoit : elle arrive en marchant, se penche a chaque coup, puis saute de joie
+  if(recoit>0){ const f = (t-sursaut)/1000, toc = f<.4?Math.sin(f/.4*Math.PI):0, saut = depuis>.7&&depuis<3.2&&!calme?Math.abs(Math.sin((depuis-.7)*7.5))*(1-(depuis-.7)/2.5)*c*9:0, cx = W*(large()?.33:.25)-(1-recoit)*W*.22*(a<6?1:0)+toc*c*4, pied = H*(large()?.465:.52)-saut-toc*c*1.5;
+    silhouette(s,C); cg.globalAlpha = recoit*(1-.45*nuit); const x = Math.round((cx-PX/2*c)*r)/r, y = Math.round((pied-58*c)*r)/r; cg.imageSmoothingEnabled = false; cg.drawImage(grande,x,y,PX*c,PY*c); }
   // Un bout de soi : des points tournent autour du doigt, puis filent dans l'ecran
-  if(flux>.02){ const b = $('#tenir').getBoundingClientRect(), o = plan.getBoundingClientRect(), [hx,hy] = source||[b.left-o.left+b.width/2,b.top-o.top+b.height/2], n = 420, g0 = Math.max(3,c*.9);
+  if(flux>.02){ const b = $('#tenir').getBoundingClientRect(), o = plan.getBoundingClientRect(), [hx,hy] = source||[b.left-o.left+b.width/2,b.top-o.top+b.height/2], n = 400, g0 = Math.max(3,c*.9);
+    // Autour du doigt, des cercles se resserrent, de plus en plus vite
+    for(let q=0;q<3;q++){ const k = (s*(.7+don*1.5)+q/3)%1, R = 30+(1-k)*(70+60*don), m = Math.round(R/4.2); cg.fillStyle = ESSENCE[q]; cg.globalAlpha = elan*Math.sin(k*Math.PI)*.75; for(let i=0;i<m;i++){ const an = i/m*6.283+s*.4; cg.fillRect(Math.round((hx+Math.cos(an)*R)/3)*3,Math.round((hy+Math.sin(an)*R)/3)*3,3,3); } }
     for(let i=0;i<n;i++){ const q = hasard(i), k = (s*(.35+.12*q+.3*don)+hasard(i+400))%1, e = k*k*(3-2*k), an = hasard(i+800)*6.283+s*(1.2+q)+k*5, ray = (1-e)*(26+q*56)*(1+.25*Math.sin(s*9+i))+(1-e)*e*40, x = hx+(bx-hx)*e+Math.cos(an)*ray, y = hy+(by-hy)*e+Math.sin(an)*ray*.8, g = g0*(i%5?.85:1.35)*(1-.3*e);
       cg.globalAlpha = flux*Math.min(1,k*6,(1-k)*8)*(.6+.4*Math.sin(s*7+i)**2); cg.fillStyle = ESSENCE[i%3]; cg.fillRect(Math.round(x/3)*3,Math.round(y/3)*3,g,g); } }
+  cg.globalAlpha = 1; for(const o of ondes) peindreOnde(o,t,W,H,large()?15:12);
   // La porte s'ouvre : tout sort d'un coup
   if(depuis>.35&&depuis<3&&!calme){ const v = depuis-.35, L = Math.min(W,H*1.2); for(let i=0;i<190;i++){ const an = hasard(i)*6.283, f = (.2+.8*Math.sqrt(hasard(i+400)))*L*.75*(1-Math.exp(-v*2.6)), x = bx+Math.cos(an)*f, y = by+Math.sin(an)*f*.85+v*v*H*.1, g = Math.max(4,c*1.1)*(i%4?1:1.6); cg.globalAlpha = Math.min(1,(2.65-v)*1.2); cg.fillStyle = FETE[i%6]; cg.fillRect(x-g/2,y-g/2,g,g*(.5+.5*Math.abs(Math.sin(v*8+i)))); } }
   cg.globalAlpha = 1;

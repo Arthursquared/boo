@@ -69,7 +69,14 @@ export function creerEcran(logo){
     maison(t,plein=1){ const k = borne(plein), jour = doux(.2,.9,k), la = doux(.55,.95,k), teinte = (a,b,q=jour) => a.map((v,i)=>mix(v,b[i],q)), mur = teinte([62,66,80],C.jaune), piece = teinte([9,10,15],[112,66,14]);
       for(let y=4;y<22;y++){ const l = round((y-3)*1.9); rect(PX/2-l,y,l*2,1,piece); rect(PX/2-l-2,y,3,1,mur); rect(PX/2+l-1,y,3,1,mur); }
       rect(12,22,64,37,piece); rect(10,22,2,37,mur); rect(76,22,2,37,mur); rect(6,59,76,2,mur); rect(58,30,12,12,mur); rect(60,32,8,8,teinte([16,18,28],[40,112,255])); rect(63,32,2,8,mur); rect(60,35,8,2,mur);
-      rect(PX/2-1,6,1,7,mur); rect(PX/2-3,13,5,3,teinte([40,42,52],[255,244,200]));
+      // La lampe se balance, un peu plus quand on vient d'arriver ; allumee, elle eclaire la piece
+      const penche = sin(t*1.7)*(1.6+2.4*jour*(1-la)), bout = PX/2-.5+penche; for(let y=6;y<13;y++) poser(PX/2-.5+penche*(y-6)/7,y,mur);
+      if(jour>0) for(let y=16;y<59;y++){ const l = 4+(y-16)*.55; for(let x=-l;x<=l;x++) poser(bout+x,y,[255,190,80],.17*jour*(1-abs(x)/l)); }
+      rect(round(bout)-2,13,5,3,teinte([40,42,52],[255,244,200]));
+      // Vide : la lune a la fenetre, et de la poussiere qui retombe
+      if(jour<1){ rect(65,33,2,2,[200,206,226],(1-jour)*.9); for(let i=0;i<16;i++){ const x = 14+hasard(i,4,9)*60+sin(t*.5+i)*3, y = 24+(hasard(i,5,9)*34+t*(.9+hasard(i,6,9)))%34; poser(x,y,[150,156,180],(1-jour)*(.25+.35*sin(t*1.3+i)**2)); } }
+      // Habitee : un coeur est accroche au mur
+      if(la>.9) COEUR.forEach((r,j)=>[...r].forEach((v,i)=>{ if(v==='1') poser(17+i,27+j,C.rouge,(la-.9)*10); }));
       if(k>.02&&la<1) for(let i=0;i<70;i++){ const a = i*2.4+t*(.8+hasard(i,1,9)), r = (3+hasard(i,2,9)*17)*(1-la*.7); if(hasard(i,3,9)<k*2) poser(38+cos(a)*r,42+sin(a)*r*.8,i%3?C.turquoise:C.blanc,(1-la)*(.5+.5*sin(t*6+i)**2)); }
       // Les cartons se posent un par un
       const carton = (x,y,l,h,quand) => { const v = borne((la-quand)/.2); if(v<=0) return; y -= round((1-v)*9); rect(x,y,l,h,[196,131,63],v); rect(x+(l>>1)-1,y,2,h,[243,220,174],v); rect(x,y+2,l,1,[120,74,30],v); };
@@ -82,7 +89,7 @@ export function creerEcran(logo){
       rect(28,7,32,2,[96,100,118]); rect(28,7,2,52,[96,100,118]); rect(58,7,2,52,[96,100,118]);
       if(ouverte>0){ rect(30,9,28,50,chaud,ouverte); marcher(TOI,t*.7,(1-ouverte)*1.2,0,doux(.35,.9,ouverte),.78); }
       if(l>0){ rect(x-1,9,l+2,49,[126,34,44]); if(l>9) for(const y of [13,35]) rect(x+3,y,max(0,l-6),18,[158,50,58]); if(l>7) rect(x+l-4,33,2,3,C.jaune); }
-      for(let i=0;i<54;i++) for(let j=0;j<6;j++) poser(17+i,59+j,chaud,(lueur+ouverte)*(1-j/6)*(1-abs(i-26.5)/(15+j*2.6))); if(l>0) rect(x,57,l,2,chaud,min(1,lueur));
+      for(let i=0;i<54;i++) for(let j=0;j<6;j++) poser(17+i,59+j,chaud,(lueur+ouverte)*(1-j/6)*(1-abs(i-26.5)/(15+j*2.6))); if(l>0){ rect(x,57,l,2,chaud,min(1,lueur)); if(!ouverte){ const p = 44+sin(t*.9)*8, q = sin(t*7)>0?1:0; rect(round(p)-4,57-q,3,2+q,[60,34,16]); rect(round(p)+2,57-1+q,3,3-q,[60,34,16]); } }      // deux pieds passent derriere la porte
       if(depuis<.5) for(let i=0;i<3;i++) for(const s of [-1,1]){ const r = 4+depuis*22+i*3; for(let q=-3;q<=3;q++) poser(44+s*(18+r-abs(q)*.5),28+q*2,C.blanc,(1-depuis/.5)*(1-i*.3)); } },
     toquer(t){ t %= 5; const c = [.8,1.3,1.8].filter(x=>t>x), depuis = c.length?t-c.at(-1):9; SCENES.porte(t,{ coups:c.length, depuis },doux(2.3,3,t)*(1-doux(4.8,5,t))); },
     // La porte s'ouvre, la personne sort et parle

@@ -25,7 +25,7 @@ T.ShaderChunk.opaque_fragment += '\n gl_FragColor.rgb=min(max(gl_FragColor.rgb,v
 
 const image = (l,h,f) => { const c = Object.assign(document.createElement('canvas'),{width:l,height:h}); f(c.getContext('2d')); return c; };
 const texture = (c,srgb=true) => { const t = new T.CanvasTexture(c); if(srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-const greffer = (m,vertex,fragment) => { m.onBeforeCompile = s => { for(const [a,b] of vertex) s.vertexShader = s.vertexShader.replace(a,a+'\n'+b); for(const [a,b] of fragment) s.fragmentShader = s.fragmentShader.replace(a,a+'\n'+b); }; return m; };
+const greffer = (m,vertex,fragment,valeurs) => { m.onBeforeCompile = s => { Object.assign(s.uniforms,valeurs); for(const [a,b] of vertex) s.vertexShader = s.vertexShader.replace(a,a+'\n'+b); for(const [a,b] of fragment) s.fragmentShader = s.fragmentShader.replace(a,a+'\n'+b); }; return m; };
 const BRUIT = `float h3(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 float bruit(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 // Une grande fenetre de studio, vue en reflet : elle balaie les faces planes quand l'objet tourne
@@ -33,13 +33,15 @@ const FENETRE = `float fenetre(vec3 r,float flou){ float x=r.x+r.y*.45; return s
 const POSITION = [['#include <common>','varying vec3 vO,vNo;'],['#include <begin_vertex>','vO=position; vNo=normal;']];
 
 /* ---------- Matieres ---------- */
+// La lumiere que l'ecran diffuse dans la coque : une couleur, partagee par toutes les coques
+const LUEUR = { value:new T.Color(0,0,0) };
 function matieres(leds, nl, nh, dalle){
   const std = o => new T.MeshStandardMaterial({ vertexColors:true, ...o });
   const plastique = c => new T.MeshPhysicalMaterial({ vertexColors:true, color:c, roughness:.42, clearcoat:.25, clearcoatRoughness:.35 });
   // Coque : plastique teinte dans la masse, satine, qui laisse passer la lumiere
   // Epaisseur vraie de la matiere : parois du pourtour vues par la tranche, bords rasants ; ombres de contact autour de chaque piece posee dessus
   const coque = c => greffer(new T.MeshPhysicalMaterial({ color:c.masse, roughness:.3, ior:1.46, transmission:.84, thickness:1.5, attenuationColor:c.coque, attenuationDistance:3.4, clearcoat:.35, clearcoatRoughness:.16 }), [['#include <common>','varying vec3 vO,vNo; varying mat3 posture;'],['#include <begin_vertex>','vO=position; vNo=normal; posture=mat3(modelMatrix);']], [
-    ['#include <common>','varying vec3 vO,vNo; varying mat3 posture; '+BRUIT+FENETRE+`
+    ['#include <common>','varying vec3 vO,vNo; varying mat3 posture; uniform vec3 lueur; '+BRUIT+FENETRE+`
       float arrondi(vec2 p,vec2 d,float r){ vec2 q=abs(p)-d*.5+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
       float contact(vec3 p,vec3 n){ float a=1.;
         if(n.z>.3||p.z>4.){ float m=length(p.xy-vec2(14.2,-16.9))-8.15; a*=m<0.?.45:mix(.5,1.,smoothstep(-.2,2.6,m)); }
@@ -54,7 +56,8 @@ function matieres(leds, nl, nh, dalle){
     ['#include <transmission_fragment>','material.roughness=satin; { float o=contact(vO,vNo); totalDiffuse=(totalDiffuse+diffuseColor.rgb*(.07+arete*.13))*o; totalSpecular=(totalSpecular+.075*smoothstep(.8,1.,abs(vNo.z))*fenetre(reflect(-normalize(vViewPosition),normal),.09))*o; }'],
     ['#include <roughnessmap_fragment>','roughnessFactor*=.92+.16*bruit(vO*1.7);'],
     ['#include <normal_fragment_maps>','{ vec3 g=vec3(bruit(vO*9.),bruit(vO*9.+17.),bruit(vO*9.+41.))-.5; normal=normalize(normal+g*.035*(1.-smoothstep(.05,.2,length(fwidth(vO))))+mat3(viewMatrix)*mat3(posture)*vec3(vO.xy*.0045,0.)*abs(vNo.z)); }'],
-  ]);
+    ['#include <emissivemap_fragment>','{ vec2 e=vO.xy-vec2(0.,6.); totalEmissiveRadiance+=lueur*(.3+.7*attenuationColor)*exp(-dot(e,e)*.0021); }'],
+  ], { lueur:LUEUR });
   // Paroi interieure : seulement l'eclat de son arete, peint avant la coque pour etre vu au travers
   const paroi = new T.ShaderMaterial({ side:T.DoubleSide, depthWrite:false, blending:T.CustomBlending, blendSrc:T.OneFactor, blendDst:T.OneMinusSrcAlphaFactor,
     vertexShader:'varying vec3 n,v; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); n=normalMatrix*normal; v=-p.xyz; gl_Position=projectionMatrix*p; }',
@@ -111,6 +114,8 @@ async function fichier(nom, recu){
   const o = Uint8Array.from(atob(texte.trim()),c=>c.charCodeAt(0));
   return new Response(new Blob([o]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
+// Le modele arrive en nombres entiers (alleger.py) : on remet ses positions en millimetres
+function deplier(g){ const { pas, milieu } = g.userData, p = g.attributes.position, l = new Float32Array(p.count*3); for(let i=0;i<p.count;i++){ l[i*3] = p.getX(i)*pas+milieu[0]; l[i*3+1] = p.getY(i)*pas+milieu[1]; l[i*3+2] = p.getZ(i)*pas+milieu[2]; } g.setAttribute('position',new T.BufferAttribute(l,3)); g.computeBoundingBox(); g.computeBoundingSphere(); }
 function lireHDR(b){ const { data, width, height, type } = new HDRLoader().parse(b), t = new T.DataTexture(data,width,height,T.RGBAFormat,type); t.flipY = true; t.minFilter = t.magFilter = T.LinearFilter; t.colorSpace = T.LinearSRGBColorSpace; t.needsUpdate = true; return t; }
 
 /* ---------- Boo ---------- */
@@ -143,7 +148,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
 
   const pivot = new T.Group, tour = new T.Group, boo = gltf.scene; monde.add(pivot); pivot.add(tour); tour.add(boo); pivot.position.y = HAUT; tour.position.y = -HAUT;
   const P = {}; let plaqueLeds;
-  boo.traverse(o=>{ if(!o.isMesh) return; P[o.name] = o; const dedans = o.name.startsWith('dedans_')||o.name==='paroi'; o.castShadow = o.receiveShadow = !dedans; if(o.name==='paroi') o.renderOrder = 5; });
+  boo.traverse(o=>{ if(!o.isMesh) return; deplier(o.geometry); P[o.name] = o; const dedans = o.name.startsWith('dedans_')||o.name==='paroi'; o.castShadow = o.receiveShadow = !dedans; if(o.name==='paroi') o.renderOrder = 5; });
   { const m = new T.Mesh(new T.PlaneGeometry(nl*LEDS.pas,nh*LEDS.pas),M.leds); m.position.set(0,LEDS.y,LEDS.z); m.rotation.y = PI; m.renderOrder = 4; boo.add(m); plaqueLeds = m; }
   habiller(boo,M,choix); const modele = boo.clone();      // le modele sert a la famille
   // Molette : elle tourne autour de son axe
@@ -229,6 +234,17 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const veiller = () => eclairer(max(guide?.nuit||0,effort));      // le rituel assombrit aussi la page
   function eclairer(k){ if(k===nuit) return; nuit = k; monde.background.lerpColors(clair,sombre,1-(1-k)**2.4); monde.environmentIntensity = .95-.8*k; soleil.intensity = 1.5-1.38*k; }
 
+  // La lumiere dans la coque, et le petit rebond de tout l'objet : un geste les lance, ils retombent seuls
+  const ESSENCE = new T.Color('#19c9d6'), CHAUD = new T.Color('#ff9d2e'), eclat = { force:0, teinte:ESSENCE }, rebond = { x:0, v:0 }, regard = { x:0, y:0, vx:0, vy:0 };
+  const choquer = (force,teinte) => { eclat.force = force; eclat.teinte = teinte; rebond.v += force*2.1; };
+  function diffuser(t,dt){
+    eclat.force *= exp(-dt*2.6); if(eclat.force<.003) eclat.force = 0;
+    rebond.v += (-260*rebond.x-13*rebond.v)*dt; rebond.x += rebond.v*dt; if(abs(rebond.x)+abs(rebond.v)*.05<.0004) rebond.x = rebond.v = 0;
+    const porte = guide?.ecran==='porte'?nuit*(.10+.05*coups+.02*sin(t*.0022)):0, l = LUEUR.value; l.copy(eclat.teinte).multiplyScalar(eclat.force);
+    l.r += ESSENCE.r*effort*(.1+apport*.75); l.g += ESSENCE.g*effort*(.1+apport*.75); l.b += ESSENCE.b*effort*(.1+apport*.75); l.r += CHAUD.r*porte; l.g += CHAUD.g*porte; l.b += CHAUD.b*porte;
+    regard.x += (regard.vx-regard.x)*(1-exp(-dt*5)); regard.y += (regard.vy-regard.y)*(1-exp(-dt*5));
+  }
+
   /* Cadrage : l'objet tient dans l'espace que la page lui donne */
   let taille = '';
   function cadrer(){
@@ -236,7 +252,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     const D = (HAUT-BAS)/(bas-haut)/k, milieu = (HAUT+BAS)/2, decale = round(H/2-(haut+bas)/2);
     camera.aspect = W/H; camera.position.set(0,milieu,D+9); camera.lookAt(0,milieu,0); camera.near = D-150; camera.far = D+200; 
     // Le recit peut s'approcher d'un point de l'objet : on agrandit une partie de l'image, sans changer la perspective
-    const mmpx = k*camera.position.z, base = { zoom:1, x:0, y:milieu, tx:.5, ty:(haut+bas)/2/H }, v = guide?guide.vue(base):base, ox = W/2+v.x/mmpx-v.tx*W/v.zoom, oy = H/2-(v.y-milieu)/mmpx-v.ty*H/v.zoom;
+    const mmpx = k*camera.position.z, base = { zoom:1, x:0, y:milieu, tx:.5, ty:(haut+bas)/2/H }, v = guide?guide.vue(base):base; v.zoom *= 1+.05*effort+rebond.x*.55; const ox = W/2+v.x/mmpx-v.tx*W/v.zoom, oy = H/2-(v.y-milieu)/mmpx-v.ty*H/v.zoom;
     camera.setViewOffset(W,H,ox,oy,W/v.zoom,H/v.zoom); const r = rendu.getPixelRatio(), dim = [W,H,r].join(); if(dim!==taille){ taille = dim; rendu.setSize(W,H,false); }
     plafond = milieu+(H/2-oy+30)*mmpx; mur.visible = !!marque&&marque.top+marque.height>0; if(!mur.visible) return;
     const mm = k*(camera.position.z-PROFONDEUR_LOGO), cle = [marque.width,marque.height,r].join();
@@ -251,13 +267,14 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
 
   /* Mouvement */
   function avancer(t,dt){
+    if(!calme) diffuser(t,dt);
     if(!m.tenu){
       if(guide) m.cible = guide.angle; else if(!calme&&!vitrine&&t>prochain){ if(prochain) m.cible += PI; prochain = t+(round(m.cible/PI)%2?4200:7500); }
       const [raideur,frein] = guide?[46,12]:[9,4.6]; m.vy += (-raideur*(m.y-m.cible)-frein*m.vy)*dt; m.y += m.vy*dt; m.vx += (-14*(m.x-(guide?guide.penche:.1))-6*m.vx)*dt; m.x += m.vx*dt;
     }
     m.vz += (-32*m.z-2.6*m.vz-m.vy*.35)*dt; m.z = borne(m.z+m.vz*dt,-.5,.5);
     const c = (t-m.choc)/1000, k = calme||c>1.1?0:sin(c*34)*exp(-4.2*c), s = calme?0:t/1000;
-    tour.rotation.y = m.y-.44+(calme?0:.17*sin(s*.62)); pivot.rotation.set(m.x*.55+.02*sin(s*.8),0,m.z*.5+.018*sin(s*.95)+k*.13); if(effort>0||nuit!==(guide?.nuit||0)) veiller(); if(effort>0&&!calme){ pivot.rotation.z += sin(t*.075)*.012*effort; pivot.rotation.x += sin(t*.091)*.01*effort; } pivot.position.x = m.z*9+(calme?0:.7*sin(s*.7)); boo.rotation.y = k*.1; tendre(s,k*1.6);
+    tour.rotation.y = m.y-.44+(calme?0:.17*sin(s*.62))+(guide?regard.x*.2:0); pivot.rotation.set(m.x*.55+.02*sin(s*.8)+(guide?regard.y*.07:0),0,m.z*.5+.018*sin(s*.95)+k*.13); if(effort>0||nuit!==(guide?.nuit||0)) veiller(); if(effort>0&&!calme){ pivot.rotation.z += sin(t*.075)*.012*effort; pivot.rotation.x += sin(t*.091)*.01*effort; } pivot.position.x = m.z*9+(calme?0:.7*sin(s*.7)); boo.rotation.y = k*.1; tendre(s,k*1.6);
     for(const o of touches){ const u = o.userData; u.v += (-420*(o.position.z-u.z)-30*u.v)*dt; o.position.z = max(o.position.z+u.v*dt,u.z-.8); }
     if(axe.userData.v){ axe.rotation.z -= axe.userData.v*dt; axe.userData.v *= exp(-3*dt); if(axe.userData.v<.05) axe.userData.v = 0; }
     animerEcran(t); ouvrir(guide?guide.ouvert:0); allumer(guide?.dos&&!calme?(t-guideDos)/28:1e3);
@@ -265,11 +282,11 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   // Le navigateur a repris la carte graphique (page longtemps en arriere-plan) : on repart de zero, a la meme hauteur
   rendu.domElement.addEventListener('webglcontextlost',e=>e.preventDefault()); rendu.domElement.addEventListener('webglcontextrestored',()=>location.reload());
   let visible = true; new IntersectionObserver(([e])=>{ visible = e.isIntersecting; }).observe(zone);
-  let avant = 0, lentes = 0, vues = 0;
+  let avant = 0, lentes = 0, vues = 0, pair = false;
   const image3D = t => { requestAnimationFrame(image3D); const e = t-avant; avant = t;
     if(famille.animer(min(.04,e/1000),enMouvement?.())) vues = lentes = 0; if(!visible) return;
     if(e<400&&++vues>40){ if(e>42) lentes++; if(vues>100){ const r = rendu.getPixelRatio(); if(lentes>30&&r>1.8&&!enMouvement?.()){ nettete(max(1.8,r*.85)); cadrer(); } vues = lentes = 0; } }   // telephone lent : un peu moins de pixels, jamais flou (30 images par seconde en economie d'energie, c'est normal)
-    avancer(t,min(.04,e/1000)); rendu.render(monde,camera); };
+    avancer(t,min(.04,e/1000)); rendu.shadowMap.autoUpdate = pair = !pair; rendu.render(monde,camera); rendu.shadowMap.autoUpdate = true; };      // les ombres une image sur deux : invisible, et un tiers de triangles en moins
   cadrer(); new ResizeObserver(()=>{ cadrer(); rendu.render(monde,camera); }).observe(zone);
   const finirFamille = () => { while(famille.occupee) famille.animer(0); rendu.render(monde,camera); };
   return { famille, finirFamille, reveiller, T, m, M, P, monde, camera, rendu, avancer, soleil,
@@ -278,11 +295,14 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     // Suit le defilement de l'accueil : une pose du recit, ou rien sur le premier ecran. La molette tourne avec la page
     raconter(pose, cran=0){ if(!vitrine){ if(pose&&!guide){ const tours = round(m.y/(2*PI))*2*PI; m.y -= tours; m.cible -= tours; } else if(!pose&&guide){ deFace(); prochain = performance.now()+6000; } if(pose?.dos&&!guide?.dos) guideDos = performance.now()+350; guide = pose; zone.classList.toggle('recit',!!pose); if(performance.now()>tenuJusqu) jouer(pose?.ecran||'film'); veiller(); cadrer(); } axe.rotation.z -= cran; },
     exposer(oui){ vitrine = oui; guide = null; tenuJusqu = 0; eclairer(0); zone.classList.remove('recit'); jouer('film'); m.vy = 0; if(oui){ m.y = calme?0:-2.4; m.vz = calme?0:1.4; versVue(0,0); } else deFace(); prochain = performance.now()+6000; cadrer(); rendu.render(monde,camera); },
-    nuit:()=>nuit, nuitBouge:()=>nuit!==(guide?.nuit||0)||effort>0,
+    nuit:()=>nuit, nuitBouge:()=>nuit!==(guide?.nuit||0)||effort>0||rebond.x!==0||rebond.v!==0,
     // Rester appuye : donne va de 0 a 1, appuie dit si le doigt est pose
-    absorber(donne,appuie){ if(donne>=1&&apport<1&&!calme) m.vz += 1.3, navigator.vibrate?.([40,60,90]); apport = donne; effort += ((appuie?.4+donne*.6:0)-effort)*.2; if(effort<.01) effort = 0; },
+    // Une fois tout donne, la lumiere revient lentement, avec l'onde
+    absorber(donne,appuie,dt=.016){ if(donne>=1&&apport<1){ if(!calme) m.vz += 1.1, choquer(1.5,ESSENCE); navigator.vibrate?.([40,60,90]); } apport = donne; effort += ((appuie?.4+donne*.6:0)-effort)*(1-exp(-dt*(donne>=1?3.4:11))); if(effort<.01) effort = 0; },
+    // Il se tourne un peu vers la souris ou le doigt, de -1 a 1
+    regarder(x,y){ regard.vx = x; regard.vy = y; },
     // Toquer a la porte ; au troisieme coup, elle s'ouvre
-    toquer(n){ const t = performance.now(); coups = n; if(!n) return; coup = t; touches[n%2].userData.v = -34; m.vz += n%2?.45:-.45; navigator.vibrate?.(25); if(n>=3) jouer('revelation',t,1600); },
+    toquer(n){ const t = performance.now(); coups = n; if(!n) return; coup = t; touches[n%2].userData.v = -34; m.vz += n%2?.45:-.45; navigator.vibrate?.(25); if(!calme) choquer(n<3?.45:1.6,CHAUD); if(n>=3) jouer('revelation',t,1600); },
     // Depuis combien de secondes la porte s'est ouverte, ou -1
     surprise:()=>scene==='revelation'?(performance.now()-debut)/1000:-1,
     reperes, ouverture:()=>ouvert,
