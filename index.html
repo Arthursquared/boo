@@ -139,7 +139,7 @@ footer svg+svg{height:14px;width:auto;margin:22px var(--m) 0}
   .gens ol{grid-template-columns:1fr;gap:26px;margin-top:32px}
   #famille{height:auto;min-height:0;padding-bottom:8px}
   #famille h2{padding-top:44px;padding-bottom:0}
-  #famille canvas{position:static;display:block;height:132vw}
+  #famille canvas{position:static;display:block;height:140vw}
   .page{padding-block:64px}
   .fiche{margin-top:32px}
   #produit{display:block}
@@ -179,7 +179,7 @@ footer svg+svg{height:14px;width:auto;margin:22px var(--m) 0}
 { let l = 0; const doigt = matchMedia('(pointer:coarse)').matches, mesurer = () => { if(doigt&&innerWidth===l) return; l = innerWidth; const s = document.documentElement.style; s.setProperty('--h','100svh'); s.setProperty('--h',Math.min(innerHeight,document.getElementById('jauge').offsetHeight)+'px'); }; mesurer(); addEventListener('resize',mesurer); }
 history.scrollRestoration = 'manual';      // recharger la page la reprend du debut, au lieu de tomber au milieu du recit
 self.Charge = (() => {
-  const POIDS = {"total": 2747796, "programmes": {"boo.js": 42153, "ecran.js": 3303, "recit.js": 1766, "famille.js": 7385, "gamme.js": 3503, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
+  const POIDS = {"total": 2746589, "programmes": {"boo.js": 42160, "ecran.js": 3303, "recit.js": 1766, "famille.js": 8108, "gamme.js": 1566, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
   const dedans = document.createElement('div'); dedans.append(...[...boite.children].map(n=>n.cloneNode(true))); jour.append(dedans); jour.ariaHidden = 'true'; boite.append(jour); const chiffres = boite.querySelectorAll('span');
   const avancer = p => { part = Math.max(part,Math.min(1,p)); boite.style.setProperty('--part',part); boite.setAttribute('aria-valuenow',Math.round(part*100)); minuteur ??= setInterval(compter,40); };
   const compter = () => { const but = Math.round(part*100); vu += Math.ceil((but-vu)/6); for(const c of chiffres) c.textContent = vu+'%'; if(vu>=but){ clearInterval(minuteur); minuteur = undefined; } };
@@ -216,7 +216,7 @@ self.Charge = (() => {
 </div>
 <section id="famille" aria-label="All the colors">
 <h2>Pick yours.</h2>
-<canvas role="img" aria-label="Eight Boos in different colors, standing together"></canvas>
+<canvas role="img" aria-label="Three Boos, clear, green and blue, standing together"></canvas>
 </section>
 <section id="produit" aria-label="Buy Boo">
 <div class="vitrine"><div class="vues"><button type="button">Front</button><button type="button">Side</button><button type="button">Back</button></div></div>
@@ -256,7 +256,7 @@ self.Charge = (() => {
 <details><summary class="sous">What happens to my photo?</summary><p>It is used to draw the little version of you, then deleted. You can ask us to delete everything else at any time.</p></details>
 <details><summary class="sous">Can someone plug it in and read it all?</summary><p>That is exactly what we are designing against. Over USB-C, Boo is meant to charge and give nothing away.</p></details>
 <details><summary class="sous">What if I lose it or break it?</summary><p>We can make the same one again, with the same you and the same messages.</p></details>
-<details><summary class="sous">When can I get one?</summary><p>Not yet. We are still building it. These colors are the ones we are trying out.</p></details>
+<details><summary class="sous">When can I get one?</summary><p>Not yet. We are still building it.</p></details>
 </div>
 </section>
 </main>
@@ -266,7 +266,7 @@ self.Charge = (() => {
 <script type="module">
 import { creerBoo } from './boo.js';
 import { SCENES, pose, doux } from './recit.js';
-import { COQUES, TOUCHES, CORDES, PRIX, total, tenue } from './gamme.js';
+import { COQUES, CORDES, PRIX, total, tenue } from './gamme.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], racine = document.documentElement, plan = $('#plan'), scene = $('#scene'), vitrine = $('.vitrine'), toile = $('#famille canvas'), deux = $('#deux');
 const large = () => innerWidth>innerHeight*.9, calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const logo = new Image; logo.src = 'data:image/svg+xml,'+encodeURIComponent($('#marque svg').outerHTML);
@@ -281,25 +281,25 @@ const boo = await creerBoo(scene,{ surCharge:Charge.modele, surEtape:Charge.prep
 
 /* La famille : coque, position a l'ecran (0 a 1), angle */
 const PLANS = {
-  large:[['orange',.13,.42,-.35],['clear',.31,.56,.3],['neon',.51,.42,-.2],['yellow',.71,.31,.32],['violet',.89,.53,-.4],['blue',.13,.80,.35],['pink',.43,.86,3.5],['red',.68,.78,-.3]],
-  haut: [['orange',.24,.185,-.35],['violet',.74,.20,-.3],['clear',.40,.39,.35],['pink',.81,.44,3.45],['blue',.18,.59,.3],['neon',.58,.65,-.35],['red',.24,.85,-.25],['yellow',.79,.88,.3]] };
+  large:[['clear',.19,.80,.32],['green',.50,.67,-.22],['blue',.81,.83,-.38]],
+  haut: [['clear',.28,.345,.32],['green',.71,.56,-.3],['blue',.31,.82,.36]] };
 let taille = '';
-const poser = () => { const t = [toile.clientWidth,toile.clientHeight].join(); if(t===taille||!toile.clientWidth) return; taille = t; boo.famille.installer(toile,large()?PLANS.large:PLANS.haut,large()?.092:.2); };
+const poser = () => { const t = [toile.clientWidth,toile.clientHeight].join(); if(t===taille||!toile.clientWidth) return; taille = t; boo.famille.installer(toile,large()?PLANS.large:PLANS.haut,large()?.185:.37); };
 toile.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse') toile.style.cursor = boo.famille.survoler(e)?'pointer':''; });
 toile.addEventListener('pointerleave',()=>boo.famille.survoler(null));
 toile.addEventListener('click',e=>{ const nom = boo.famille.nom(e); if(nom) acheter(nom); });
 
 /* L'achat : chaque mot souligne ouvre ses couleurs */
-const RAYONS = { coque:['Color',COQUES,c=>c.pastille], touches:['Buttons',TOUCHES,t=>`linear-gradient(90deg,${t.a} 50%,${t.b} 50%)`], corde:['Cord',CORDES,c=>c.teinte] };
+const RAYONS = { coque:['Color',COQUES,c=>c.pastille], corde:['Cord',CORDES,c=>c.teinte] };
 // Les Boos du panier. libre : ce que le client a choisi lui-meme ; le reste suit la coque
-const boos = [tenue('blue'),tenue('pink')].map(choix=>({ choix, libre:new Set })), cordes = new Set; let rayon = 'coque', actif = 0, deuxBoos = false, essai;
+const boos = [tenue('blue'),tenue('green')].map(choix=>({ choix, libre:new Set })), cordes = new Set; let rayon = 'coque', actif = 0, deuxBoos = false, essai;
 function montrerVue(i){ $$('.vues button').forEach((b,n)=>{ b.ariaPressed = n===i; }); }
 function afficher(){
   const [titre,gamme,pastille] = RAYONS[rayon], choix = boos[actif].choix; $('.lequel').hidden = !deuxBoos; $$('.lequel button').forEach((b,i)=>{ b.ariaSelected = i===actif; });
   $$('.combien button').forEach((b,i)=>{ b.ariaChecked = i===+deuxBoos; });
   $('#rayons').replaceChildren(...Object.entries(RAYONS).map(([cle,[nom]])=>Object.assign(document.createElement('button'),{ type:'button', role:'tab', textContent:nom, ariaSelected:cle===rayon, onclick(){ rayon = cle; afficher(); } })));
   $('#valeur').textContent = gamme[choix[rayon]].nom; $('#couleurs').ariaLabel = titre;
-  $('#couleurs').replaceChildren(...(rayon==='touches'?COQUES[choix.coque].touches:Object.keys(gamme)).map(cle=>[cle,gamme[cle]]).map(([cle,g])=>rond(g.nom,pastille(g),{ role:'radio', ariaChecked:choix[rayon]===cle },()=>choisir(cle))));
+  $('#couleurs').replaceChildren(...Object.entries(gamme).map(([cle,g])=>rond(g.nom,pastille(g),{ role:'radio', ariaChecked:choix[rayon]===cle },()=>choisir(cle))));
   $('.tete p').textContent = deuxBoos?'One for each of you':'About 5 cm tall'; $('#total').textContent = prix(total(deuxBoos?2:1,cordes.size));
 }
 const prix = n => '\u20ac'+n;
@@ -308,13 +308,13 @@ $('#encore').textContent = `${prix(PRIX.corde)}, or two for ${prix(PRIX.cordes)}
 $$('.lequel button').forEach((b,i)=>{ b.onclick = () => prendre(i); });
 const rond = (nom,fond,etat,onclick) => { const b = Object.assign(document.createElement('button'),{ type:'button', ariaLabel:nom, onclick, ...etat }); b.style.setProperty('--rond',fond); return b; };
 const vetir = (rang=actif) => { boo.habiller(boos[rang].choix,rang); boo.balancer(rang); };
-function habillerDe(coque){ const b = boos[actif], t = tenue(coque); b.choix = { coque, touches:b.libre.has('touches')&&COQUES[coque].touches.includes(b.choix.touches)?b.choix.touches:t.touches, corde:b.libre.has('corde')?b.choix.corde:t.corde }; }
+function habillerDe(coque){ const b = boos[actif], t = tenue(coque); b.choix = { coque, corde:b.libre.has('corde')?b.choix.corde:t.corde }; }
 function choisir(cle){
   clearTimeout(essai); const b = boos[actif]; if(rayon==='coque') habillerDe(cle); else { b.libre.add(rayon); b.choix = { ...b.choix, [rayon]:cle }; boo.voir(0); }
   vetir(); const i = $$('#couleurs button').indexOf(document.activeElement); afficher(); if(i>=0) $$('#couleurs button')[i].focus({ preventScroll:true });
 }
 function prendre(rang){ if(rang!==actif){ actif = rang; afficher(); } }
-function combien(deux){ if(deux===deuxBoos) return; deuxBoos = deux; actif = deuxBoos?1:0; rayon = 'coque'; if(deuxBoos){ if(boos[0].choix.coque===boos[1].choix.coque) habillerDe(boos[0].choix.coque==='pink'?'blue':'pink'); vetir(1); } boo.voir(0); boo.doubler(deuxBoos); afficher(); }
+function combien(deux){ if(deux===deuxBoos) return; deuxBoos = deux; actif = deuxBoos?1:0; rayon = 'coque'; if(deuxBoos){ if(boos[0].choix.coque===boos[1].choix.coque) habillerDe(boos[0].choix.coque==='green'?'blue':'green'); vetir(1); } boo.voir(0); boo.doubler(deuxBoos); afficher(); }
 // Une corde en plus : Boo l'essaie un instant, puis remet la sienne
 $('#cordes').append(...Object.entries(CORDES).map(([cle,c])=>rond(c.nom+' cord',c.teinte,{ ariaPressed:'false' },e=>{ const oui = !cordes.delete(cle); if(oui) cordes.add(cle); e.currentTarget.ariaPressed = oui; clearTimeout(essai); if(oui){ const rang = actif; boo.habiller({ ...boos[rang].choix, corde:cle },rang); boo.balancer(rang); essai = setTimeout(()=>vetir(rang),2600); } else vetir(); afficher(); })));
 $$('.vues button').forEach((b,i)=>{ b.onclick = () => boo.voir(i); });

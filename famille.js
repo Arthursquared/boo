@@ -4,7 +4,7 @@ const { PI, sin, cos, abs, min, max } = Math;
 const PASSES = 28;                    // poses de lampe additionnees pour des ombres douces
 const DEMI = 25;                      // du sol au centre d'un Boo, en millimetres
 
-export function creerFamille({ rendu, nettete, lampe, modele, habiller, environnement, rotation, fond, contact, calme, animerEcran }){
+export function creerFamille({ rendu, nettete, lampe, modele, habiller, teinte, environnement, rotation, fond, contact, calme, animerEcran }){
   // Le sol et les ombres
   const plancher = new T.Scene, fantome = new T.MeshBasicMaterial({ colorWrite:false, depthWrite:false }); plancher.background = new T.Color(fond);
   const sol = new T.Mesh(new T.PlaneGeometry(4000,4000),new T.ShadowMaterial({ color:'#1a1410', opacity:.36 })); sol.rotation.x = -PI/2; sol.receiveShadow = true; plancher.add(sol);
@@ -18,6 +18,8 @@ export function creerFamille({ rendu, nettete, lampe, modele, habiller, environn
   const OMBRE = ['coque_avant','coque_arriere','molette_flanc','dehors_acier'];
 
   let toile, c2, W = 0, H = 0, r = 1, camera, D, larg, haut, image, vise = null, etapes = [], jetables = [], boos = [];
+  // La lumiere qui a traverse la coque : elle colore l'ombre
+  const halo = new T.CanvasTexture(Object.assign(document.createElement('canvas'),{ width:128, height:128 })); { const c = halo.image.getContext('2d'), g = c.createRadialGradient(64,64,0,64,64,64); [[0,1],[.35,.72],[.7,.2],[1,0]].forEach(([p,a])=>g.addColorStop(p,`rgba(255,255,255,${a})`)); c.fillStyle = g; c.fillRect(0,0,128,128); }
   const feuille = (l,h) => Object.assign(document.createElement('canvas'),{ width:l, height:h });
 
   function installer(t, plan, largeur){
@@ -31,6 +33,7 @@ export function creerFamille({ rendu, nettete, lampe, modele, habiller, environn
       const objet = modele.clone(); habiller(objet,nom); objet.position.set(ou.x,DEMI,ou.z); objet.rotation.y = angle; objet.visible = false; plateau.add(objet);
       objet.traverse(o=>{ if(!OMBRE.includes(o.name)) return; const g = new T.Group; g.position.copy(objet.position); g.rotation.copy(objet.rotation); const f = new T.Mesh(o.geometry,fantome); f.position.copy(o.position); f.rotation.copy(o.rotation); f.scale.copy(o.scale); f.castShadow = true; g.add(f); jetables.push(g); });
       const tache = new T.Mesh(new T.PlaneGeometry(64,46),new T.MeshBasicMaterial({ map:contact, transparent:true, opacity:.55, depthWrite:false, toneMapped:false })); tache.position.set(ou.x,.05,ou.z); tache.rotation.set(-PI/2,0,angle); jetables.push(tache);
+      const reste = new T.Mesh(new T.PlaneGeometry(150,78),new T.MeshBasicMaterial({ map:halo, color:teinte(nom), transparent:true, opacity:.5, depthWrite:false, toneMapped:false })); reste.position.set(ou.x+30,.08,ou.z-11); reste.rotation.set(-PI/2,0,Math.atan2(16,42)); reste.renderOrder = 2; jetables.push(reste);
       centre.set(ou.x,DEMI+3,ou.z).project(camera); const cx = (centre.x+1)/2*W, cy = (1-centre.y)/2*H;
       return { nom, rang, objet, angle, ou:ou.clone(), cx, cy, x:Math.round(cx-larg/2), y:Math.round(cy-haut/2), vers:cos(angle)<0?1:-Math.sign(angle||1), k:0, v:0, t:0, cliche:feuille(larg*r,haut*r) }; }).sort((a,b)=>a.cy-b.cy);
     plancher.add(...jetables);

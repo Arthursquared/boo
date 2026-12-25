@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { COQUES, TOUCHES, CORDES, tenue } from './gamme.js';
+import { COQUES, CORDES, tenue } from './gamme.js';
 import { PX, PY, creerEcran } from './ecran.js';
 import { creerFamille } from './famille.js';
 
@@ -40,7 +40,7 @@ function matieres(leds, nl, nh, dalle){
   const plastique = c => new T.MeshPhysicalMaterial({ vertexColors:true, color:c, roughness:.42, clearcoat:.25, clearcoatRoughness:.35 });
   // Coque : plastique teinte dans la masse, satine, qui laisse passer la lumiere
   // Epaisseur vraie de la matiere : parois du pourtour vues par la tranche, bords rasants ; ombres de contact autour de chaque piece posee dessus
-  const coque = c => greffer(new T.MeshPhysicalMaterial({ color:c.masse, roughness:.3, ior:1.46, transmission:.84, thickness:1.5, attenuationColor:c.coque, attenuationDistance:3.4, clearcoat:.35, clearcoatRoughness:.16 }), [['#include <common>','varying vec3 vO,vNo; varying mat3 posture;'],['#include <begin_vertex>','vO=position; vNo=normal; posture=mat3(modelMatrix);']], [
+  const coque = c => greffer(new T.MeshPhysicalMaterial({ color:c.masse, roughness:.3, ior:1.46, transmission:.92, thickness:1.5, attenuationColor:c.coque, attenuationDistance:3.4, clearcoat:.35, clearcoatRoughness:.16 }), [['#include <common>','varying vec3 vO,vNo; varying mat3 posture;'],['#include <begin_vertex>','vO=position; vNo=normal; posture=mat3(modelMatrix);']], [
     ['#include <common>','varying vec3 vO,vNo; varying mat3 posture; uniform vec3 lueur; '+BRUIT+FENETRE+`
       float arrondi(vec2 p,vec2 d,float r){ vec2 q=abs(p)-d*.5+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
       float contact(vec3 p,vec3 n){ float a=1.;
@@ -52,7 +52,7 @@ function matieres(leds, nl, nh, dalle){
         return a*mix(.55,1.,smoothstep(.05,.42,abs(p.z+.6))); }`],
     ['#include <lights_fragment_end>',`float arete=0., satin=material.roughness, epais=material.thickness; { float nv=max(dot(normal,normalize(vViewPosition)),.28), bord=-arrondi(vO.xy,vec2(42.,50.),10.5), plat=smoothstep(.35,.8,abs(vNo.z)), e=fwidth(bord)+.12;
       float mur=plat*(1.-smoothstep(1.75-e,1.75+e,bord)); arete=plat*smoothstep(1.75-e*1.6,1.75,bord)*(1.-smoothstep(1.75,1.75+e*1.6,bord));
-      material.thickness=epais*(.75+2.2*pow(max(1.-nv,0.),1.6)+1.9*mur); material.roughness=.13+.05*mur; material.diffuseColor=mix(material.diffuseColor,vec3(1.),.33*(1.-mur*.6)); }`],
+      material.thickness=epais*(.75+2.2*pow(max(1.-nv,0.),1.6)+1.9*mur); material.roughness=.075+.05*mur; material.diffuseColor=mix(material.diffuseColor,vec3(1.),.33*(1.-mur*.6)); }`],
     ['#include <transmission_fragment>','material.roughness=satin; { float o=contact(vO,vNo); totalDiffuse=(totalDiffuse+diffuseColor.rgb*(.07+arete*.13))*o; totalSpecular=(totalSpecular+.075*smoothstep(.8,1.,abs(vNo.z))*fenetre(reflect(-normalize(vViewPosition),normal),.09))*o; }'],
     ['#include <roughnessmap_fragment>','roughnessFactor*=.92+.16*bruit(vO*1.7);'],
     ['#include <normal_fragment_maps>','{ vec3 g=vec3(bruit(vO*9.),bruit(vO*9.+17.),bruit(vO*9.+41.))-.5; normal=normalize(normal+g*.035*(1.-smoothstep(.05,.2,length(fwidth(vO))))+mat3(viewMatrix)*mat3(posture)*vec3(vO.xy*.0045,0.)*abs(vNo.z)); }'],
@@ -79,7 +79,7 @@ function matieres(leds, nl, nh, dalle){
     ['#include <common>','varying vec2 vC; uniform vec3 temoin;'],
     ['#include <color_fragment>','{ vec2 q=vec2(vC.x*2.2+vC.y*8.,vC.x*2.2-vC.y*8.), f=abs(fract(q)-.5)*2., i=mod(floor(q),8.); float a=mod(i.x+i.y,2.), k=a>.5?i.x:i.y; diffuseColor.rgb=mix(diffuseColor.rgb,temoin,step(k,1.5)); diffuseColor.rgb*=.62+.45*(1.-pow(a>.5?f.y:f.x,3.)); }'],
   ]); const base = o.onBeforeCompile; o.onBeforeCompile = s => { s.uniforms.temoin = { value:new T.Color(temoin) }; base(s); }; return o; };
-  const brosse = greffer(new T.MeshPhysicalMaterial({ vertexColors:true, color:'#d4d5d6', metalness:1, roughness:.34, anisotropy:.88 }), [['#include <common>','varying vec2 vC;'],['#include <begin_vertex>','vC=uv;']], [
+  const brosse = greffer(new T.MeshPhysicalMaterial({ vertexColors:true, color:'#d9dadc', metalness:1, roughness:.34, anisotropy:.88 }), [['#include <common>','varying vec2 vC;'],['#include <begin_vertex>','vC=uv;']], [
     ['#include <common>','varying vec2 vC; float ha(float x){ return fract(sin(x*91.17)*43758.5453); }'],
     ['#include <roughnessmap_fragment>','{ float r=vC.y*170., i=floor(r), k=mix(mix(ha(i),ha(i+1.),fract(r)),.5,smoothstep(.12,.45,fwidth(r))); roughnessFactor*=.82+.4*k; diffuseColor.rgb*=.93+.09*k; }'],
   ]); brosse.defines.USE_UV = '';
@@ -98,8 +98,8 @@ function matieres(leds, nl, nh, dalle){
   const dos = c => { const d = coque(c), base = d.onBeforeCompile; d.onBeforeCompile = s => { base(s); s.uniforms.mot = { value:leds }; s.fragmentShader = s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D mot;').replace('#include <emissivemap_fragment>',`if(vNo.z<-.9){ vec2 l=vec2(-vO.x,vO.y-(${LEDS.y}))/vec2(${(nl*LEDS.pas).toFixed(2)},${(nh*LEDS.pas).toFixed(2)})+.5; if(all(greaterThan(l,vec2(0.)))&&all(lessThan(l,vec2(1.)))) totalEmissiveRadiance+=vec3(1.7)*smoothstep(.55,1.,texture2D(mot,l).g); }`); }; d.customProgramCacheKey = ()=>'dos'; return d; };
   // Une matiere par couleur, fabriquee a la premiere demande puis gardee
   const garde = {}, une = (cle,f) => garde[cle] ??= f();
-  M.robe = ({ coque:q, touches:t, corde:l }) => { const c = COQUES[q], d = TOUCHES[t], f = CORDES[l]; return {
-    coque_avant:une('avant '+q,()=>coque(c)), coque_arriere:une('dos '+q,()=>dos(c)), touche1:une('touche '+d.a,()=>plastique(d.a)), touche2:une('touche '+d.b,()=>plastique(d.b)),
+  M.robe = ({ coque:q, corde:l }) => { const c = COQUES[q], [a,b] = c.boutons, f = CORDES[l]; return {
+    coque_avant:une('avant '+q,()=>coque(c)), coque_arriere:une('dos '+q,()=>dos(c)), touche1:une('touche '+a,()=>plastique(a)), touche2:une('touche '+b,()=>plastique(b)),
     cordon:une('cordon '+l,()=>corde(f.teinte)), corde:une('corde '+l,()=>escalade(f.teinte,f.temoin)) }; };
   return M;
 }
@@ -278,7 +278,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
 
   /* La famille, sur la page d'accueil */
   const contact = texture(image(128,128,c=>{ c.setTransform(1,0,0,.72,64,64); const g = c.createRadialGradient(0,0,18,0,0,52); g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(.5,'rgba(0,0,0,.5)'); g.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(-64,-90,128,180); }));
-  const famille = creerFamille({ rendu, nettete, lampe, modele, habiller:(o,nom)=>habiller(o,MF,tenue(nom)), animerEcran:(rang,t,actif)=>{ ecran.peindre(cf,actif&&!calme?['marche','surprise','coeur','voix'][rang%4]:['logo','marche','coeur','logo'][rang%4],actif?t:.3+rang*.55); dalleF.needsUpdate = true; }, environnement:monde.environment, rotation:monde.environmentRotation, fond, contact, calme });
+  const famille = creerFamille({ rendu, nettete, lampe, modele, habiller:(o,nom)=>habiller(o,MF,tenue(nom)), teinte:nom=>COQUES[nom].coque, animerEcran:(rang,t,actif)=>{ ecran.peindre(cf,actif&&!calme?['marche','surprise','coeur','voix'][rang%4]:['logo','marche','coeur','logo'][rang%4],actif?t:.3+rang*.55); dalleF.needsUpdate = true; }, environnement:monde.environment, rotation:monde.environmentRotation, fond, contact, calme });
 
   /* Mouvement */
   function avancer(t,dt){
