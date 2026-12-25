@@ -1,12 +1,12 @@
 // Le recit, scene par scene. angle et penche en radians ; large (ordinateur) et haut (telephone) : agrandissement, point vise sur Boo en mm (x, y), puis sa place a l'ecran (0 a 1)
-const { PI, min, max, floor } = Math, T = 2*PI, PRES = { large:[2.05,0,-25.5,.5,.85], haut:[2.05,0,1,.5,.46] };
+const { PI, min, max, floor } = Math, T = 2*PI, PRES = { large:[1.72,0,1,.71,.5], haut:[1.74,0,1,.5,.41] };
 export const SCENES = [
   { nom:'ouverture', angle:0, penche:.1, ecran:'film' },
   { nom:'donner',   ...PRES, angle:.3,      penche:.1,  ecran:'maison' },                 // on reste appuye : la lumiere de la page passe dans Boo
   { nom:'offrir',   ...PRES, angle:PI+.3,   penche:.03, ecran:'maison', nuit:1, dos:true },// le noir, et son nom allume dans le dos
   { nom:'toquer',   ...PRES, angle:T+.44,   penche:.03, ecran:'porte',  nuit:1 },          // de la lumiere sous la porte ; trois coups, et le jour revient
   { nom:'secouer',  ...PRES, angle:T+.3,    penche:.09, ecran:'bonjour' },
-  { nom:'ouvrir',   angle:T-.5, penche:.16, ecran:'bonjour', ouvert:1, large:[1.3,-2,-1,.5,.43], haut:[1,-2,-1,.5,.42] },
+  { nom:'ouvrir',   angle:T-.5, penche:.16, ecran:'bonjour', ouvert:1, large:[1.25,-2,-1,.7,.43], haut:[.9,-2,-1,.5,.34] },
 ];
 export const doux = t => { t = min(1,max(0,t)); return t*t*(3-2*t); };
 const m = (a,b,e) => a+(b-a)*e;
