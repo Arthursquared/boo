@@ -107,7 +107,7 @@ function matieres(leds, nl, nh, dalle){
 const habiller = (objet,M,choix) => { const robe = M.robe(choix); objet.traverse(o=>{ if(!o.isMesh) return; const n = o.userData.matiere ??= o.material.name; o.material = robe[o.name] || robe[n] || M[n] || o.material; }); };
 
 /* ---------- Fichiers : compresses (gzip) puis ecrits en texte (base64), trois fois plus legers a charger ---------- */
-async function fichier(nom, recu){
+export async function fichier(nom, recu){
   const r = await fetch(new URL(nom,import.meta.url)); if(!r.ok) throw new Error(nom+' : '+r.status);
   let texte = ''; const lettres = new TextDecoder, flux = r.body.getReader();
   for(let m; !(m = await flux.read()).done; ){ texte += lettres.decode(m.value,{ stream:true }); recu(m.value.length); }
@@ -308,7 +308,9 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   rendu.domElement.addEventListener('webglcontextlost',e=>e.preventDefault()); rendu.domElement.addEventListener('webglcontextrestored',()=>{ refleter(); famille.refleter(monde.environment); taille = ''; cadrer(); });
   let visible = true; new IntersectionObserver(([e])=>{ visible = e.isIntersecting; }).observe(zone);
   let avant = 0, lentes = 0, vues = 0, pair = false;
+  let theatre = null;                  // les scenes de la page (theatre.js) : calculees avant Boo, avec le meme moteur
   const image3D = t => { requestAnimationFrame(image3D); const e = t-avant; avant = t;
+    theatre?.animer(t,min(.05,e/1000),calme);
     if(famille.animer(min(.04,e/1000),enMouvement?.())) vues = lentes = 0; if(!visible) return;
     if(e<400&&++vues>40){ if(e>42) lentes++; if(vues>100){ const r = rendu.getPixelRatio(); if(lentes>30&&r>1.5&&!enMouvement?.()){ nettete(max(1.5,r*.85)); cadrer(); } vues = lentes = 0; } }   // telephone lent : un peu moins de pixels, jamais flou (30 images par seconde en economie d'energie, c'est normal)
     avancer(t,min(.04,e/1000)); rendu.shadowMap.autoUpdate = pair = !pair; rendu.render(monde,camera); rendu.shadowMap.autoUpdate = true; };      // les ombres une image sur deux : invisible, et un tiers de triangles en moins
@@ -316,7 +318,10 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   cadrer(); surEtape?.(.2); if(rendu.compileAsync) await Promise.race([rendu.compileAsync(monde,camera).catch(()=>{}),new Promise(f=>setTimeout(f,6000))]); surEtape?.(.4);
   new ResizeObserver(()=>{ cadrer(); rendu.render(monde,camera); }).observe(zone);
   const finirFamille = () => { while(famille.occupee) famille.animer(0); rendu.render(monde,camera); };
-  return { famille, finirFamille, reveiller, T, m, M, P, monde, camera, rendu, avancer, soleil,
+  // Un Boo de plus, pour les scenes : le meme objet, les memes matieres, avec son propre ecran
+  const exemplaire = coque => { const p = image(ECRAN.px,ECRAN.py,()=>{}), c = p.getContext('2d'), d = texture(p), objet = modele.clone(); let quoi = piocher(), vu = -1; habiller(objet,{ ...M, verre:M.ecran(d) },tenue(coque)); objet.traverse(o=>{ if(o.name.startsWith('attache_')) o.visible = false; });
+    return { objet, piocher(){ quoi = piocher(); vu = -1; return quoi.dit; }, peindre(nom,t){ if(t<vu||t-vu>.04){ vu = t; ecran.peindre(c,nom,max(0,t),quoi); d.needsUpdate = true; } } }; };
+  return { famille, finirFamille, exemplaire, fichier, theatre(t){ theatre = t; }, reveiller, T, m, M, P, monde, camera, rendu, avancer, soleil,
     // rang : 0 pour le premier Boo, 1 pour le deuxieme
     habiller(choix,rang=0){ habiller(rang?second.objet:boo,rang?M2:M,choix); (rang?second.corde:corde).material = M.robe(choix).corde; },
     balancer(rang=0){ if(calme) return; const b = rang?second:m; b.vz += .9; b.vy += 1.6; },

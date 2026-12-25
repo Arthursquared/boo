@@ -49,13 +49,15 @@ svg{display:block}
 #reperes.ici{visibility:visible}
 #reperes li{position:absolute;left:0;top:0;height:calc(20px*var(--rang));display:flex;align-items:end;padding-left:7px;border-left:1px solid;white-space:nowrap;font-weight:500;font-size:15px;line-height:.8;transform:translate(var(--x),var(--y))}
 
-/* Le monde de Boo : le seul endroit ou la page quitte le blanc. Le decor deborde comme une image « cover », et l'ecran vivant est pose sur la dalle */
-#monde{position:relative;height:var(--h);min-height:480px;overflow:hidden;padding:var(--m);color:#fff;background:#5f93c2}
-#monde h2,#monde p{position:relative}
-#monde p{margin-top:.8em;max-width:22em;font-size:var(--sous);line-height:1.25}
-.decor{--r:1.8;--x:.62;position:absolute;top:0;height:max(100%,100vw/var(--r));aspect-ratio:var(--r);left:calc((100vw - max(var(--hm),100vw/var(--r))*var(--r))*var(--x));--hm:max(var(--h),480px)}
-.decor img{display:block;width:100%;height:100%}
-.decor canvas{position:absolute;left:0;top:0;transform-origin:0 0;border-radius:19px}
+/* Les scenes en 3D : le ciel est celui de la page, les lettres sont dans le ciel, et le decor passe devant elles */
+.vue{position:relative;height:var(--h);min-height:480px;overflow:hidden;color:#fff;touch-action:manipulation}
+.vue canvas,.vue picture,.vue img{position:absolute;inset:0;width:100%;height:100%}
+.vue img{object-fit:cover}
+.vue.vivant picture{display:none}
+.vue h2,.vue p{position:absolute;left:var(--m);pointer-events:none}
+#monde{background:linear-gradient(#2566c8,#5d9be6 36%,#8fb9ea 58%)}
+#monde h2{top:calc(var(--m)*.7);font-size:min(11.3vw,var(--h)*.24);line-height:.86;letter-spacing:-.055em;white-space:nowrap}
+#monde p{bottom:var(--bas);max-width:15em;font-weight:600;font-size:var(--sous);line-height:1.12;letter-spacing:-.025em}
 /* Deux personnes : le jour pour qui donne, la nuit pour qui recoit */
 .gens{padding:clamp(72px,9vw,150px) var(--m)}
 .gens ol{list-style:none;margin-top:clamp(44px,6vw,96px);display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(20px,2.6vw,44px)}
@@ -138,6 +140,7 @@ footer svg+svg{height:14px;width:auto;margin:22px var(--m) 0}
 #charge p{position:absolute;left:var(--m);right:var(--m);bottom:var(--bas);display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
 #charge.fini{opacity:0;visibility:hidden}
 
+br.tel{display:none}
 /* Telephone */
 @media(max-aspect-ratio:9/10){
   :root{--titre:min(15vw,72px)}
@@ -146,9 +149,8 @@ footer svg+svg{height:14px;width:auto;margin:22px var(--m) 0}
   #texte p{font-size:18px}
   #texte h2.long{font-size:min(8.6vw,var(--h)*0.05)}
   #reperes li{height:calc(12.5px*var(--rang));font-size:12.5px;padding-left:5px}
-  .decor{--r:.52941;--x:.5}
-  #monde{padding-top:44px}
-  #monde h2{max-width:6.2em}
+  br.tel{display:inline}
+  #monde h2{top:34px;font-size:min(20.5vw,var(--h)*.125)}
   .gens{padding-block:64px}
   .gens ol{grid-template-columns:1fr;gap:26px;margin-top:32px}
   #famille{height:auto;min-height:0;padding-bottom:8px}
@@ -194,7 +196,7 @@ footer svg+svg{height:14px;width:auto;margin:22px var(--m) 0}
 { let l = 0; const doigt = matchMedia('(pointer:coarse)').matches, mesurer = () => { if(doigt&&innerWidth===l) return; l = innerWidth; const s = document.documentElement.style; s.setProperty('--h','100svh'); s.setProperty('--h',Math.min(innerHeight,document.getElementById('jauge').offsetHeight)+'px'); }; mesurer(); addEventListener('resize',mesurer); }
 history.scrollRestoration = 'manual';      // recharger la page la reprend du debut, au lieu de tomber au milieu du recit
 self.Charge = (() => {
-  const POIDS = {"total": 2752018, "programmes": {"boo.js": 43851, "ecran.js": 6919, "recit.js": 1766, "famille.js": 8108, "gamme.js": 1688, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
+  const POIDS = {"total": 2768047, "programmes": {"boo.js": 44663, "ecran.js": 7040, "recit.js": 1766, "famille.js": 8108, "gamme.js": 1688, "theatre.js": 4203, "personnages.js": 10893, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
   const dedans = document.createElement('div'); dedans.append(...[...boite.children].map(n=>n.cloneNode(true))); jour.append(dedans); jour.ariaHidden = 'true'; boite.append(jour); const chiffres = boite.querySelectorAll('span');
   const avancer = p => { part = Math.max(part,Math.min(1,p)); boite.style.setProperty('--part',part); boite.setAttribute('aria-valuenow',Math.round(part*100)); minuteur ??= setInterval(compter,40); };
   const compter = () => { const but = Math.round(part*100); vu += Math.ceil((but-vu)/6); for(const c of chiffres) c.textContent = vu+'%'; if(vu>=but){ clearInterval(minuteur); minuteur = undefined; } };
@@ -215,9 +217,10 @@ self.Charge = (() => {
 <ul id="reperes" aria-label="What is inside"><li data-couche="reglages" style="--rang:6.6">Dial, buttons</li><li data-couche="avant" style="--rang:5.6">Front shell</li><li data-couche="dalle" style="--rang:4.6">Screen</li><li data-couche="carte" style="--rang:3.6">Main board</li><li data-couche="batterie" style="--rang:2.6">Battery</li><li data-couche="dos" style="--rang:1.6">Back lights</li></ul>
 </div>
 </section>
-<section id="monde">
-<div class="decor"><picture><source media="(max-aspect-ratio:9/10)" srcset="monde-tel.webp" width="900" height="1700"><img src="monde-ordi.webp" width="2160" height="1200" alt="A giant blue Boo standing at the end of a path, between green hills. Someone waves from its screen" loading="lazy" decoding="async"></picture><canvas width="220" height="180" aria-hidden="true"></canvas></div>
-<h2>Someone lives here.</h2><p>Shake Boo, and they have something to tell you.</p>
+<section id="monde" class="vue">
+<picture><source media="(max-aspect-ratio:9/10)" srcset="monde-tel.webp" width="900" height="1700"><img src="monde-ordi.webp" width="2160" height="1200" alt="A giant blue Boo in a green valley. Little people watch its screen, others run on the hill" loading="lazy" decoding="async"></picture>
+
+<h2>Someone <br class="tel">lives here.</h2><canvas aria-hidden="true"></canvas><p>Shake Boo, and they have something to tell you.</p>
 </section>
 <div id="deux">
 <section class="gens"><h2>You give it.</h2><ol>
@@ -287,6 +290,7 @@ self.Charge = (() => {
 import { creerBoo } from './boo.js';
 import { creerEcran, pret } from './ecran.js';
 import { SCENES, pose, doux } from './recit.js';
+import { creerTheatre } from './scenes/theatre.js';
 import { COQUES, CORDES, PRIX, total, tenue } from './gamme.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], racine = document.documentElement, plan = $('#plan'), scene = $('#scene'), vitrine = $('.vitrine'), toile = $('#famille canvas'), deux = $('#deux');
 const large = () => innerWidth>innerHeight*.9, calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -342,14 +346,8 @@ $$('.vues button').forEach((b,i)=>{ b.onclick = () => boo.voir(i); });
 { const b = $('#panier span'), texte = b.textContent; let fin; $('#panier').onclick = () => { b.textContent = 'Coming soon'; clearTimeout(fin); fin = setTimeout(()=>{ b.textContent = texte; },2600); }; }
 function acheter(coque){ if(coque!==boos[actif].coque) colorer(coque); $('#produit').scrollIntoView({ behavior:calme?'instant':'smooth' }); }
 
-/* Le grand decor : l'ecran y est vivant. La dalle est vue de biais, d'ou la transformation calculee sur ses quatre coins */
-{ const COINS = {"tel": [[0.27196, 0.51777], [0.77862, 0.52592], [0.78291, 0.74933], [0.27493, 0.74651]], "ordi": [[0.58623, 0.26513], [0.74666, 0.28304], [0.74927, 0.53971], [0.58833, 0.53431]]}, decor = $('.decor'), dalle = $('.decor canvas'), c = dalle.getContext('2d'), ecran = creerEcran([]), debut = performance.now(); let vu = false, dernier = -1e9;
-  const poserDalle = () => { const l = decor.offsetWidth, h = decor.offsetHeight, [a,b,d,e] = COINS[l<h?'tel':'ordi'].map(([x,y])=>[x*l,y*h]), W = dalle.width, H = dalle.height;
-    const sx = a[0]-b[0]+d[0]-e[0], sy = a[1]-b[1]+d[1]-e[1], x1 = b[0]-d[0], x2 = e[0]-d[0], y1 = b[1]-d[1], y2 = e[1]-d[1], q = x1*y2-x2*y1, g = (sx*y2-x2*sy)/q, k = (x1*sy-sx*y1)/q;
-    dalle.style.transform = `matrix3d(${[(b[0]-a[0]+g*b[0])/W,(b[1]-a[1]+g*b[1])/W,0,g/W,(e[0]-a[0]+k*e[0])/H,(e[1]-a[1]+k*e[1])/H,0,k/H,0,0,1,0,a[0],a[1],0,1]})`; };
-  new ResizeObserver(poserDalle).observe(decor); c.setTransform(1,0,0,1,-12,0);
-  const vivre = t => { if(!vu) return; if(t-dernier>40){ dernier = t; ecran.peindre(c,'monde',(t-debut)/1000); } if(!calme) requestAnimationFrame(vivre); };
-  pret.then(()=>new IntersectionObserver(([e])=>{ if(vu!==e.isIntersecting){ vu = !vu; if(vu) calme?ecran.peindre(c,'monde',4):requestAnimationFrame(vivre); } }).observe($('#monde'))); }
+/* Les scenes en 3D : la vallee. Le meme moteur que Boo ; sans 3D, l'image reste */
+if(boo!==inerte){ const theatre = creerTheatre(boo); boo.theatre(theatre); theatre.monter($('#monde'),()=>import('./scenes/vallee.js')); window.__theatre = theatre; }
 
 /* Les gestes du recit */
 let don = 0, appuie = false, donne = false, coups = 0, ouvert = 0, parole = '', attente, n = 0;

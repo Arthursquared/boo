@@ -61,6 +61,7 @@ export function creerEcran(logo){
     film(c,t){ const m = MOTS[floor(t/11)%MOTS.length]; t %= 11; if(t<3.4) return SCENES.logo(c); t -= 3.4; const f = doux(0,.7,t)*(1-doux(7,7.5,t)); lieu(c,m.lieu,salue(t),f); if(f>=1) bulle(c,m,t-1); },
     // Le grand decor de la page : toujours quelqu'un, jamais le nom
     monde(c,t){ const m = MOTS[(floor(t/7)+4)%MOTS.length]; t %= 7; const f = doux(0,.5,t)*(1-doux(6.6,7,t)); lieu(c,m.lieu,salue(t),f); if(f>=1) bulle(c,m,t-.7); },
+    vallee(c,t,mot){ lieu(c,mot.lieu,salue(t),doux(0,.35,t)*(1-doux(8.1,8.5,t))); if(t>.35&&t<8.1) bulle(c,mot,t-.7); },
     autre(c,t){ t %= 9; const f = doux(0,.6,t)*(1-doux(8.5,9,t)); lieu(c,AUTRES.marche.lieu,salue(t),f); if(f>=1) bulle(c,AUTRES.marche,t-1); },
     marche(c,t){ parler(c,AUTRES.marche,t); }, coeur(c,t){ parler(c,AUTRES.coeur,t); }, voix(c,t){ parler(c,AUTRES.voix,t); },
   };
