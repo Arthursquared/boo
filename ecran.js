@@ -61,6 +61,18 @@ export function creerEcran(logo){
     crans(t,angle){ const n = 24, u = angle/TAU*n; for(let i=0;i<n;i++){ const a = i/n*TAU-PI/2, e = abs(((i-u)%n+n*1.5)%n-n/2), k = max(0,1-e/3.2), r = 24; const x = PX/2+cos(a)*r, y = PY/2+sin(a)*r; for(let j=-1;j<=1;j++) for(let l=-1;l<=1;l++) if(k>.6||!(j&&l)) poser(x+j,y+l,k>0?C.jaune.map(v=>v*(.35+.65*k)):[70,70,74]); } battre(.5,C.rouge); },
     // Un telephone s'approche : des ondes
     ondes(t){ for(let y=0;y<PY;y++) for(let x=0;x<PX;x++){ const d = hypot(x-PX/2+.5,y-PY/2+.5), p = ((d-t*22)%16+16)%16; if(d<5) poser(x,y,C.blanc); else if(p<3&&d<40) poser(x,y,C.turquoise,1-d/42); } },
+    // Un viseur, un eclair, un personnage : a chaque photo, une autre silhouette
+    photo(t){ const D = 1.9, i = floor(t/D), f = t-i*D, v = 26-round(3*(1-vif(f/.5))); aerographe(corps(SILHOUETTES[i%SILHOUETTES.length],.12),t,max(0,1-f/.35)*.9);
+      for(const a of [-1,1]) for(const b of [-1,1]){ const x = PX/2+a*(v+4), y = PY/2+b*v; for(let k=0;k<9;k++) for(let e=0;e<2;e++){ poser(x-a*k,y-b*e,C.blanc); poser(x-a*e,y-b*k,C.blanc); } }
+      if(f>D-.12||(i&&f<.22)) rect(0,0,PX,PY,C.blanc,f>1?1:1-f/.22); },
+    // Un paquet s'agite, son couvercle saute, un coeur en sort
+    cadeau(t){ t %= 4; const o = vif((t-1.5)/.7)*(1-doux(3.5,3.9,t)), s = t<1.5&&t>.5?round(sin(t*38)*1.6):0, x = 26+s, y = 33;
+      if(o>.02){ const h = round(o*20); COEUR.forEach((r,j)=>[...r].forEach((v,i)=>{ if(v==='1') rect(33+i*3,y+2-h+j*3,3,3,C.rose); })); }
+      const l = round(o*6), m = round(o*18); rect(x,y,36,26,C.bleu); rect(x+15,y,6,26,C.jaune); rect(x-2+l,y-8-m,40,8,C.bleu.map(v=>min(255,v*1.2))); rect(x+15+l,y-8-m,6,8,C.jaune); rect(x+9+l,y-13-m,7,5,C.jaune); rect(x+20+l,y-13-m,7,5,C.jaune); },
+    // Une lettre arrive et vibre : il y a du nouveau
+    lettre(t){ t %= 3; const v = t>.7&&t<1.9?round(sin(t*46)*2):0, y = round(17-(1-vif(t/.6))*60), x = 20+v; rect(x,y,48,32,C.blanc);
+      for(let k=0;k<24;k++) for(let e=0;e<2;e++) for(const a of [x+k,x+47-k]) poser(a,y+round(k*.75)+e,[120,120,126]); rect(x+21,y+15,6,6,C.rouge);
+      if(v) for(const a of [x-7,x+53]) rect(a,y+8,2,16,C.turquoise); },
     // Ce que l'ecran montre au repos : le mot, le marcheur, les points, le coeur
     film(t){ t %= 11; if(t<2.4) mot(t-.15,t-2.05); else if(t<5.7) marche(t-2.4,doux(0,.3,t-2.4)*(1-doux(3,3.3,t-2.4))); else if(t<7.6) flotter(t-5.7,.85); else if(t<10.3) battre(t-7.6,C.rouge); },
   };

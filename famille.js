@@ -57,12 +57,14 @@ export function creerFamille({ rendu, nettete, lampe, modele, habiller, environn
     installer, nom:e=>toile&&sous(e)?.nom,
     survoler(e){ const b = e?sous(e):null; if(b!==vise&&b) b.t = 0; vise = b||null; return !!b; },
     // Une image de plus. Renvoie vrai si le rendu a servi
-    animer(dt){
-      if(etapes.length){ etapes.shift()(); return true; }
+    animer(dt,attendre){
+      if(etapes.length){ if(attendre) return false; etapes.shift()(); return true; }
       let bouge = false; if(calme) return false;
       for(const b of boos){ const but = b===vise?1:0; if(!but&&b.k===0) continue; b.t += dt; b.v += (90*(but-b.k)-13*b.v)*dt; b.k += b.v*dt; if(!but&&abs(b.k)<.004&&abs(b.v)<.02) b.k = b.v = 0; tirer(b); bouge = true; }
       if(bouge) assembler(); return bouge;
     },
+    // Fait n etapes d'un coup, et dit la part qui reste
+    avancer(n){ const total = boos.length+PASSES; while(n--&&etapes.length) etapes.shift()(); return etapes.length/total; },
     get occupee(){ return etapes.length>0; },
   };
 }
