@@ -179,7 +179,7 @@ footer svg+svg{height:14px;width:auto;margin:22px var(--m) 0}
 { let l = 0; const doigt = matchMedia('(pointer:coarse)').matches, mesurer = () => { if(doigt&&innerWidth===l) return; l = innerWidth; const s = document.documentElement.style; s.setProperty('--h','100svh'); s.setProperty('--h',Math.min(innerHeight,document.getElementById('jauge').offsetHeight)+'px'); }; mesurer(); addEventListener('resize',mesurer); }
 history.scrollRestoration = 'manual';      // recharger la page la reprend du debut, au lieu de tomber au milieu du recit
 self.Charge = (() => {
-  const POIDS = {"total": 2747002, "programmes": {"boo.js": 42153, "ecran.js": 3303, "recit.js": 1766, "famille.js": 7385, "gamme.js": 2709, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
+  const POIDS = {"total": 2747571, "programmes": {"boo.js": 42153, "ecran.js": 3303, "recit.js": 1766, "famille.js": 7385, "gamme.js": 3278, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
   const dedans = document.createElement('div'); dedans.append(...[...boite.children].map(n=>n.cloneNode(true))); jour.append(dedans); jour.ariaHidden = 'true'; boite.append(jour); const chiffres = boite.querySelectorAll('span');
   const avancer = p => { part = Math.max(part,Math.min(1,p)); boite.style.setProperty('--part',part); boite.setAttribute('aria-valuenow',Math.round(part*100)); minuteur ??= setInterval(compter,40); };
   const compter = () => { const but = Math.round(part*100); vu += Math.ceil((but-vu)/6); for(const c of chiffres) c.textContent = vu+'%'; if(vu>=but){ clearInterval(minuteur); minuteur = undefined; } };
@@ -299,7 +299,7 @@ function afficher(){
   $$('.combien button').forEach((b,i)=>{ b.ariaChecked = i===+deuxBoos; });
   $('#rayons').replaceChildren(...Object.entries(RAYONS).map(([cle,[nom]])=>Object.assign(document.createElement('button'),{ type:'button', role:'tab', textContent:nom, ariaSelected:cle===rayon, onclick(){ rayon = cle; afficher(); } })));
   $('#valeur').textContent = gamme[choix[rayon]].nom; $('#couleurs').ariaLabel = titre;
-  $('#couleurs').replaceChildren(...Object.entries(gamme).map(([cle,g])=>rond(g.nom,pastille(g),{ role:'radio', ariaChecked:choix[rayon]===cle },()=>choisir(cle))));
+  $('#couleurs').replaceChildren(...(rayon==='touches'?COQUES[choix.coque].touches:Object.keys(gamme)).map(cle=>[cle,gamme[cle]]).map(([cle,g])=>rond(g.nom,pastille(g),{ role:'radio', ariaChecked:choix[rayon]===cle },()=>choisir(cle))));
   $('.tete p').textContent = deuxBoos?'One for each of you':'About 5 cm tall'; $('#total').textContent = prix(total(deuxBoos?2:1,cordes.size));
 }
 const prix = n => '\u20ac'+n;
@@ -308,7 +308,7 @@ $('#encore').textContent = `${prix(PRIX.corde)}, or two for ${prix(PRIX.cordes)}
 $$('.lequel button').forEach((b,i)=>{ b.onclick = () => prendre(i); });
 const rond = (nom,fond,etat,onclick) => { const b = Object.assign(document.createElement('button'),{ type:'button', ariaLabel:nom, onclick, ...etat }); b.style.setProperty('--rond',fond); return b; };
 const vetir = (rang=actif) => { boo.habiller(boos[rang].choix,rang); boo.balancer(rang); };
-function habillerDe(coque){ const b = boos[actif], t = tenue(coque); b.choix = { coque, touches:b.libre.has('touches')?b.choix.touches:t.touches, corde:b.libre.has('corde')?b.choix.corde:t.corde }; }
+function habillerDe(coque){ const b = boos[actif], t = tenue(coque); b.choix = { coque, touches:b.libre.has('touches')&&COQUES[coque].touches.includes(b.choix.touches)?b.choix.touches:t.touches, corde:b.libre.has('corde')?b.choix.corde:t.corde }; }
 function choisir(cle){
   clearTimeout(essai); const b = boos[actif]; if(rayon==='coque') habillerDe(cle); else { b.libre.add(rayon); b.choix = { ...b.choix, [rayon]:cle }; boo.voir(0); }
   vetir(); const i = $$('#couleurs button').indexOf(document.activeElement); afficher(); if(i>=0) $$('#couleurs button')[i].focus({ preventScroll:true });
