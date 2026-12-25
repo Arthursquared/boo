@@ -87,9 +87,13 @@ svg{display:block}
 .ronds button{position:relative;aspect-ratio:1;border-radius:50%;background:var(--rond);box-shadow:inset 0 0 0 1px rgb(0 0 0/.1)}
 .ronds button::after{content:'';position:absolute;inset:-4px;border:1.5px solid #000;border-radius:50%;opacity:0}
 .ronds :is([aria-checked=true],[aria-pressed=true])::after{opacity:1}
-.plus{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 0 18px}
-.plus p{color:var(--gris)}
-.plus .ronds{grid-template-columns:repeat(4,34px);gap:14px}
+.plus{padding:12px 0 18px}
+.plus h3{font-size:var(--sous);letter-spacing:-.025em}
+.plus .ligne{margin:0 0 6px}
+.plus p{margin-top:14px;min-height:1.5em}
+#enlever{color:#000;text-decoration:underline;text-underline-offset:3px;padding:10px 12px;margin:-10px 0 -10px -4px}
+:is(.plus p,.crochet,#encore){color:var(--gris)}
+.crochet{margin-top:16px}
 .caisse{padding-top:18px}
 #panier{width:100%;height:64px;padding:0 26px;border:1.5px solid #000;border-radius:99px;display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:21px;letter-spacing:-.02em;transition:background .16s,color .16s}
 .caisse p{margin-top:12px;font-size:15px;color:var(--gris)}
@@ -143,16 +147,17 @@ footer svg+svg{height:14px;width:auto;margin:22px var(--m) 0}
   .page{padding-block:64px}
   .fiche{margin-top:32px}
   #produit{display:block}
-  .vitrine{position:relative;height:calc(var(--h)*.37);min-height:190px}
+  .vitrine{position:relative;height:calc(var(--h)*.35);min-height:190px}
   .vues{bottom:0}
   .choix{min-height:0;padding-top:14px}
   .tete{padding-bottom:12px}
-  .combien button{padding:9px 0 11px}
-  .rayons{padding:6px 0 18px}
-  .ligne{margin:0 0 10px}
+  .combien button{padding:7px 0 9px}
+  .rayons{padding:2px 0 12px}
+  .ligne{margin:0 0 6px}
   .ronds{gap:clamp(6px,2vw,12px);max-width:none}
-  .plus{padding:12px 0 14px}
-  .plus .ronds{grid-template-columns:repeat(4,34px);gap:12px;padding-right:4px}
+  .plus{padding:0 0 10px}
+  .plus .ligne{margin:0 0 2px}
+  .plus p,.crochet{margin-top:8px}
   .caisse{padding-top:14px}
   #panier{height:58px}
   .page+.page{display:block}
@@ -179,7 +184,7 @@ footer svg+svg{height:14px;width:auto;margin:22px var(--m) 0}
 { let l = 0; const doigt = matchMedia('(pointer:coarse)').matches, mesurer = () => { if(doigt&&innerWidth===l) return; l = innerWidth; const s = document.documentElement.style; s.setProperty('--h','100svh'); s.setProperty('--h',Math.min(innerHeight,document.getElementById('jauge').offsetHeight)+'px'); }; mesurer(); addEventListener('resize',mesurer); }
 history.scrollRestoration = 'manual';      // recharger la page la reprend du debut, au lieu de tomber au milieu du recit
 self.Charge = (() => {
-  const POIDS = {"total": 2746589, "programmes": {"boo.js": 42160, "ecran.js": 3303, "recit.js": 1766, "famille.js": 8108, "gamme.js": 1566, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
+  const POIDS = {"total": 2748346, "programmes": {"boo.js": 43795, "ecran.js": 3303, "recit.js": 1766, "famille.js": 8108, "gamme.js": 1688, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
   const dedans = document.createElement('div'); dedans.append(...[...boite.children].map(n=>n.cloneNode(true))); jour.append(dedans); jour.ariaHidden = 'true'; boite.append(jour); const chiffres = boite.querySelectorAll('span');
   const avancer = p => { part = Math.max(part,Math.min(1,p)); boite.style.setProperty('--part',part); boite.setAttribute('aria-valuenow',Math.round(part*100)); minuteur ??= setInterval(compter,40); };
   const compter = () => { const but = Math.round(part*100); vu += Math.ceil((but-vu)/6); for(const c of chiffres) c.textContent = vu+'%'; if(vu>=but){ clearInterval(minuteur); minuteur = undefined; } };
@@ -223,8 +228,8 @@ self.Charge = (() => {
 <div class="choix">
 <div class="tete"><h2>Boo</h2><p>About 5 cm tall</p></div>
 <div class="combien" role="radiogroup" aria-label="How many"><button type="button" role="radio"></button><button type="button" role="radio"></button></div>
-<div class="rayons"><div class="onglets" id="rayons" role="tablist" aria-label="Part"></div><div class="ligne"><p id="valeur"></p><div class="onglets lequel" role="tablist" aria-label="Which Boo" hidden><button type="button" role="tab">Left</button><button type="button" role="tab">Right</button></div></div><div class="ronds" id="couleurs" role="radiogroup"></div></div>
-<div class="plus"><div><h3>Extra cord</h3><p id="encore"></p></div><div class="ronds" id="cordes" role="group" aria-label="Extra cords"></div></div>
+<div class="rayons"><div class="ligne"><p id="valeur"></p><div class="onglets lequel" role="tablist" aria-label="Which Boo" hidden><button type="button" role="tab">Left</button><button type="button" role="tab">Right</button></div></div><div class="ronds" id="couleurs" role="radiogroup" aria-label="Color"></div><p class="crochet">With a little hook. Clip it to anything.</p></div>
+<div class="plus"><div class="ligne"><h3 id="corde" aria-live="polite"></h3><span id="encore"></span></div><div class="ronds" id="cordes" role="group" aria-label="Cord"></div><p><span id="pose"></span><button type="button" id="enlever">Remove</button></p></div>
 <div class="caisse"><button type="button" id="panier"><span aria-live="polite">Add to cart</span><output id="total"></output></button><p>Boo is not on sale yet. Prices can still change.</p></div>
 </div>
 </section>
@@ -256,6 +261,7 @@ self.Charge = (() => {
 <details><summary class="sous">What happens to my photo?</summary><p>It is used to draw the little version of you, then deleted. You can ask us to delete everything else at any time.</p></details>
 <details><summary class="sous">Can someone plug it in and read it all?</summary><p>That is exactly what we are designing against. Over USB-C, Boo is meant to charge and give nothing away.</p></details>
 <details><summary class="sous">What if I lose it or break it?</summary><p>We can make the same one again, with the same you and the same messages.</p></details>
+<details><summary class="sous">What comes in the box?</summary><p>Boo, with its little hook. The cord is sold separately. Add one, or clip Boo to something you already carry.</p></details>
 <details><summary class="sous">When can I get one?</summary><p>Not yet. We are still building it.</p></details>
 </div>
 </section>
@@ -273,7 +279,9 @@ const logo = new Image; logo.src = 'data:image/svg+xml,'+encodeURIComponent($('#
 let surProduit = false, dernierGeste = 0;
 
 /* La place de Boo : sous le grand nom, ou au milieu de la vitrine */
-const cadre = (paire=0) => { const o = scene.getBoundingClientRect(); if(surProduit){ const h = Math.min(o.height*(large()?.72:.74),o.width*(1.3-.54*paire)), haut = (o.height-h)*(large()?.42:.18); return { haut, bas:haut+h }; }
+const cadre = (paire=0,recul=1) => { const o = scene.getBoundingClientRect(); if(surProduit){ const h = Math.min(o.height*(large()?.72:.74),o.width*(1.3-.54*paire)), haut = (o.height-h)*(large()?.42:.18);
+    // Sans corde, Boo prend toute la place : ce qui porte le mousqueton sort du cadre
+    const seul = Math.min(o.height*(large()?.9:1.02),o.width*(1.5-.62*paire)), bas = o.height*(large()?.47:.44)+seul*.33, r = recul*recul*(3-2*recul); return { haut:bas-seul+(haut-bas+seul)*r, bas:bas+(haut+h-bas)*r }; }
   const m = $('#marque').getBoundingClientRect(), H = plan.clientHeight, haut = large()?H*.16:m.height*.42; return { marque:{ left:m.left-o.left, top:m.top-o.top, width:m.width, height:m.height }, haut, bas:large()?H*.86:haut+Math.min(o.width*.95,H*.54) }; };
 
 const inerte = new Proxy(()=>inerte,{ get:()=>inerte, apply:()=>inerte });      // tient lieu de Boo quand il n'y a pas de 3D
@@ -289,38 +297,35 @@ toile.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse') toile.styl
 toile.addEventListener('pointerleave',()=>boo.famille.survoler(null));
 toile.addEventListener('click',e=>{ const nom = boo.famille.nom(e); if(nom) acheter(nom); });
 
-/* L'achat : chaque mot souligne ouvre ses couleurs */
-const RAYONS = { coque:['Color',COQUES,c=>c.pastille], corde:['Cord',CORDES,c=>c.teinte] };
-// Les Boos du panier. libre : ce que le client a choisi lui-meme ; le reste suit la coque
-const boos = [tenue('blue'),tenue('green')].map(choix=>({ choix, libre:new Set })), cordes = new Set; let rayon = 'coque', actif = 0, deuxBoos = false, essai;
+/* L'achat */
+// Les Boos du panier : une coque chacun, et une corde si on en veut une
+const boos = ['blue','green'].map(coque=>({ coque, corde:null, derniere:null })); let actif = 0, deuxBoos = false;
 function montrerVue(i){ $$('.vues button').forEach((b,n)=>{ b.ariaPressed = n===i; }); }
 function afficher(){
-  const [titre,gamme,pastille] = RAYONS[rayon], choix = boos[actif].choix; $('.lequel').hidden = !deuxBoos; $$('.lequel button').forEach((b,i)=>{ b.ariaSelected = i===actif; });
+  const { coque, corde } = boos[actif]; $('.lequel').hidden = !deuxBoos; $$('.lequel button').forEach((b,i)=>{ b.ariaSelected = i===actif; });
   $$('.combien button').forEach((b,i)=>{ b.ariaChecked = i===+deuxBoos; });
-  $('#rayons').replaceChildren(...Object.entries(RAYONS).map(([cle,[nom]])=>Object.assign(document.createElement('button'),{ type:'button', role:'tab', textContent:nom, ariaSelected:cle===rayon, onclick(){ rayon = cle; afficher(); } })));
-  $('#valeur').textContent = gamme[choix[rayon]].nom; $('#couleurs').ariaLabel = titre;
-  $('#couleurs').replaceChildren(...Object.entries(gamme).map(([cle,g])=>rond(g.nom,pastille(g),{ role:'radio', ariaChecked:choix[rayon]===cle },()=>choisir(cle))));
-  $('.tete p').textContent = deuxBoos?'One for each of you':'About 5 cm tall'; $('#total').textContent = prix(total(deuxBoos?2:1,cordes.size));
+  $('#valeur').textContent = COQUES[coque].nom; Object.keys(COQUES).forEach((cle,i)=>{ $$('#couleurs button')[i].ariaChecked = cle===coque; });
+  $('#corde').textContent = corde?CORDES[corde].nom+' cord':'Add a cord'; Object.keys(CORDES).forEach((cle,i)=>{ $$('#cordes button')[i].ariaPressed = cle===corde; });
+  $('#encore').textContent = deuxBoos?`${prix(PRIX.corde)}, two for ${prix(PRIX.cordes)}`:prix(PRIX.corde); $('#pose').textContent = corde?'Clipped on.':'Braided, with a steel clip. Sold separately.'; $('#enlever').hidden = !corde;
+  $('.tete p').textContent = deuxBoos?'One for each of you':'About 5 cm tall'; $('#total').textContent = prix(total(deuxBoos?2:1,boos.filter((b,i)=>b.corde&&(!i||deuxBoos)).length));
 }
 const prix = n => '\u20ac'+n;
 $$('.combien button').forEach((b,i)=>{ b.innerHTML = [`<b>One</b>${prix(PRIX.un)}`,`<b>Two</b>${prix(PRIX.deux)} each`][i]; b.onclick = () => combien(!!i); });
-$('#encore').textContent = `${prix(PRIX.corde)}, or two for ${prix(PRIX.cordes)}`;
 $$('.lequel button').forEach((b,i)=>{ b.onclick = () => prendre(i); });
 const rond = (nom,fond,etat,onclick) => { const b = Object.assign(document.createElement('button'),{ type:'button', ariaLabel:nom, onclick, ...etat }); b.style.setProperty('--rond',fond); return b; };
-const vetir = (rang=actif) => { boo.habiller(boos[rang].choix,rang); boo.balancer(rang); };
-function habillerDe(coque){ const b = boos[actif], t = tenue(coque); b.choix = { coque, corde:b.libre.has('corde')?b.choix.corde:t.corde }; }
-function choisir(cle){
-  clearTimeout(essai); const b = boos[actif]; if(rayon==='coque') habillerDe(cle); else { b.libre.add(rayon); b.choix = { ...b.choix, [rayon]:cle }; boo.voir(0); }
-  vetir(); const i = $$('#couleurs button').indexOf(document.activeElement); afficher(); if(i>=0) $$('#couleurs button')[i].focus({ preventScroll:true });
-}
+// La corde qui s'en va garde sa couleur jusqu'en haut
+const vetir = (rang=actif) => { const b = boos[rang]; boo.habiller({ coque:b.coque, corde:b.corde||b.derniere||COQUES[b.coque].corde },rang); boo.corder(!!b.corde,rang); boo.balancer(rang); };
+function colorer(coque){ boos[actif].coque = coque; vetir(); afficher(); }
+function corder(cle){ const b = boos[actif]; b.derniere = b.corde; b.corde = b.corde===cle?null:cle; boo.voir(0); vetir(); afficher(); }
 function prendre(rang){ if(rang!==actif){ actif = rang; afficher(); } }
-function combien(deux){ if(deux===deuxBoos) return; deuxBoos = deux; actif = deuxBoos?1:0; rayon = 'coque'; if(deuxBoos){ if(boos[0].choix.coque===boos[1].choix.coque) habillerDe(boos[0].choix.coque==='green'?'blue':'green'); vetir(1); } boo.voir(0); boo.doubler(deuxBoos); afficher(); }
-// Une corde en plus : Boo l'essaie un instant, puis remet la sienne
-$('#cordes').append(...Object.entries(CORDES).map(([cle,c])=>rond(c.nom+' cord',c.teinte,{ ariaPressed:'false' },e=>{ const oui = !cordes.delete(cle); if(oui) cordes.add(cle); e.currentTarget.ariaPressed = oui; clearTimeout(essai); if(oui){ const rang = actif; boo.habiller({ ...boos[rang].choix, corde:cle },rang); boo.balancer(rang); essai = setTimeout(()=>vetir(rang),2600); } else vetir(); afficher(); })));
+function combien(deux){ if(deux===deuxBoos) return; deuxBoos = deux; actif = deuxBoos?1:0; if(deuxBoos){ if(boos[0].coque===boos[1].coque) boos[1].coque = boos[0].coque==='green'?'blue':'green'; vetir(1); } boo.voir(0); boo.doubler(deuxBoos); afficher(); }
+$('#couleurs').append(...Object.entries(COQUES).map(([cle,c])=>rond(c.nom,c.pastille,{ role:'radio' },()=>colorer(cle))));
+$('#cordes').append(...Object.entries(CORDES).map(([cle,c])=>rond(c.nom+' cord',c.teinte,{},()=>corder(cle))));
+$('#enlever').onclick = () => corder(boos[actif].corde);
 $$('.vues button').forEach((b,i)=>{ b.onclick = () => boo.voir(i); });
 // La vente n'est pas ouverte : le bouton le dit, et ne prend pas d'argent
 { const b = $('#panier span'), texte = b.textContent; let fin; $('#panier').onclick = () => { b.textContent = 'Coming soon'; clearTimeout(fin); fin = setTimeout(()=>{ b.textContent = texte; },2600); }; }
-function acheter(coque){ if(coque!==boos[actif].choix.coque){ boos[actif].libre = new Set; habillerDe(coque); vetir(); } rayon = 'coque'; afficher(); $('#produit').scrollIntoView({ behavior:calme?'instant':'smooth' }); }
+function acheter(coque){ if(coque!==boos[actif].coque) colorer(coque); $('#produit').scrollIntoView({ behavior:calme?'instant':'smooth' }); }
 
 /* Les gestes du recit */
 const MOTS = ['I still have your hoodie. No, you can\u2019t have it back.','Look up. OK, now smile. Perfect.','I miss your terrible singing.','You were right. Don\u2019t get used to it.','I saved you the last bite. Then I ate it. Sorry.','Drink some water. Love, me.','I like you more than pizza. Slightly.','Text me when you\u2019re home. Always.','I practised this message. It went better in the shower.'];
