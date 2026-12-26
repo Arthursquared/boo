@@ -1,4 +1,4 @@
-// Le bowling : une petite boucle sans coupure. Un personnage lance, fait un strike, reprend sa boule ; les autres, assis, s'enflamment.
+// Le bowling : une petite boucle sans coupure. Une personne lance, fait un strike, prend la boule suivante ; les autres, assis, s'enflamment.
 //   const b = await creer({ T, charger, personnages });   charger(nom) rend un ArrayBuffer deja decompresse, personnages = le resultat de chargerPersonnages()
 //   b.cadrer(largeur, hauteur);  a chaque image : b.animer(t, dt); rendu.render(b.scene, b.camera)
 // La scene porte ses propres tons (AgX, comme les decors) : le moteur garde les siens, il lui suffit d'une exposition de b.exposition et des ombres activees.
@@ -10,15 +10,18 @@
 const { sin, cos, abs, min, max, PI, exp, hypot, atan2 } = Math;
 const borne = (v,a=0,b=1) => min(max(v,a),b), doux = (a,b,x) => { const k = borne((x-a)/(b-a)); return k*k*(3-2*k); }, entre = (a,b,k) => a+(b-a)*k;
 const E = .482, OEIL = 2.4, RECUL = 7;                              // echelle des personnages ; la camera, de face, a hauteur des yeux
-const BOULE = .33, PLATEAU = [-1.95,.83], PLACES = [-8.85,-9.5,-10.15];  // rayon d'une boule ; ou elles attendent
+const BOULE = .33, PLATEAU = [-1.95,.83], PLACES = [-8.85,-9.52,-10.19], CAPOT = [.5,-10.7];  // rayon d'une boule ; ou elles attendent ; ou elles sont cachees dans le meuble (y, z)
 const MATIERES = { piste:{ rug:.2, poli:1 }, approche:{ rug:.26, poli:.8 }, moquette:{ rug:.95 }, mur:{ rug:.9 }, lambris:{ rug:.7 }, plafond:{ rug:.75 },
   blanc:{ coul:'#F1EEE6', rug:.36 }, sombre:{ coul:'#3A3431', rug:.5 }, rigole:{ coul:'#4A3A30', rug:.45 }, filet:{ coul:'#E2B84A', rug:.42 }, metal:{ coul:'#8E8A84', rug:.4 } };
 const souffler = () => new Promise(f=>setTimeout(f,30));             // la scene se fabrique par morceaux : la page reste fluide pendant ce temps
-const COULEURS = ['#C22A20','#3A5F9E','#E3B02F'];
+// Quatre boules : une en jeu, trois qui font la queue. La deuxieme rouge attend deja quand la premiere part
+const COULEURS = ['#C22A20','#C22A20','#3A5F9E','#E3B02F'];
 // Le premier lance ; les autres ont leur siege (x, z) et regardent vers lui. debout : ce qu'il fait debout quand il s'enflamme, sinon il applaudit assis
-const JOUEURS = [ { nom:'lunettes' }, { nom:'boucles', x:-5.39, z:-14.05, dos:.22 }, { nom:'frange', x:5.29, z:-14.05, dos:-.24, debout:'saute' }, { nom:'chignon', x:-3.41, z:-13.55, dos:.20, debout:'applaudit' } ];
+// Qui lance : la personne chargee en plus des quatre du site, s'il y en a une ; sinon « chignon »
+const HABITUES = ['chignon','lunettes','frange','boucles'];
+const JOUEURS = [ {}, { nom:'boucles', x:-5.39, z:-14.05, dos:.22 }, { nom:'frange', x:5.29, z:-14.05, dos:-.24, debout:'saute' }, { nom:'lunettes', x:-3.41, z:-13.55, dos:.20, debout:'applaudit' } ];
 // La boucle, en secondes. Elle finit exactement comme elle commence
-const TOUR = 9.6, M = { elan:.35, lache:2.2, reaction:3.3, retour:5.1, quilles:5.7, range:5.8, prise:6.9, repart:7.6, place:9.1 };
+const TOUR = 9.6, M = { elan:.35, lache:2.2, reaction:3.3, fete:5.1, quilles:5.7, range:5.8, prise:6.9, avance:7.25, repart:7.6, rentre:7.7, place:9.1 };
 
 function lire(T, tampon){
   const n = new DataView(tampon).getUint32(0,true), e = JSON.parse(new TextDecoder().decode(new Uint8Array(tampon,4,n))), d = 4+n, lots = {};
@@ -50,10 +53,12 @@ export async function creer({ T, charger, personnages }){
       s.fragmentShader = s.fragmentShader.replace('#include <common>','#include <common>\n'+JOUR).replace('#include <lights_fragment_begin>',T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=jour(-vViewPosition);')+(cuite?'\nirradiance=vec3(0.);':'')); plus?.(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>',(cle==='gens'?CONTRASTE.replace('.16);','.05);'):CONTRASTE)+'\n#include <opaque_fragment>').replace('#include <tonemapping_fragment>','#ifdef TONE_MAPPING\ngl_FragColor.rgb=AgXToneMapping(gl_FragColor.rgb);\n#endif'); }; m.customProgramCacheKey = () => 'bowling'+cuite+cle; return m; };
 
   /* ---------- Le parquet verni : la salle s'y reflete, floue ---------- */
-  const reflet = new T.WebGLRenderTarget(512,512,{ type:T.HalfFloatType, generateMipmaps:true, minFilter:T.LinearMipmapLinearFilter, samples:0 }), miroir = new T.PerspectiveCamera, versReflet = new T.Matrix4, caches = []; let refletFait = -1, image = 0;
+  const reflet = new T.WebGLRenderTarget(512,512,{ type:T.HalfFloatType, generateMipmaps:true, minFilter:T.LinearMipmapLinearFilter, samples:0 }), miroir = new T.PerspectiveCamera, versReflet = new T.Matrix4, ras = new T.Vector4, monde = new T.Matrix4, caches = []; let refletFait = -1, image = 0;
   const refleter = (rendu,sc,cam) => { if(refletFait===image||rendu.getRenderTarget()===reflet) return; refletFait = image;
     miroir.projectionMatrix.copy(cam.projectionMatrix); miroir.matrixAutoUpdate = false; miroir.matrixWorldAutoUpdate = false; const s = new T.Matrix4().makeScale(1,-1,1); miroir.matrixWorld.copy(s).multiply(cam.matrixWorld).multiply(s); miroir.matrixWorldInverse.copy(miroir.matrixWorld).invert();
     miroir.projectionMatrixInverse.copy(miroir.projectionMatrix).invert(); versReflet.set(.5,0,0,.5, 0,-.5,0,.5, 0,0,.5,.5, 0,0,0,1);
+    // Rien de ce qui passe sous le parquet ne s'y reflete : le plan proche du miroir est couche sur le sol (sinon une quille tombee dans la fosse y laisse un voile blanc)
+    const e = miroir.projectionMatrix.elements, c = ras.set(0,1,0,-.004).applyMatrix4(monde.copy(miroir.matrixWorld).transpose()), k = 2/(c.x*(Math.sign(c.x)+e[8])/e[0]+c.y*(Math.sign(c.y)+e[9])/e[5]-c.z+c.w*(1+e[10])/e[14]); e[2] = c.x*k; e[6] = c.y*k; e[10] = c.z*k+1; e[14] = c.w*k;
     const cible = rendu.getRenderTarget(), ombres = rendu.shadowMap.autoUpdate, vues = caches.map(o=>o.visible); caches.forEach(o=>o.visible = false); rendu.shadowMap.autoUpdate = false; vueMonde.value = miroir.matrixWorld;
     rendu.setRenderTarget(reflet); rendu.clear(); rendu.render(sc,miroir); rendu.setRenderTarget(cible); vueMonde.value = cam.matrixWorld; rendu.shadowMap.autoUpdate = ombres; caches.forEach((o,i)=>o.visible = vues[i]); };
   const verni = poli => s => { Object.assign(s.uniforms,{ reflet:{ value:reflet.texture }, taille:tailleImage }); s.fragmentShader = s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D reflet; uniform vec2 taille;')
@@ -78,7 +83,7 @@ export async function creer({ T, charger, personnages }){
   const place = k => { const l = k<1?0:k<3?1:k<6?2:3, i = k-l*(l+1)/2; return [(i-l/2)*.74,-(1.92-l*.64)]; }, un = new T.Vector3(1,1,1), m4 = new T.Matrix4, m5 = new T.Matrix4, v3 = new T.Vector3, q4 = new T.Quaternion, q5 = new T.Quaternion;
   // L'ombre de contact, sous chaque chose posee
   const rond = document.createElement('canvas'); rond.width = rond.height = 64; { const c = rond.getContext('2d'), g = c.createRadialGradient(32,32,2,32,32,32); g.addColorStop(0,'rgba(40,20,8,.75)'); g.addColorStop(.45,'rgba(40,20,8,.32)'); g.addColorStop(1,'rgba(40,20,8,0)'); c.fillStyle = g; c.fillRect(0,0,64,64); }
-  const taches = new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.MeshBasicMaterial({ map:new T.CanvasTexture(rond), transparent:true, depthWrite:false }),60+3+JOUEURS.length); taches.frustumCulled = false; taches.renderOrder = 1; scene.add(taches); caches.push(taches);
+  const taches = new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.MeshBasicMaterial({ map:new T.CanvasTexture(rond), transparent:true, depthWrite:false }),60+COULEURS.length+JOUEURS.length); taches.frustumCulled = false; taches.renderOrder = 1; scene.add(taches); caches.push(taches);
   const tacher = (i,x,z,l,y=.006) => taches.setMatrixAt(i,m4.makeScale(max(l,1e-4),1,max(l,1e-4)).setPosition(x,y,z));
   PISTES.forEach((p,j)=>{ for(let k=0;k<10;k++){ const [x,z] = place(k); quilles.setMatrixAt(10+j*10+k,m4.makeRotationY(k*1.7+j).setPosition(x+p*3.9,.42,z)); tacher(10+j*10+k,x+p*3.9,z,.46); } });
 
@@ -89,9 +94,18 @@ export async function creer({ T, charger, personnages }){
   await souffler();
   /* ---------- Les joueurs ---------- */
   const siege = .88, vus = new Map;
-  JOUEURS.forEach((j,i)=>{ const p = personnages.creer(j.nom,null,petit), g = new T.Group; p.objet.scale.setScalar(E); g.add(p.objet); scene.add(g);
+  JOUEURS.forEach((j,i)=>{ const p = personnages.creer(j.nom||personnages.noms.find(n=>!HABITUES.includes(n))||'chignon',null,petit), g = new T.Group; p.objet.scale.setScalar(E); g.add(p.objet); scene.add(g);
     p.objet.traverse(o=>{ if(!o.isMesh) return; if(!vus.has(o.material)){ const m = o.material.clone(); m.onBeforeCompile = o.material.onBeforeCompile; vus.set(o.material,eclairer(m,{ cle:'gens' })); } o.material = vus.get(o.material); });
     joueurs.push({ ...j, rang:i, p, g, hanche:p.os.hanches.position.y*E, leve:0, cap:0, cou:0, tangage:0, joie:-9 }); });
+  // Les points extremes des pieds et des bas de pantalon, dans le repere de leur os : de quoi savoir a chaque image si quelqu'un s'enfonce dans le sol
+  const SENS = []; for(let x=-1;x<2;x++) for(let y=-1;y<2;y++) for(let z=-1;z<2;z++) if(x||y||z) SENS.push(new T.Vector3(x,y,z));
+  for(const j of joueurs){ let corps; j.p.objet.traverse(o=>{ if(o.isSkinnedMesh) corps = o; }); const { position:P, skinIndex:I, skinWeight:W } = corps.geometry.attributes; j.semelles = [];
+    for(const nom of ['piedG','piedD','tibiaG','tibiaD']){ const n = corps.skeleton.bones.indexOf(j.p.os[nom]), loin = SENS.map(()=>-1e9), pts = SENS.map(()=>new T.Vector3), v = new T.Vector3;
+      for(let i=0;i<P.count;i++){ let w = 0; for(let k=0;k<4;k++) if(I.getComponent(i,k)===n) w += W.getComponent(i,k); if(w<.6) continue; v.fromBufferAttribute(P,i).applyMatrix4(corps.skeleton.boneInverses[n]); SENS.forEach((d,k)=>{ const q = v.dot(d); if(q>loin[k]) loin[k] = q, pts[k].copy(v); }); }
+      j.semelles.push({ os:j.p.os[nom], pts:pts.filter((_,k)=>loin[k]>-1e9) }); } }
+  const pas = new T.Vector3;
+  // Pose le personnage sur le sol. colle : 0, on le remonte seulement s'il s'enfonce ; 1, son pied le plus bas touche toujours le sol
+  function poser(j,colle = 0){ j.g.updateMatrixWorld(true); let bas = 1e9; for(const { os, pts } of j.semelles) for(const v of pts) bas = min(bas,pas.copy(v).applyMatrix4(os.matrixWorld).y); const sol = j.g.position.z<-12.4?.02:0, creux = sol-bas; j.g.position.y += creux>0?creux:creux*colle; }
   const [lanceur,...amis] = joueurs;
 
   /* ---------- La partie ---------- */
@@ -100,6 +114,7 @@ export async function creer({ T, charger, personnages }){
   // La boule au sol, avant la chute calculee : on prolonge sa ligne vers l'arriere
   const DEPART = -11.4, LACHE = -8.55, SOL = -7.3;                     // debut de l'elan, pied d'appui au lacher, ou la boule touche la piste
   const p0 = new T.Vector3, p1 = new T.Vector3; lirePose(0,0,p0,q4); lirePose(8,0,p1,q4); const vx = (p1.x-p0.x)*30/8, vz = (p1.z-p0.z)*30/8, xLache = p0.x-vx*(p0.z-SOL)/vz;
+  const DROITE = new T.Vector3(1,0,0), qB = new T.Quaternion, auSol = new T.Quaternion, enMain = new T.Quaternion; lirePose(0,0,p0,auSol); enMain.setFromAxisAngle(DROITE,(SOL-p0.z)/BOULE).multiply(auSol);
   const tSol = M.lache+.24, tChute = tSol+(p0.z-SOL)/vz, tImpact = tChute+.2;
   const PISTE_X = xLache+.5, RATELIER = [PLATEAU[0]+1.05,-8.95];        // il tient la boule de la main droite, a gauche de l'image ; ou il se met pour la reprendre
   const main = (j,cote,v) => { const o = j.p.os['main'+cote]; o.updateWorldMatrix(true,false); return v.set(0,-.30,.0).applyMatrix4(o.matrixWorld); }, mG = new T.Vector3, mD = new T.Vector3, tenue = new T.Vector3, cible = new T.Vector3, posB = new T.Vector3, depuis = new T.Vector3;
@@ -115,7 +130,7 @@ export async function creer({ T, charger, personnages }){
   function animer(t, dt = 1/60){
     dt = borne(dt,0,.05); image++; horloge = neuf?t:horloge+dt; const tours = Math.floor(horloge/TOUR), brut = horloge-tours*TOUR, u = brut>=M.place?brut-TOUR:brut, f = (u-tChute)*30, roule = u>=tSol&&u<M.prise;
 
-    // Celui qui lance : il s'elance, lache, saute de joie, va reprendre sa boule juste a cote et revient se placer
+    // Celui qui lance : il s'elance, lache, saute de joie, va prendre la boule suivante juste a cote et revient se placer
     { const range = doux(M.range+.25,M.prise-.1,u), retour = doux(M.repart+.25,M.place,u), os = lanceur.p.os; let x = PISTE_X, z = entre(DEPART,LACHE,elan(u)), cap = 0, geste = 'repos', regard = [xLache,.6,-3], porte = 1;
       if(u>=M.reaction+.2){ geste = u<M.reaction+1.3?'saute':'danse'; regard = [0,1.6,4]; porte = 0; }
       if(u>=M.range){ geste = 'marche'; cap = -PI/2; x = entre(PISTE_X,RATELIER[0],range); z = entre(LACHE,RATELIER[1],range); regard = [PLATEAU[0],.9,PLACES[0]]; if(range>=1) geste = 'repos'; }
@@ -124,26 +139,26 @@ export async function creer({ T, charger, personnages }){
       if(roule&&u<M.reaction+.2) regard = [posB.x,.4,posB.z];
       vivre(lanceur,dt,{ x, z, cap, geste, rire:u>tImpact+.1&&u<M.prise, regard });
       if(porte&&!roule){ const k = porte*(u<M.prise?1-doux(M.elan,M.elan+.45,u):1), b = (o,x_,y_,z_) => o.rotation.set(entre(o.rotation.x,x_,k),entre(o.rotation.y,y_,k),entre(o.rotation.z,z_,k)); b(os.brasG,-.62,0,.10); b(os.avantG,-1.05,0,.34); b(os.brasD,-.62,0,-.10); b(os.avantD,-1.05,0,-.34); os.tronc.rotation.x += .22*sin(PI*borne(u-M.prise+.3)); }
-      if(u>M.elan&&u<M.reaction+.9) lancer(os,u,doux(M.elan,M.elan+.25,u)*(1-doux(M.reaction,M.reaction+.3,u))); regarder(lanceur); tacher(63,x,z+.05,1.25,z<-12.4?.026:.006); }
+      const poids = u>M.elan&&u<M.reaction+.9?doux(M.elan,M.elan+.25,u)*(1-doux(M.reaction,M.reaction+.3,u)):0; if(poids) lancer(os,u,poids); regarder(lanceur); poser(lanceur,poids); tacher(64,x,z+.05,1.25,z<-12.4?.026:.006); }
 
     // Les amis : assis, ils suivent la boule ; au strike, ils applaudissent ou se levent
-    amis.forEach((j,i)=>{ const os = j.p.os, delai = .13*i, s = horloge-j.joie, fete = (u>tImpact+.12+delai&&u<M.retour+.5+delai)||(s>0&&s<1.6), haut = fete&&(j.debout||j.saute&&s<1.6);
+    amis.forEach((j,i)=>{ const os = j.p.os, delai = .13*i, s = horloge-j.joie, fete = (u>tImpact+.12+delai&&u<M.fete+.5+delai)||(s>0&&s<1.6), haut = fete&&(j.debout||j.saute&&s<1.6);
       j.leve = neuf?(haut?1:0):borne(j.leve+(haut?dt:-dt)*2.6); const k = j.leve, l = doux(0,1,k), suivi = u>=M.elan&&u<M.reaction+.6?[posB.x,.8,min(posB.z,-1)]:[lanceur.g.position.x,2.2,lanceur.g.position.z], leve = j.leve; j.leve = l;
       vivre(j,dt,{ x:j.x, z:j.z+.8*l, cap:j.dos, geste:k>.5?(j.debout||'saute'):fete?'applaudit':'assis', rire:fete, regard:suivi }); j.leve = leve;
       { const t9 = horloge*9+i, v = 1-l, a = j.balance = neuf?0:(j.balance||0)+((fete?.25:0)-(j.balance||0))*(1-exp(-dt*8)), plie = (o,x_) => o.rotation.set(entre(o.rotation.x,x_,v),o.rotation.y*(1-v),o.rotation.z*(1-v)); plie(os.cuisseG,-1.5); plie(os.cuisseD,-1.5); plie(os.tibiaG,1.45+a*sin(t9)); plie(os.tibiaD,1.45-a*sin(t9)); }
-      regarder(j); tacher(64+i,j.x,j.z+entre(.25,.85,l),entre(1.5,1.25,l),.026); });
+      regarder(j); poser(j); tacher(65+i,j.x,j.z+entre(.25,.85,l),entre(1.5,1.25,l),.026); });
 
-    // La boule : dans ses mains, puis sur la piste, puis de retour au ratelier
-    const B = boules[0]; B.visible = true;
+    // Les boules font la queue : elle lance celle qu'elle tient, prend la premiere, les autres avancent, et la lancee ressort du meuble en dernier. Rien n'est jamais remis en place
+    const n = tours+(brut>=M.place?1:0), rang = k => boules[(((n+k)%4)+4)%4], B = rang(0), tenueB = u<M.prise?B:rang(1), file = z => qB.setFromAxisAngle(DROITE,z/BOULE);
     if(!roule){ lanceur.g.updateMatrixWorld(true); main(lanceur,'G',mG); main(lanceur,'D',mD); const seule = u<M.prise?doux(M.elan+.05,M.elan+.4,u):0;
-      tenue.addVectors(mG,mD).multiplyScalar(.5); tenue.y += .17; tenue.x += .10*sin(lanceur.cap); tenue.z += .10*cos(lanceur.cap); { const o = lanceur.p.os.avantG; o.updateWorldMatrix(true,false); v3.set(0,-1,.25).transformDirection(o.matrixWorld); cible.copy(mG).addScaledVector(v3,BOULE*.62); } tenue.lerp(cible,seule);
-      if(u>=M.prise){ const k = doux(M.prise,M.prise+.5,u); posB.set(PLATEAU[0],PLATEAU[1]+.25*sin(PI*k),PLACES[0]).lerp(tenue,k); } else if(u<M.lache){ posB.copy(tenue); lachee = false; } else { if(!lachee){ depuis.copy(tenue); lachee = true; } const k = (u-M.lache)/(tSol-M.lache); posB.set(entre(depuis.x,xLache,k),entre(depuis.y,BOULE,k*k),entre(depuis.z,SOL,k)); }
-      B.rotation.set(-.5,.4,0); }
-    else if(u>=M.retour){ const z = entre(-10.75,PLACES[0],1-(1-borne((u-M.retour)/1.5))**2); posB.set(PLATEAU[0],PLATEAU[1],z); B.rotation.set((z-PLACES[0])/BOULE-.5,.4,0); }
-    else if(f<0){ posB.set(xLache+vx*(u-tSol),BOULE,SOL+vz*(u-tSol)); B.rotation.set((posB.z-p0.z)/BOULE,0,0); }
-    else { lirePose(f,0,posB,B.quaternion); B.visible = posB.y>-3; }
-    B.position.copy(posB);
-    boules.forEach((o,i)=>{ if(i){ o.position.set(PLATEAU[0],PLATEAU[1],PLACES[i]); o.rotation.set(-.5,.4+i*2.1,.3*i); } const pose = abs(o.position.x-PLATEAU[0])<.01; tacher(60+i,o.position.x,o.position.z,o.visible&&!pose&&o.position.y<1.4&&o.position.z<1?.95*(1-doux(.4,1.4,o.position.y)):0); });
+      tenue.addVectors(mG,mD).multiplyScalar(.5); tenue.y += .17; tenue.x += .10*sin(lanceur.cap); tenue.z += .10*cos(lanceur.cap); { const o = lanceur.p.os.avantG; o.updateWorldMatrix(true,false); v3.set(0,-1,.25).transformDirection(o.matrixWorld); cible.copy(mG).addScaledVector(v3,BOULE*.62); } tenue.lerp(cible,seule); tenueB.quaternion.copy(enMain);
+      if(u>=M.prise){ const k = doux(M.prise,M.prise+.5,u); posB.set(PLATEAU[0],PLATEAU[1]+.25*sin(PI*k),PLACES[0]).lerp(tenue,k); tenueB.quaternion.copy(file(PLACES[0])).slerp(enMain,k); } else if(u<M.lache){ posB.copy(tenue); lachee = false; } else { if(!lachee){ depuis.copy(tenue); lachee = true; } const k = (u-M.lache)/(tSol-M.lache); posB.set(entre(depuis.x,xLache,k),entre(depuis.y,BOULE,k*k),entre(depuis.z,SOL,k)); } }
+    else if(f<0){ posB.set(xLache+vx*(u-tSol),BOULE,SOL+vz*(u-tSol)); B.quaternion.setFromAxisAngle(DROITE,(posB.z-p0.z)/BOULE).multiply(auSol); }
+    else lirePose(f,0,posB,B.quaternion);
+    tenueB.position.copy(posB); tenueB.visible = posB.y>-3;
+    const avance = u<M.prise?0:doux(M.avance,M.avance+.75,u); for(let k=1;k<4;k++){ if(rang(k)===tenueB) continue; const o = rang(k), z = entre(PLACES[k-1],PLACES[max(k-2,0)],avance); o.visible = true; o.position.set(PLATEAU[0],PLATEAU[1],z); o.quaternion.copy(file(z)); }
+    if(u>=M.prise){ const k = borne((u-M.rentre)/1.2), z = entre(CAPOT[1],PLACES[2],doux(0,1,k)); B.visible = k>0; B.position.set(PLATEAU[0],entre(CAPOT[0],PLATEAU[1],doux(.15,1,k)),z); B.quaternion.copy(file(z)); }
+    boules.forEach((o,i)=>{ const pose = abs(o.position.x-PLATEAU[0])<.01; tacher(60+i,o.position.x,o.position.z,o.visible&&!pose&&o.position.y<1.4&&o.position.z<1?.95*(1-doux(.4,1.4,o.position.y)):0); });
 
     // Les quilles : le strike les envoie toutes hors du cadre, puis elles reviennent en glissant, debout, la plus loin d'abord
     for(let k=0;k<10;k++){ const [x,z] = place(k); let l = .46;
@@ -166,15 +181,15 @@ export async function creer({ T, charger, personnages }){
     os.cuisseD.rotation.set(b.c*pas-1.02*fente,0,0); os.tibiaD.rotation.x = b.g*pas+1.22*fente; os.piedD.rotation.x = -(b.c*.3+b.g*.2)*pas-.38*fente;
     os.hanches.position.y += -.62*fente+.07*abs(sin(f))*pas; os.hanches.rotation.set(.20*fente,0,0);
     os.tronc.rotation.x = piste([[0,0],[.35,.10],[.75,.42],[1,.40],[1.35,.12],[1.8,0]],k)*(1); os.cou.rotation.x = -os.tronc.rotation.x*.95-.22*fente;
-    const br = piste([[0,-.62],[.22,-1.05],[.45,.15],[.72,1.28],[.80,1.32],[1,-.30],[1.16,-2.35],[1.45,-2.5],[1.95,0]],k), co = piste([[0,-1.05],[.22,-.55],[.42,-.05],[1,-.05],[1.2,-.35],[1.6,-.7],[1.95,-.16]],k), libre = doux(.10,.4,k)*reste;
-    os.brasG.rotation.set(br-(k>.12&&k<1.6?os.tronc.rotation.x*.5:0),0,entre(.10,-.12,doux(.1,.4,k))); os.avantG.rotation.set(co,0,entre(.34,0,doux(.05,.3,k)));
+    const br = piste([[0,-.62],[.22,-1.05],[.45,.15],[.72,1.28],[.80,1.32],[1,-.30],[1.16,-1.9],[1.45,-2.0],[1.95,0]],k), co = piste([[0,-1.05],[.22,-.55],[.42,-.05],[1,-.05],[1.2,-.15],[1.6,-.3],[1.95,-.16]],k), libre = doux(.10,.4,k)*reste;
+    os.brasG.rotation.set(br-(k>.12&&k<1.6?os.tronc.rotation.x*.5:0),0,entre(.10,-.12,doux(.1,.4,k))-.38*doux(1.02,1.3,k)*reste); os.avantG.rotation.set(co,0,entre(.34,0,doux(.05,.3,k)));
     os.brasD.rotation.set(entre(-.62,.35,doux(.1,.5,k))*reste,0,entre(-.10,1.15,libre)); os.avantD.rotation.set(entre(-1.05,-.35,doux(.1,.4,k)),0,entre(-.34,0,doux(.05,.3,k)));
     if(poids<1){ os.hanches.position.y = entre(h,os.hanches.position.y,poids); vifs.forEach((o,i)=>o.rotation.set(...[0,1,2].map(a=>entre(avant[i][a],o.rotation.toArray()[a],poids)))); }
   }
 
-  // Le cadre : sur ordinateur, le jeu a droite et le mur libre a gauche ; sur telephone, le jeu en bas et le haut libre
+  // Le cadre : sur ordinateur, le jeu a droite et le mur libre a gauche ; sur telephone, le jeu en bas et le haut libre. .41 : la ou le mur du fond s'arrete ; en format tres large, on montre plus de mur a gauche
   function cadrer(l, h){ const { ordi, tel } = salle.cadre, k = doux(.75,1.45,l/h), [H,bas,place] = ordi.map((v,i)=>entre(tel[i],v,k)), n = camera.near, larg = max(H*l/h,.56), haut = larg*h/l;
-    const b = -min(bas*haut/H,.385), g = -place*larg; camera.projectionMatrix.makePerspective(g*n,(g+larg)*n,(b+haut)*n,b*n,n,camera.far); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); camera.aspect = l/h; camera.updateMatrixWorld();
+    const b = -min(bas*haut/H,.385), g = min(-place*larg,.41-larg); camera.projectionMatrix.makePerspective(g*n,(g+larg)*n,(b+haut)*n,b*n,n,camera.far); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); camera.aspect = l/h; camera.updateMatrixWorld();
     const r = min(1,900/max(l,h)); reflet.setSize(max(64,Math.round(l*r/2)*2),max(64,Math.round(h*r/2)*2)); }
   const fenetre = new T.Vector4; scene.onBeforeRender = rendu => { if(rendu.getRenderTarget()===reflet) return; rendu.getCurrentViewport(fenetre); tailleImage.value.set(fenetre.z,fenetre.w); };
   const rayon = new T.Raycaster, boite = new T.Box3, coin = new T.Vector3, sous = (x,y) => { rayon.setFromCamera({ x, y },camera); let mieux = null, loin = 1e9; for(const j of amis){ const o = j.g.position; boite.min.set(o.x-.65,o.y,o.z-.5); boite.max.set(o.x+.65,o.y+3.2,o.z+.5); if(rayon.ray.intersectBox(boite,coin)&&coin.distanceTo(camera.position)<loin) loin = coin.distanceTo(camera.position), mieux = j; } return mieux; };

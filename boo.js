@@ -13,7 +13,6 @@ const borne = T.MathUtils.clamp;
 /* ---------- Reglages ---------- */
 const ENCRE = '#000000';
 const ECRAN = { px:PX, py:PY, x:0, y:8.6, l:32.04, h:24.04 };
-const PROFONDEUR_LOGO = -34;
 const LEDS = { pas:1.5, y:-13.4, z:-7.9 };
 // Les trois vues de la page produit, en radians : face, cote de la prise, dos
 export const VUES = [0,-1.13,PI];
@@ -209,9 +208,6 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     const ancre = ECART+(1-d.k)*90; d.tour.rotation.y = m.y+d.y-.34+(calme?0:.15*sin(s*.55+2)); d.pivot.rotation.set(m.x*.55+.02*sin(s*.7+1),0,d.z*.5+.018*sin(s*.85+2)); d.pivot.position.x = ancre+d.z*9+(calme?0:.7*sin(s*.6+1)); tendre(brins2,d.pivot,ancre,s,0,attacher(d.attache,d.objet,d.corde,dt,()=>{ d.vz += 1.2; navigator.vibrate?.(25); }));
   }
 
-  // Le grand logo, derriere Boo : dans la scene, pour que le plastique le laisse voir et le deforme
-  const mur = new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({ toneMapped:false, depthWrite:false, blending:T.CustomBlending, blendSrc:T.SrcAlphaFactor, blendDst:T.OneMinusSrcAlphaFactor })); mur.renderOrder = -1; mur.position.z = PROFONDEUR_LOGO; monde.add(mur);
-
   /* Ecran */
   // Le logo en points : chacun est franchement allume ou eteint, pas de contour baveux
   const F = 4, lm = round(PX*.66)*F, hm = lm*logo.naturalHeight/logo.naturalWidth, grand = image(PX*F,PY*F,g=>{ if(logo.naturalWidth) g.drawImage(teinter(lm,hm,'#fff'),round((PX*F-lm)/2/F)*F,round((PY*F-hm)/2/F)*F); }).getContext('2d').getImageData(0,0,PX*F,PY*F).data;
@@ -219,10 +215,10 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   await pret; const ecran = creerEcran(mots); ecran.peindre(cx,'logo',0); dalle.needsUpdate = true;
   let dit = piocher(), eveil = -9e9, scene = 'film', debut = 0, dernier = 0, tenuJusqu = 0;      // une scene lancee par un geste reste a l'ecran un moment, quoi que dise le recit
   let apport = 0, effort = 0, coups = 0, coup = -9e9;      // ce que le visiteur a donne en restant appuye ; a quel point il appuie ; combien de fois il a toque
-  const jouer = (nom,t=performance.now(),duree=0) => { if(duree) tenuJusqu = t+duree; if(nom!==scene||nom==='surprise'){ scene = nom; debut = t; dernier = 0; } };
+  const jouer = (nom,t=performance.now(),duree=0) => { if(duree) tenuJusqu = t+duree; if(nom!==scene||nom==='surprise'||nom==='secousse'){ scene = nom; debut = t; dernier = 0; } };
   function animerEcran(t){
     if(calme){ if(t-dernier>200){ dernier = t; ecran.peindre(cx,t-eveil<3000?'bonjour':'logo',4); dalle.needsUpdate = true; } return; }
-    if(scene==='surprise'&&t-debut>6200) jouer(guide?.ecran||'film',t); if(t-dernier<40) return; dernier = t;      // 25 images par seconde suffisent a un petit ecran
+    if(scene==='surprise'&&t-debut>7000||scene==='secousse'&&t-debut>9000) jouer(guide?.ecran||'film',t); if(t-dernier<40) return; dernier = t;      // 25 images par seconde suffisent a un petit ecran
     if(second.k>0){ ecran.peindre(cx2,'autre',max(0,t-debut)/1000); dalle2.needsUpdate = true; }
     ecran.peindre(cx,scene,max(0,t-debut)/1000,scene==='maison'?max(apport,guide?.plein||0):scene==='porte'?{ coups, depuis:(t-coup)/1000 }:dit); dalle.needsUpdate = true;
   }
@@ -233,7 +229,8 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const m = { y:0, vy:0, x:.1, vx:0, z:0, vz:0, cible:0, tenu:false, choc:-9e9 };
   let prochain = 0, sens = 0, allers = [], px = 0, py = 0, parcouru = 0;
   const deFace = () => { m.cible = round(m.y/(2*PI))*2*PI; };
-  const reveiller = (t=performance.now()) => { dit = piocher(); eveil = t; m.choc = t; jouer('surprise',t,6200); deFace(); surVue?.(0); prochain = t+9000; navigator.vibrate?.(30); return dit.dit; };
+  // Un premier geste secoue Boo, et une petite lettre attend ; le suivant appuie sur le bouton, et le mot se dit. Rend le mot quand il s'ouvre
+  const reveiller = (t=performance.now(),secoue=false) => { const ouvre = scene==='secousse'&&!secoue; if(!ouvre) dit = piocher(), m.choc = t; else touches[1].userData.v = -34; eveil = t; jouer(ouvre?'surprise':'secousse',t,ouvre?7000:9000); deFace(); surVue?.(0); prochain = t+11000; navigator.vibrate?.(ouvre?15:[40,40,40]); return ouvre?dit.dit:''; };
   // La vue la plus proche d'un angle, et le tour le plus court pour y aller
   const versVue = (angle,i) => { const t = VUES.map((v,n)=>[abs(angle-v-round((angle-v)/(2*PI))*2*PI),n]).filter(([,n])=>i===undefined||n===i).sort((a,b)=>a[0]-b[0])[0][1]; m.cible = VUES[t]+round((angle-VUES[t])/(2*PI))*2*PI; surVue?.(t); };
   const rayon = new T.Raycaster;
@@ -242,7 +239,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   zone.addEventListener('pointerdown',e=>{ if(!e.isPrimary) return; doigt = e.pointerType==='touch'; parcouru = 0; if(doigt) return; m.tenu = true; m.vy = m.vx = 0; px = e.clientX; py = e.clientY; parcouru = 0; sens = 0; allers = []; zone.setPointerCapture(e.pointerId); });
   zone.addEventListener('pointermove',e=>{ if(!m.tenu||!e.isPrimary) return; const dx = e.clientX-px, dy = e.clientY-py, t = performance.now(); px = e.clientX; py = e.clientY; parcouru += abs(dx)+abs(dy);
     m.y += dx*.011; m.vy = borne(dx*.35,-7,7); m.x = borne(m.x+dy*.006,-.7,.9); m.vz += dx*.012;
-    const s = abs(dx)>3?Math.sign(dx):0; if(s&&s!==sens){ sens = s; allers = [...allers,t].filter(v=>t-v<900); if(allers.length>=4&&t-eveil>1500){ allers = []; reveiller(t); } } });
+    const s = abs(dx)>3?Math.sign(dx):0; if(s&&s!==sens){ sens = s; allers = [...allers,t].filter(v=>t-v<900); if(allers.length>=4&&t-eveil>1500){ allers = []; reveiller(t,true); } } });
   const toucher = e => { if(parcouru>=8) return; const o = viser(e); if(!o) return; if(!vitrine&&surClic) return surClic(); if(o.parent===axe) axe.userData.v = (axe.userData.v||0)+5; else { if(touches.includes(o)) o.userData.v = -34; reveiller(); } };
   zone.addEventListener('click',e=>{ if(doigt) toucher(e); });
   const lacher = e => { if(!m.tenu) return; m.tenu = false; const t = performance.now();
@@ -271,17 +268,13 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   /* Cadrage : l'objet tient dans l'espace que la page lui donne */
   let taille = '';
   function cadrer(){
-    const W = zone.clientWidth, H = zone.clientHeight; if(!W||!H) return; const { haut, bas, marque } = cadre(second.k,recul), k = Math.tan(camera.fov*PI/360)*2/H;      // k : millimetres par pixel, a un millimetre de distance
+    const W = zone.clientWidth, H = zone.clientHeight; if(!W||!H) return; const { haut, bas } = cadre(second.k,recul), k = Math.tan(camera.fov*PI/360)*2/H;      // k : millimetres par pixel, a un millimetre de distance
     const D = (HAUT-BAS)/(bas-haut)/k, milieu = (HAUT+BAS)/2, decale = round(H/2-(haut+bas)/2);
     camera.aspect = W/H; camera.position.set(0,milieu,D+9); camera.lookAt(0,milieu,0); camera.near = D-150; camera.far = D+200; 
     // Le recit peut s'approcher d'un point de l'objet : on agrandit une partie de l'image, sans changer la perspective
     const mmpx = k*camera.position.z, base = { zoom:1, x:0, y:milieu, tx:.5, ty:(haut+bas)/2/H }, v = guide?guide.vue(base):base; v.zoom *= 1+.05*effort+rebond.x*.55; const ox = W/2+v.x/mmpx-v.tx*W/v.zoom, oy = H/2-(v.y-milieu)/mmpx-v.ty*H/v.zoom;
     camera.setViewOffset(W,H,ox,oy,W/v.zoom,H/v.zoom); const r = rendu.getPixelRatio(), dim = [W,H,r].join(); if(dim!==taille){ taille = dim; rendu.setSize(W,H,false); }
-    plafond = milieu+(H/2-oy+30)*mmpx; mur.visible = !!marque&&marque.top+marque.height>0; if(!mur.visible) return;
-    const mm = k*(camera.position.z-PROFONDEUR_LOGO), cle = [marque.width,marque.height,r].join();
-    // Il reste a sa place dans la page, meme quand le recit s'approche de l'objet
-    const z = v.zoom; mur.scale.set(marque.width*mm/z,marque.height*mm/z,1); mur.position.x = (ox+(marque.left+marque.width/2)/z-W/2)*mm; mur.position.y = milieu-(oy+(marque.top+marque.height/2)/z-H/2)*mm;
-    if(mur.userData.cle!==cle){ mur.userData.cle = cle; mur.material.map?.dispose(); const t = texture(teinter(marque.width*r,marque.height*r,ENCRE)); t.generateMipmaps = false; t.minFilter = T.LinearFilter; mur.material.map = t; mur.material.needsUpdate = true; }
+    plafond = milieu+(H/2-oy+30)*mmpx; 
   }
 
   /* La famille, sur la page d'accueil */
@@ -306,12 +299,12 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   }
   // Le navigateur a repris la carte graphique (memoire, page en arriere-plan) : three renvoie tout, il ne manque que les reflets. La page ne se recharge pas
   rendu.domElement.addEventListener('webglcontextlost',e=>e.preventDefault()); rendu.domElement.addEventListener('webglcontextrestored',()=>{ refleter(); famille.refleter(monde.environment); taille = ''; cadrer(); });
-  let visible = true; new IntersectionObserver(([e])=>{ visible = e.isIntersecting; }).observe(zone);
+  let visible = true, cache = false; new IntersectionObserver(([e])=>{ visible = e.isIntersecting; }).observe(zone);
   let avant = 0, lentes = 0, vues = 0, pair = false;
   let theatre = null;                  // les scenes de la page (theatre.js) : calculees avant Boo, avec le meme moteur
   const image3D = t => { requestAnimationFrame(image3D); const e = t-avant; avant = t;
     theatre?.animer(t,min(.05,e/1000),calme);
-    if(famille.animer(min(.04,e/1000),enMouvement?.())) vues = lentes = 0; if(!visible) return;
+    if(famille.animer(min(.04,e/1000),enMouvement?.())) vues = lentes = 0; if(!visible||cache) return;
     if(e<400&&++vues>40){ if(e>42) lentes++; if(vues>100){ const r = rendu.getPixelRatio(); if(lentes>30&&r>1.5&&!enMouvement?.()){ nettete(max(1.5,r*.85)); cadrer(); } vues = lentes = 0; } }   // telephone lent : un peu moins de pixels, jamais flou (30 images par seconde en economie d'energie, c'est normal)
     avancer(t,min(.04,e/1000)); rendu.shadowMap.autoUpdate = pair = !pair; rendu.render(monde,camera); rendu.shadowMap.autoUpdate = true; };      // les ombres une image sur deux : invisible, et un tiers de triangles en moins
   // Les programmes de la carte graphique se fabriquent sans bloquer la page, quand le navigateur le permet
@@ -320,8 +313,8 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const finirFamille = () => { while(famille.occupee) famille.animer(0); rendu.render(monde,camera); };
   // Un Boo de plus, pour les scenes : le meme objet, les memes matieres, avec son propre ecran
   const exemplaire = coque => { const p = image(ECRAN.px,ECRAN.py,()=>{}), c = p.getContext('2d'), d = texture(p), objet = modele.clone(); let quoi = piocher(), vu = -1; habiller(objet,{ ...M, verre:M.ecran(d) },tenue(coque)); objet.traverse(o=>{ if(o.name.startsWith('attache_')) o.visible = false; });
-    return { objet, piocher(){ quoi = piocher(); vu = -1; return quoi.dit; }, peindre(nom,t){ if(t<vu||t-vu>.04){ vu = t; ecran.peindre(c,nom,max(0,t),quoi); d.needsUpdate = true; } } }; };
-  return { famille, finirFamille, exemplaire, fichier, theatre(t){ theatre = t; }, reveiller, T, m, M, P, monde, camera, rendu, avancer, soleil,
+    return { objet, piocher(){ quoi = piocher(); vu = -1; return quoi.dit; }, peindre(nom,t,info){ if(t<vu||t-vu>.04){ vu = t; ecran.peindre(c,nom,max(0,t),info||quoi); d.needsUpdate = true; } } }; };
+  return { famille, finirFamille, exemplaire, fichier, cacher(oui){ cache = oui; }, theatre(t){ theatre = t; }, reveiller, T, m, M, P, monde, camera, rendu, avancer, soleil,
     // rang : 0 pour le premier Boo, 1 pour le deuxieme
     habiller(choix,rang=0){ habiller(rang?second.objet:boo,rang?M2:M,choix); (rang?second.corde:corde).material = M.robe(choix).corde; },
     balancer(rang=0){ if(calme) return; const b = rang?second:m; b.vz += .9; b.vy += 1.6; },

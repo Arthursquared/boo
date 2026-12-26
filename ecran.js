@@ -38,6 +38,11 @@ function bulle(c,dit,t){ const { lieu } = dit; if(t<=0||!lieu.im) return; const 
   c.beginPath(); c.roundRect(x+.5,y+.5,w-1,h-1,16.5); c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 1; c.stroke();
   c.font = POLICE; c.textBaseline = 'middle'; c.fillStyle = '#fff'; const base = c.globalAlpha;
   L.forEach((g,j)=>{ for(const u of g){ c.globalAlpha = base*(.42+.58*doux(0,.2,t-.35-u.n*.26)); c.fillText(u.mot,x+14+u.x,y+7+j*20+10.5); } }); c.restore(); }
+// La secousse est bien recue : une petite vague passe sur la scene, sans jamais la cacher. t : secondes
+function onde(c,im,t){ if(!im||t<=0||t>=1.2) return; const sommet = PY*(1.25-t*1.35);
+  for(let y=0;y<PY;y+=2){ const d = (y-sommet)/26, k = Math.exp(-d*d); if(k<.03) continue; const x = 7*k*sin(d*4.2), b = 4; c.drawImage(im,0,y,PX,2,x,y,PX,2); if(x>0) c.drawImage(im,0,y,b,2,0,y,x,2); else if(x<0) c.drawImage(im,PX-b,y,b,2,PX+x,y,-x,2); c.fillStyle = `rgba(255,255,255,${.22*k*(1-t/1.2)})`; c.fillRect(0,y,PX,2); } }
+// Une petite lettre, dans un coin : un mot attend qu'on appuie
+function lettre(c,force,t){ if(force<=0) return; const x = PX-32, y = PY-26+2.2*sin(t*4), l = 34, h = 24; c.globalAlpha = force; c.beginPath(); c.roundRect(x-l/2,y-h/2,l,h,5); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = '#2f6bff'; c.lineWidth = 2.4; c.lineJoin = c.lineCap = 'round'; c.beginPath(); c.moveTo(x-l/2+4,y-h/2+5); c.lineTo(x,y+2.5); c.lineTo(x+l/2-4,y-h/2+5); c.stroke(); c.globalAlpha = 1; }
 const salue = t => t%4.2<1.8?1+floor(t/.3)%2:0;
 
 export function creerEcran(logo){
@@ -55,8 +60,10 @@ export function creerEcran(logo){
     // La porte se leve, et le jour entre
     revelation(c,t){ const k = .09+.91*doux(.15,1.25,t), y = PY*(1-k); c.save(); c.beginPath(); c.rect(0,y,PX,PY); c.clip(); lieu(c,LIEUX.collines,salue(t)); c.globalAlpha = 1-doux(.5,1.4,t); c.fillStyle = 'rgb(255,232,190)'; c.fillRect(0,y,PX,PY); c.restore(); },
     bonjour(c,t){ parler(c,BONJOUR,t,1.2); },
-    // On secoue : l'image vacille, puis un autre lieu et d'autres mots.
-    surprise(c,t,m){ if(t<.9) lieu(c,m.lieu,0,.12+.4*abs(sin(t*23)*sin(t*7.3))); else parler(c,m,t-.9,.25); },
+    // On secoue : la vague passe, puis une lettre attend le clic
+    secousse(c,t){ const l = BONJOUR.lieu; lieu(c,l,0); onde(c,l.im,t-.1); lettre(c,doux(1.1,1.4,t),t); },
+    // On clique : le mot se dit
+    surprise(c,t,m){ lieu(c,BONJOUR.lieu,0); const f = doux(0,.3,t); lieu(c,m.lieu,salue(t),f); bulle(c,m,t-.35); },
     // Au repos : le nom, puis un lieu apres l'autre
     film(c,t){ const m = MOTS[floor(t/11)%MOTS.length]; t %= 11; if(t<3.4) return SCENES.logo(c); t -= 3.4; const f = doux(0,.7,t)*(1-doux(7,7.5,t)); lieu(c,m.lieu,salue(t),f); if(f>=1) bulle(c,m,t-1); },
     // Le grand decor de la page : toujours quelqu'un, jamais le nom

@@ -6,13 +6,13 @@ import { chargerPersonnages } from './personnages.js';
 const { min, max, round } = Math;
 
 export function creerTheatre(boo){
-  const { rendu, fichier } = boo, scenes = [], taille = new T.Vector2; let personnages;
+  const { rendu, fichier } = boo, scenes = [], taille = new T.Vector2; const troupes = {}, fiches = {};
   const lire = nom => fichier(nom,()=>{}), charger = nom => lire('scenes/'+nom+'.txt');
   // section : l'element qui porte la toile ; module : () => import(...)
-  function monter(section, module){
+  function monter(section, module, noms){
     const toile = section.querySelector('canvas'), c = toile.getContext('2d'), s = { vue:false, prete:false, sale:true }; scenes.push(s); let W = 0, H = 0, appelee = false;
     const mesurer = () => { W = toile.clientWidth; H = toile.clientHeight; s.sale = true; if(s.prete&&W&&H) s.piece.cadrer(W,H); };
-    const appeler = async () => { if(appelee) return; appelee = true; try { personnages ??= chargerPersonnages(n=>lire('gens/'+n+'.txt')); const p = await personnages; s.piece = await (await module()).creer({ T, charger, personnages:p, boo }); W = toile.clientWidth; H = toile.clientHeight; s.piece.cadrer(W,H); rendu.compileAsync&&await Promise.race([rendu.compileAsync(s.piece.scene,s.piece.camera).catch(()=>{}),new Promise(f=>setTimeout(f,5000))]); s.prete = true; } catch(e){ console.warn('Scene absente :',e.message); } };
+    const appeler = async () => { if(appelee) return; appelee = true; try { const p = await (troupes[noms||''] ??= chargerPersonnages(n=>fiches[n] ??= lire('gens/'+n+'.txt'),noms)); s.piece = await (await module()).creer({ T, charger, personnages:p, boo }); W = toile.clientWidth; H = toile.clientHeight; s.piece.cadrer(W,H); rendu.compileAsync&&await Promise.race([rendu.compileAsync(s.piece.scene,s.piece.camera).catch(()=>{}),new Promise(f=>setTimeout(f,5000))]); s.prete = true; } catch(e){ console.warn('Scene absente :',e.message); } };
     new IntersectionObserver(([e])=>{ if(e.isIntersecting) appeler(); },{ rootMargin:'160% 0px' }).observe(section);
     new IntersectionObserver(([e])=>{ s.vue = e.isIntersecting; }).observe(section);
     new ResizeObserver(mesurer).observe(toile);
