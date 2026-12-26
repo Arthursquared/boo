@@ -39,7 +39,7 @@ export function creerDefilement({ arrets, fin, buter }){
     if(g.fait) return; g.somme += d;
     const z = !course&&zone(libre?libre.vers:scrollY,s);
     if(z){ const y = glisser(d,z,f>=60&&silence>30?11:26); g.glisse = true; if(s>0?y>=z[1]-1:y<=z[0]+1) g.fait = true; return; }      // au bord d'une longue section, on s'arrete : la suivante demande un nouveau geste
-    if(g.glisse||abs(g.somme)<SEUIL) return; g.fait = true; if(course&&sign(course.vers-course.de)===s&&performance.now()-course.debut<course.duree*.45) return; cran(s);
+    if(g.glisse||abs(g.somme)<SEUIL) return; g.fait = true; if(course&&sign(course.vers-course.de)===s) return; cran(s);      // en route : on se pose d'abord, une section se voit toujours
   },{ passive:false });
 
   addEventListener('keydown',e=>{ if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,button,summary,label,[role=tab],[role=radio]')) return;

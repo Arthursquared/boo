@@ -3,7 +3,7 @@ export const PX = 244, PY = 180;
 const { PI, sin, min, max, floor, round, abs } = Math, borne = x => min(1,max(0,x)), doux = (a,b,x) => { x = borne((x-a)/(b-a)); return x*x*(3-2*x); };
 // Les lieux : de vraies suites d'images, l'une sous l'autre (sources/bandes.py et sources/gens.py). n : combien ; ips : par seconde ; repos : secondes d'attente avant de recommencer (un geste entier), sinon la suite se lit en aller-retour
 const suite = (n=24,ips=10,repos=0) => ({ n, ips, repos }), salut = () => suite(12,7,1.6);
-const LIEUX = { maison:salut(), vide:suite(1), rue:salut(), ponton:salut(), cafe:suite(), frites:suite(), plage:suite(), bowling:suite(), toit:suite(), foret:suite(), laverie:suite(), chat:suite(), japon:suite(), skate:suite(), matin:suite(), cinema:suite() };
+const LIEUX = { maison:salut(), vide:suite(1), chezelle:salut(), seuil:salut(), rue:salut(), ponton:salut(), cafe:suite(), frites:suite(), plage:suite(), bowling:suite(), toit:suite(), foret:suite(), laverie:suite(), chat:suite(), japon:suite(), skate:suite(), matin:suite(), cinema:suite() };
 for(const l in LIEUX) LIEUX[l].nom = l;
 const mot = (lieu,dit) => ({ lieu:LIEUX[lieu], dit });
 // Tout ce que Boo dit sur le site, et ou
@@ -30,8 +30,8 @@ const ouvrir = async lieu => { const r = await fetch(new URL(`./ecrans/${lieu.no
   // Le verre de la bulle : le lieu, reduit puis agrandi, donc flou, sans filtre de canvas (Safari)
   const a = toile(30,22), b = toile(60,44), ca = a.getContext('2d'), cb = b.getContext('2d'); ca.imageSmoothingQuality = cb.imageSmoothingQuality = 'high'; cb.drawImage(im,0,0,PX,PY,0,0,60,44); for(let i=0;i<3;i++){ ca.drawImage(b,0,0,30,22); cb.drawImage(a,0,0,60,44); } lieu.flou = b; lieu.im = im; lieu.la = 1; };
 // Un lieu se charge quand on en a besoin ; on n'en garde que quelques-uns, les plus anciens laissent la place
-const GARDES = 4, TOUJOURS = new Set([LIEUX.maison,LIEUX.vide,LIEUX.rue,LIEUX.ponton]);
-const charger = lieu => { lieu.vu = performance.now(); if(!lieu.la&&!lieu.vient) lieu.vient = ouvrir(lieu).catch(()=>{}).then(()=>{ lieu.vient = null; lieu.la ||= -1; const L = Object.values(LIEUX).filter(l=>l.im&&!TOUJOURS.has(l)).sort((a,b)=>b.vu-a.vu); for(const l of L.slice(GARDES)) if(l!==lieu&&performance.now()-l.vu>3000){ l.im.close(); l.im = null; l.la = 0; } }); return lieu.vient; };
+const GARDES = 4, TOUJOURS = new Set([LIEUX.maison,LIEUX.vide,LIEUX.rue,LIEUX.ponton]), GARDER = new Set([...TOUJOURS,LIEUX.chezelle,LIEUX.seuil]);
+const charger = lieu => { lieu.vu = performance.now(); if(!lieu.la&&!lieu.vient) lieu.vient = ouvrir(lieu).catch(()=>{}).then(()=>{ lieu.vient = null; lieu.la ||= -1; const L = Object.values(LIEUX).filter(l=>l.im&&!GARDER.has(l)).sort((a,b)=>b.vu-a.vu); for(const l of L.slice(GARDES)) if(l!==lieu&&performance.now()-l.vu>3000){ l.im.close(); l.im = null; l.la = 0; } }); return lieu.vient; };
 // Un mot au hasard, jamais deux fois de suite le meme ; le suivant est deja choisi, pour que son lieu soit pret
 const tirer = sauf => { let m; do m = MOTS[floor(Math.random()*MOTS.length)]; while(m===sauf); charger(m.lieu); return m; };
 let suivant = null; export const piocher = () => { const m = suivant||tirer(); suivant = tirer(m); return m; };
@@ -60,11 +60,11 @@ export function creerEcran(logo){
   const rai = (c,haut) => { const h = haut*PY, g = c.createLinearGradient(0,PY-h,0,PY); g.addColorStop(0,'rgba(255,214,150,0)'); g.addColorStop(min(.9,3/h),'rgb(255,222,164)'); g.addColorStop(1,'rgb(255,236,200)'); c.fillStyle = g; c.fillRect(0,PY-h,PX,h); };
   const SCENES = {
     logo(c){ c.drawImage(nom,0,0); },
-    // Le fragment entre : le jour se leve sur un lieu vide ; la personne n'est la qu'a la fin
-    maison(c,t,plein){ lieu(c,LIEUX.vide,0,plein**1.6); lieu(c,LIEUX.maison,plein>=1?t:0,doux(.95,1,plein)); },
-    porte(c,t,{ coups, depuis }){ rai(c,.035+.02*coups+(depuis<.25?.05*sin(depuis/.25*PI):0)); },
-    // La porte se leve, et le jour entre
-    revelation(c,t){ const k = .09+.91*doux(.15,1.25,t), y = PY*(1-k); c.save(); c.beginPath(); c.rect(0,y,PX,PY); c.clip(); lieu(c,LIEUX.maison,t); c.globalAlpha = 1-doux(.5,1.4,t); c.fillStyle = 'rgb(255,232,190)'; c.fillRect(0,y,PX,PY); c.restore(); },
+    // Le fragment entre : le jour se leve sur son premier appartement, vide, avec trois cartons ; la personne n'est la qu'a la fin
+    maison(c,t,plein){ lieu(c,LIEUX.vide,0,plein**1.6); charger(LIEUX.chezelle); lieu(c,LIEUX.chezelle,plein>=1?t:0,doux(.95,1,plein)); },
+    porte(c,t,{ coups, depuis }){ charger(LIEUX.seuil); rai(c,.035+.02*coups+(depuis<.25?.05*sin(depuis/.25*PI):0)); },
+    // La porte se leve : elle est la, tout pres, chez elle, et tout est installe
+    revelation(c,t){ const k = .09+.91*doux(.15,1.25,t), y = PY*(1-k); c.save(); c.beginPath(); c.rect(0,y,PX,PY); c.clip(); lieu(c,LIEUX.seuil,t); c.globalAlpha = 1-doux(.5,1.4,t); c.fillStyle = 'rgb(255,232,190)'; c.fillRect(0,y,PX,PY); c.restore(); },
     bonjour(c,t){ parler(c,BONJOUR,t,1.2); },
     // Au repos : le nom, puis un lieu apres l'autre
     film(c,t){ const k = floor(t/11), m = MOTS[k%MOTS.length]; t %= 11; if(t>7) charger(MOTS[(k+1)%MOTS.length].lieu); if(t<3.4) return SCENES.logo(c); t -= 3.4; const f = doux(0,.7,t)*(1-doux(7,7.5,t)); lieu(c,m.lieu,t,f); if(f>=1) bulle(c,m,t-1); },
