@@ -43,7 +43,7 @@ svg{display:block}
 #nav a:active{transform:scale(.94)}
 @media(hover:hover){#nav a:hover{color:#000}#nav a:hover span{max-width:9em;padding-right:18px}}
 #nav a:focus-visible span{max-width:9em;padding-right:18px}
-@media(prefers-reduced-motion:reduce){#barre,#nav *{transition:none}}
+@media(prefers-reduced-motion:reduce){#barre,#nav,#nav *{transition:none!important}}
 
 /* Le recit */
 /* Boo reste en place, les scenes passent */
@@ -233,7 +233,8 @@ br.tel{display:none}
 @media(max-aspect-ratio:9/10){
   :root{--titre:min(15vw,72px)}
   :root{--g:var(--m);--bas:calc(82px + env(safe-area-inset-bottom))}
-  #nav{--touche:50px;left:50%;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);grid-auto-flow:column;gap:8px}
+  #nav{--touche:50px;left:50%;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);grid-auto-flow:column;gap:8px;transition:transform .28s cubic-bezier(.2,.7,.2,1),visibility .28s}
+  #nav.efface{transform:translate(-50%,calc(100% + 40px));visibility:hidden}
   #nav span{display:none}
   .consigne{margin-top:18px}
   #texte{width:auto;right:var(--m)}
@@ -366,7 +367,7 @@ self.Charge = (() => {
 </div>
 <div id="deux">
 <section class="gens"><div class="entree"><h2>You give it.</h2><p>Boo is a present for your partner. Before you wrap it, you put a little of yourself inside.</p></div><ol>
-<li><img src="etapes/relier.webp?v=e8ba58ca" width="720" height="792" alt="A phone next to Boo. The app asks who Boo is for" loading="lazy" decoding="async"><h3>Tap it with your phone</h3><p>Boo arrives empty. The app opens, and asks who it’s for.</p></li>
+<li><img src="etapes/relier.webp?v=ae5b4730" width="720" height="792" alt="A phone next to Boo. The app asks who Boo is for" loading="lazy" decoding="async"><h3>Tap it with your phone</h3><p>Boo arrives empty. The app opens, and asks who it’s for.</p></li>
 <li><img src="etapes/visage.webp?v=d3b85439" width="720" height="792" alt="The app shows a little character with long blond hair, and other haircuts to choose from" loading="lazy" decoding="async"><h3>Give it your face</h3><p>Take one photo, and a little you appears. Change what you like.</p></li>
 <li><img src="etapes/voix.webp?v=943498b3" width="720" height="792" alt="The app asks to say something out loud, and records it" loading="lazy" decoding="async"><h3>Give it your voice</h3><p>Answer five questions out loud, as if they were in the room.</p></li>
 <li><img src="etapes/emballer.webp?v=1682832d" width="720" height="792" alt="A yellow gift box with a pink bow" loading="lazy" decoding="async"><h3>Wrap it</h3><p>Press and hold, and the light goes in. Now it’s ready to give.</p></li>
@@ -374,7 +375,7 @@ self.Charge = (() => {
 <section data-sombre class="gens nuit"><div class="entree"><h2>They get it.</h2><p>They unwrap a little object. They have no idea you’re already in there.</p></div><ol>
 <li><img src="etapes/ouvrir.webp?v=b09dc6d6" width="720" height="792" alt="Boo in its open box, with a light under a door on its screen" loading="lazy" decoding="async"><h3>They open the box</h3><p>The screen is dark, except for a light under a door.</p></li>
 <li><img src="etapes/toquer.webp?v=bd6e71ec" width="720" height="792" alt="On the screen, the door is open and the little character waves" loading="lazy" decoding="async"><h3>They knock</h3><p>Three times. The door opens, and it’s you.</p></li>
-<li><img src="etapes/secouer.webp?v=2b6d4e75" width="720" height="792" alt="Boo tilted by a shake. The little character says: You still owe me a dance" loading="lazy" decoding="async"><h3>They shake it</h3><p>You say something, and they never know what. No phone, no app, no account.</p></li>
+<li><img src="etapes/secouer.webp?v=2e629a1d" width="720" height="792" alt="Boo tilted by a shake. The little character is on a train platform in Japan and says: Guess who made it to Japan." loading="lazy" decoding="async"><h3>They shake it</h3><p>You say something, and they never know what. No phone, no app, no account.</p></li>
 <li><img src="etapes/encore.webp?v=cc1f7098" width="720" height="792" alt="A message typed on a phone, and the same message on Boo" loading="lazy" decoding="async"><h3>You keep writing</h3><p>They hold their phone to it, once. From then on, you write, Boo buzzes, they shake.</p></li>
 </ol></section>
 </div>
@@ -602,8 +603,9 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!calme){
 
 /* La barre et la navigation */
 { const barre = $('#barre'), touches = $$('#nav a'), DEBUTS = ['#recit','#essai','#famille','#questions'].map($); let hier = 0, ici = -1;
+  const nav = $('#nav'), panier = $('#panier'), gener = () => { const r = panier.getBoundingClientRect(); nav.classList.toggle('efface',r.top<innerHeight&&r.bottom>innerHeight-76); };      // au telephone, les touches laissent la place au bouton d'achat
   const situer = () => { const m = innerHeight*.5; let i = 0; DEBUTS.forEach((e,k)=>{ if(e.getBoundingClientRect().top<=m) i = k; }); if(i!==ici){ ici = i; touches.forEach((t,k)=>k===i?t.setAttribute('aria-current','true'):t.removeAttribute('aria-current')); } };
-  addEventListener('scroll',()=>{ const y = Math.max(0,scrollY); if(Math.abs(y-hier)>6||y<40){ barre.classList.toggle('cachee',y>hier&&y>=40); hier = y; } situer(); },{ passive:true }); situer(); }
+  addEventListener('scroll',()=>{ const y = Math.max(0,scrollY); if(Math.abs(y-hier)>6||y<40){ barre.classList.toggle('cachee',y>hier&&y>=40); hier = y; } situer(); gener(); },{ passive:true }); situer(); }
 for(const k of ['touchstart','touchend','touchcancel']) addEventListener(k,e=>{ doigts = e.touches.length; dernierGeste = performance.now(); },{ passive:true });
 
 // Tout ce qui demande un gros calcul se fait ici, pas pendant qu'on fait defiler
