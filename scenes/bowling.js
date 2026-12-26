@@ -4,6 +4,7 @@
 // La scene porte ses propres tons (AgX, comme les decors) : le moteur garde les siens, il lui suffit d'une exposition de b.exposition et des ombres activees.
 //   b.toucher(x, y)  de -1 a 1 : un ami touche saute de joie ; ailleurs, tous acclament. b.viser(x, y) dit s'il y a quelqu'un sous la souris.
 // La scene avance avec dt, jamais avec t : si l'ordinateur bafouille, l'action ralentit au lieu de sauter. t ne sert qu'a la premiere image ; b.caler() pour repartir d'un autre t.
+// Pour rester legere : l'ombre et le reflet, flous tous les deux, se contentent de « doublures » (quilles et corps simplifies, voir doubler). A l'image, on voit les vrais.
 // La scene ne touche ni a la page, ni au doigt, ni au defilement.
 // Reperes : x a droite, y en haut, z vers nous. Les quilles sont en z = 0, les joueurs arrivent du fond (z = -11). Un personnage mesure 3,1.
 // La salle, la lumiere douce et la chute des quilles viennent de bowling.txt, fabrique par sources/.
@@ -36,12 +37,12 @@ function lire(T, tampon){
 }
 
 export async function creer({ T, charger, personnages }){
-  const salle = lire(T,await charger('bowling')), scene = new T.Scene, camera = new T.PerspectiveCamera(30,1,.5,60), joueurs = [], petit = innerWidth<700;
+  const salle = lire(T,await charger('bowling')), scene = new T.Scene, camera = new T.PerspectiveCamera(30,1,.5,60), joueurs = [], petit = innerWidth<700, doublures = [], visages = [];
   camera.position.set(0,OEIL,RECUL);
 
   /* ---------- La lumiere : le soleil entre par des fenetres hors champ. Le bord de la grande ombre est calcule, pas dessine ---------- */
   const [sx,sy,sz] = salle.soleil, soleil = new T.DirectionalLight(new T.Color().setRGB(1,.95,.86),5.2); soleil.position.set(sx*24-.5,sz*24,-sy*24-5); soleil.target.position.set(-.5,0,-5);
-  soleil.castShadow = true; Object.assign(soleil.shadow.camera,{ left:-11, right:11, top:8.5, bottom:-6.5, near:2, far:50 }); soleil.shadow.mapSize.set(2048,1536); soleil.shadow.normalBias = .06; soleil.shadow.bias = -.0012; soleil.shadow.radius = 3; scene.add(soleil,soleil.target);
+  soleil.castShadow = true; Object.assign(soleil.shadow.camera,{ left:-11, right:11, top:8.5, bottom:-6.5, near:2, far:50 }); soleil.shadow.mapSize.set(petit?1280:2048,petit?960:1536); soleil.shadow.normalBias = .06; soleil.shadow.bias = -.0012; soleil.shadow.radius = 3; scene.add(soleil,soleil.target);
   const ambiance = new T.HemisphereLight('#c9d3df','#c79f74',1.75); scene.add(ambiance);
   const vueMonde = { value:camera.matrixWorld }, jours = { value:salle.jours.map(j=>new T.Vector4(...j)) }, vers = { value:new T.Vector3(sx,sy,sz) };
   const JOUR = `uniform mat4 vueMonde; uniform vec4 jours[${salle.jours.length}]; uniform vec3 vers;
@@ -59,8 +60,10 @@ export async function creer({ T, charger, personnages }){
     miroir.projectionMatrixInverse.copy(miroir.projectionMatrix).invert(); versReflet.set(.5,0,0,.5, 0,-.5,0,.5, 0,0,.5,.5, 0,0,0,1);
     // Rien de ce qui passe sous le parquet ne s'y reflete : le plan proche du miroir est couche sur le sol (sinon une quille tombee dans la fosse y laisse un voile blanc)
     const e = miroir.projectionMatrix.elements, c = ras.set(0,1,0,-.004).applyMatrix4(monde.copy(miroir.matrixWorld).transpose()), k = 2/(c.x*(Math.sign(c.x)+e[8])/e[0]+c.y*(Math.sign(c.y)+e[9])/e[5]-c.z+c.w*(1+e[10])/e[14]); e[2] = c.x*k; e[6] = c.y*k; e[10] = c.z*k+1; e[14] = c.w*k;
-    const cible = rendu.getRenderTarget(), ombres = rendu.shadowMap.autoUpdate, vues = caches.map(o=>o.visible); caches.forEach(o=>o.visible = false); rendu.shadowMap.autoUpdate = false; vueMonde.value = miroir.matrixWorld;
-    rendu.setRenderTarget(reflet); rendu.clear(); rendu.render(sc,miroir); rendu.setRenderTarget(cible); vueMonde.value = cam.matrixWorld; rendu.shadowMap.autoUpdate = ombres; caches.forEach((o,i)=>o.visible = vues[i]); };
+    const cible = rendu.getRenderTarget(), ombres = rendu.shadowMap.autoUpdate, vues = caches.map(o=>o.visible); caches.forEach(o=>o.visible = false); const yeux = visages.map(o=>o.visible); visages.forEach(o=>o.visible = false); doublures.forEach(d=>{ d.vrai.visible = false; d.faux.material = d.vrai.material; }); rendu.shadowMap.autoUpdate = false; vueMonde.value = miroir.matrixWorld;
+    rendu.setRenderTarget(reflet); rendu.clear(); rendu.render(sc,miroir); rendu.setRenderTarget(cible); vueMonde.value = cam.matrixWorld; rendu.shadowMap.autoUpdate = ombres; caches.forEach((o,i)=>o.visible = vues[i]); visages.forEach((o,i)=>o.visible = yeux[i]); doublures.forEach(d=>{ d.vrai.visible = true; d.faux.material = absent; }); };
+  // La doublure prend l'ombre et le reflet du vrai. A l'image elle est la, mais aucun de ses points ne se dessine
+  const absent = new T.MeshBasicMaterial({ colorWrite:false, depthWrite:false, depthFunc:T.NeverDepth }), doubler = (vrai,faux) => { faux.material = absent; faux.castShadow = true; faux.receiveShadow = true; vrai.castShadow = false; faux.frustumCulled = false; vrai.parent.add(faux); doublures.push({ vrai, faux }); return faux; };
   const verni = poli => s => { Object.assign(s.uniforms,{ reflet:{ value:reflet.texture }, taille:tailleImage }); s.fragmentShader = s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D reflet; uniform vec2 taille;')
       .replace('#include <opaque_fragment>',`{ vec2 u=gl_FragCoord.xy/taille; float nv=max(dot(normal,normalize(vViewPosition)),0.), f=.035+.965*pow(1.-nv,5.); vec3 r=vec3(0.); float w=0.; 
         for(int i=-2;i<=2;i++){ float p=exp(-float(i*i)*.35); r+=p*textureLod(reflet,u+vec2(0.,float(i)*.011),2.6).rgb; w+=p; } outgoingLight+=r/w*f*${(poli*.62).toFixed(2)}; }\n#include <opaque_fragment>`); };
@@ -77,9 +80,12 @@ export async function creer({ T, charger, personnages }){
   await souffler();
   /* ---------- Les quilles ---------- */
   const profil = [[0,0],[.095,0],[.112,.03],[.142,.14],[.156,.26],[.150,.36],[.136,.42],[.122,.48],[.100,.54],[.082,.60],[.070,.645],[.0655,.665],[.063,.69],[.0625,.715],[.064,.74],[.074,.82],[.082,.87],[.078,.92],[.054,.965],[.022,.985],[0,.988]];
-  const lisse = new T.SplineCurve(profil.slice(1,-1).map(([r,y])=>new T.Vector2(r,y))).getPoints(30), gQ = new T.LatheGeometry([new T.Vector2(0,0),...lisse,new T.Vector2(0,.988)],18), tons = new Float32Array(gQ.attributes.position.count*3), b = new T.Color('#F4F1EA'), r = new T.Color('#C8372D');
-  for(let i=0;i<tons.length/3;i++){ const y = gQ.attributes.position.getY(i), c = (y>.648&&y<.676)||(y>.704&&y<.73)?r:b, o = .55+.45*doux(0,.22,y); tons.set([c.r*o,c.g*o,c.b*o],i*3); } gQ.setAttribute('color',new T.BufferAttribute(tons,3)); gQ.translate(0,-.42,0);
-  const PISTES = [-3,-2,-1,1,2], quilles = new T.InstancedMesh(gQ,eclairer(new T.MeshPhysicalMaterial({ vertexColors:true, roughness:.3, clearcoat:.4, clearcoatRoughness:.2 }),{ cle:'quille' }),60); quilles.castShadow = quilles.receiveShadow = true; quilles.frustumCulled = false; scene.add(quilles);
+  const courbe = new T.SplineCurve(profil.slice(1,-1).map(([r,y])=>new T.Vector2(r,y))).getPoints(240), b = new T.Color('#F4F1EA'), r = new T.Color('#C8372D'), RAIES = [[.648,.676],[.704,.73]];
+  // hauteurs : la ou l'on coupe la quille ; tours : le nombre de cotes. Chaque bord de raie a ses deux anneaux, pour rester net
+  const tourner = (hauteurs,tours) => { const pts = hauteurs.map(y=>{ const i = max(1,courbe.findIndex(p=>p.y>=y)), a = courbe[i-1], z = courbe[i]||courbe.at(-1), k = borne((y-a.y)/(z.y-a.y||1)); return new T.Vector2(entre(a.x,z.x,k),y); }), g = new T.LatheGeometry([new T.Vector2(0,0),...pts,new T.Vector2(.022,.985),new T.Vector2(0,.988)],tours), P = g.attributes.position, tons = new Float32Array(P.count*3);
+    for(let i=0;i<P.count;i++){ const y = P.getY(i), c = RAIES.some(([u,v])=>y>u&&y<v)?r:b, o = .55+.45*doux(0,.22,y); tons.set([c.r*o,c.g*o,c.b*o],i*3); } g.setAttribute('color',new T.BufferAttribute(tons,3)); return g.translate(0,-.42,0); };
+  const gQ = tourner([.002,.03,.08,.14,.2,.26,.33,.40,.47,.54,.60,.6475,.6485,.6755,.6765,.7035,.7045,.7295,.7305,.78,.83,.87,.91,.945,.968],petit?16:20), gQ2 = tourner([.002,.14,.27,.42,.56,.648,.74,.87,.95],8);
+  const PISTES = [-1,1,-2,2,-3], quilles = new T.InstancedMesh(gQ,eclairer(new T.MeshPhysicalMaterial({ vertexColors:true, roughness:.3, clearcoat:.4, clearcoatRoughness:.2 }),{ cle:'quille' }),60); quilles.castShadow = quilles.receiveShadow = true; quilles.frustumCulled = false; scene.add(quilles); const quilles2 = doubler(quilles,new T.InstancedMesh(gQ2,absent,60)); quilles2.instanceMatrix = quilles.instanceMatrix;
   const place = k => { const l = k<1?0:k<3?1:k<6?2:3, i = k-l*(l+1)/2; return [(i-l/2)*.74,-(1.92-l*.64)]; }, un = new T.Vector3(1,1,1), m4 = new T.Matrix4, m5 = new T.Matrix4, v3 = new T.Vector3, q4 = new T.Quaternion, q5 = new T.Quaternion;
   // L'ombre de contact, sous chaque chose posee
   const rond = document.createElement('canvas'); rond.width = rond.height = 64; { const c = rond.getContext('2d'), g = c.createRadialGradient(32,32,2,32,32,32); g.addColorStop(0,'rgba(40,20,8,.75)'); g.addColorStop(.45,'rgba(40,20,8,.32)'); g.addColorStop(1,'rgba(40,20,8,0)'); c.fillStyle = g; c.fillRect(0,0,64,64); }
@@ -88,18 +94,21 @@ export async function creer({ T, charger, personnages }){
   PISTES.forEach((p,j)=>{ for(let k=0;k<10;k++){ const [x,z] = place(k); quilles.setMatrixAt(10+j*10+k,m4.makeRotationY(k*1.7+j).setPosition(x+p*3.9,.42,z)); tacher(10+j*10+k,x+p*3.9,z,.46); } });
 
   /* ---------- Les boules ---------- */
-  const gB = new T.SphereGeometry(BOULE,36,24), boules = COULEURS.map(c=>{ const o = new T.Mesh(gB,eclairer(new T.MeshPhysicalMaterial({ color:c, roughness:.22, clearcoat:.8, clearcoatRoughness:.12 }),{ cle:'boule' })); o.castShadow = o.receiveShadow = true;
+  const gB = new T.SphereGeometry(BOULE,petit?24:30,petit?16:20), boules = COULEURS.map(c=>{ const o = new T.Mesh(gB,eclairer(new T.MeshPhysicalMaterial({ color:c, roughness:.22, clearcoat:.8, clearcoatRoughness:.12 }),{ cle:'boule' })); o.castShadow = o.receiveShadow = true;
     for(const [a,h] of [[0,.30],[.30,.12],[-.30,.12]]){ const t = new T.Mesh(new T.CircleGeometry(.042,14),new T.MeshBasicMaterial({ color:'#1d1512' })); t.position.set(sin(a)*BOULE*1.004,sin(h)*BOULE,0); t.position.z = Math.sqrt(max(0,(BOULE*1.004)**2-t.position.x**2-t.position.y**2)); t.lookAt(t.position.clone().multiplyScalar(2)); o.add(t); } scene.add(o); return o; });
 
   await souffler();
   /* ---------- Les joueurs ---------- */
   const siege = .88, vus = new Map;
-  JOUEURS.forEach((j,i)=>{ const p = personnages.creer(j.nom||personnages.noms.find(n=>!HABITUES.includes(n))||'chignon',null,petit), g = new T.Group; p.objet.scale.setScalar(E); g.add(p.objet); scene.add(g);
+  JOUEURS.forEach((j,i)=>{ const quoi = j.nom||personnages.noms.find(n=>!HABITUES.includes(n))||'chignon', p = personnages.creer(quoi,null,petit), g = new T.Group; p.objet.scale.setScalar(E); g.add(p.objet); scene.add(g);
     p.objet.traverse(o=>{ if(!o.isMesh) return; if(!vus.has(o.material)){ const m = o.material.clone(); m.onBeforeCompile = o.material.onBeforeCompile; vus.set(o.material,eclairer(m,{ cle:'gens' })); } o.material = vus.get(o.material); });
-    joueurs.push({ ...j, rang:i, p, g, hanche:p.os.hanches.position.y*E, leve:0, cap:0, cou:0, tangage:0, joie:-9 }); });
+    joueurs.push({ ...j, quoi, rang:i, p, g, hanche:p.os.hanches.position.y*E, leve:0, cap:0, cou:0, tangage:0, joie:-9 }); });
+  // Les doublures des joueurs : le meme squelette, un corps trois fois plus simple ; leur visage ne se voit pas dans le reflet
+  const vraiCorps = o => { let c; o.traverse(m=>{ if(m.isSkinnedMesh) c = m; }); return c; };
+  for(const j of joueurs){ const c = j.corps = vraiCorps(j.p.objet); j.p.objet.traverse(o=>{ if(o.isMesh&&o!==c) visages.push(o); }); if(!petit){ const f = new T.SkinnedMesh(vraiCorps(personnages.creer(j.quoi,null,true).objet).geometry,absent); doubler(c,f); f.bind(c.skeleton,c.bindMatrix); } }
   // Les points extremes des pieds et des bas de pantalon, dans le repere de leur os : de quoi savoir a chaque image si quelqu'un s'enfonce dans le sol
   const SENS = []; for(let x=-1;x<2;x++) for(let y=-1;y<2;y++) for(let z=-1;z<2;z++) if(x||y||z) SENS.push(new T.Vector3(x,y,z));
-  for(const j of joueurs){ let corps; j.p.objet.traverse(o=>{ if(o.isSkinnedMesh) corps = o; }); const { position:P, skinIndex:I, skinWeight:W } = corps.geometry.attributes; j.semelles = [];
+  for(const j of joueurs){ const corps = j.corps; const { position:P, skinIndex:I, skinWeight:W } = corps.geometry.attributes; j.semelles = [];
     for(const nom of ['piedG','piedD','tibiaG','tibiaD']){ const n = corps.skeleton.bones.indexOf(j.p.os[nom]), loin = SENS.map(()=>-1e9), pts = SENS.map(()=>new T.Vector3), v = new T.Vector3;
       for(let i=0;i<P.count;i++){ let w = 0; for(let k=0;k<4;k++) if(I.getComponent(i,k)===n) w += W.getComponent(i,k); if(w<.6) continue; v.fromBufferAttribute(P,i).applyMatrix4(corps.skeleton.boneInverses[n]); SENS.forEach((d,k)=>{ const q = v.dot(d); if(q>loin[k]) loin[k] = q, pts[k].copy(v); }); }
       j.semelles.push({ os:j.p.os[nom], pts:pts.filter((_,k)=>loin[k]>-1e9) }); } }
@@ -190,7 +199,9 @@ export async function creer({ T, charger, personnages }){
   // Le cadre : sur ordinateur, le jeu a droite et le mur libre a gauche ; sur telephone, le jeu en bas et le haut libre. .41 : la ou le mur du fond s'arrete ; en format tres large, on montre plus de mur a gauche
   function cadrer(l, h){ const { ordi, tel } = salle.cadre, k = doux(.75,1.45,l/h), [H,bas,place] = ordi.map((v,i)=>entre(tel[i],v,k)), n = camera.near, larg = max(H*l/h,.56), haut = larg*h/l;
     const b = -min(bas*haut/H,.385), g = min(-place*larg,.41-larg); camera.projectionMatrix.makePerspective(g*n,(g+larg)*n,(b+haut)*n,b*n,n,camera.far); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); camera.aspect = l/h; camera.updateMatrixWorld();
-    const r = min(1,900/max(l,h)); reflet.setSize(max(64,Math.round(l*r/2)*2),max(64,Math.round(h*r/2)*2)); }
+    const r = min(1,(petit?560:900)/max(l,h));
+    // Les pistes d'a cote hors du cadre ne sont pas dessinees : elles sont rangees de la plus proche a la plus lointaine
+    let vues = 0; PISTES.forEach((p,j)=>{ if([-1.3,1.3].some(d=>[1.1,-2].some(z=>abs(pas.set(p*3.9+d,.4,z).project(camera).x)<1.05))) vues = j+1; }); quilles.count = quilles2.count = 10+vues*10; reflet.setSize(max(64,Math.round(l*r/2)*2),max(64,Math.round(h*r/2)*2)); }
   const fenetre = new T.Vector4; scene.onBeforeRender = rendu => { if(rendu.getRenderTarget()===reflet) return; rendu.getCurrentViewport(fenetre); tailleImage.value.set(fenetre.z,fenetre.w); };
   const rayon = new T.Raycaster, boite = new T.Box3, coin = new T.Vector3, sous = (x,y) => { rayon.setFromCamera({ x, y },camera); let mieux = null, loin = 1e9; for(const j of amis){ const o = j.g.position; boite.min.set(o.x-.65,o.y,o.z-.5); boite.max.set(o.x+.65,o.y+3.2,o.z+.5); if(rayon.ray.intersectBox(boite,coin)&&coin.distanceTo(camera.position)<loin) loin = coin.distanceTo(camera.position), mieux = j; } return mieux; };
   const toucher = (x,y) => { const j = sous(x,y); if(j){ j.joie = horloge; j.saute = true; } else amis.forEach((a,i)=>{ a.joie = horloge+.1*i; a.saute = false; }); };
