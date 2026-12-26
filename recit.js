@@ -5,7 +5,7 @@ export const SCENES = [
   { nom:'donner',   ...PRES, angle:.3,      penche:.1,  ecran:'maison' },                 // on reste appuye : la lumiere de la page passe dans Boo
   { nom:'offrir',   ...PRES, angle:PI+.3,   penche:.03, ecran:'maison', nuit:1, dos:true },// le noir, et son nom allume dans le dos
   { nom:'toquer',   ...PRES, angle:T+.44,   penche:.03, ecran:'porte',  nuit:1 },          // de la lumiere sous la porte ; trois coups, et le jour revient
-  { nom:'secouer',  ...PRES, angle:T+.3,    penche:.09, ecran:'bonjour' },
+  { nom:'secouer',  ...PRES, angle:T+.3,    penche:.09, ecran:'message' },
   { nom:'ouvrir',   angle:T-.5, penche:.16, ecran:'bonjour', ouvert:1, large:[1.25,-2,-1,.7,.43], haut:[.9,-2,-1,.5,.34] },
 ];
 export const doux = t => { t = min(1,max(0,t)); return t*t*(3-2*t); };

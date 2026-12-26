@@ -69,12 +69,12 @@ svg{display:block}
 .signe{display:flex;gap:.24em;font-size:.62em}
 .signe i{width:1em;height:1em;border-radius:50%;border:.17em solid}
 .signe i.oui{background:currentColor}
-.consigne[data-geste=donner] .signe i:nth-child(n+2),.consigne[data-geste=presser] .signe i:nth-child(n+2){display:none}
-.consigne[data-geste=secouer] .signe i{border-radius:0;border-width:0 .2em .2em 0;width:.62em;height:.62em;transform:rotate(-45deg)}
-.consigne[data-geste=secouer] .signe i:first-child{transform:rotate(135deg)}
-.consigne[data-geste=secouer] .signe i:nth-child(2){display:none}
-.consigne:is([data-geste=donner],[data-geste=presser]) .signe i{animation:appuyer 1.7s ease-in-out infinite}
-.consigne[data-geste=secouer] .signe{animation:remuer 1.3s ease-in-out infinite}
+.consigne[data-geste=donner] .signe i:nth-child(n+2),.consigne:is([data-geste=presser],[data-geste=rejouer]) .signe i:nth-child(n+2){display:none}
+.consigne:is([data-geste=secouer],[data-geste=sonner]) .signe i{border-radius:0;border-width:0 .2em .2em 0;width:.62em;height:.62em;transform:rotate(-45deg)}
+.consigne:is([data-geste=secouer],[data-geste=sonner]) .signe i:first-child{transform:rotate(135deg)}
+.consigne:is([data-geste=secouer],[data-geste=sonner]) .signe i:nth-child(2){display:none}
+.consigne:is([data-geste=donner],[data-geste=presser],[data-geste=rejouer]) .signe i{animation:appuyer 1.7s ease-in-out infinite}
+.consigne:is([data-geste=secouer],[data-geste=sonner]) .signe{animation:remuer 1.3s ease-in-out infinite}
 .consigne.encore{animation:encore .5s cubic-bezier(.3,.7,.3,1)}
 @keyframes appuyer{0%,55%,100%{background:transparent}25%,40%{background:#000}}
 @keyframes remuer{0%,50%,100%{transform:none}12%,37%{transform:translateX(-.22em)}25%{transform:translateX(.22em)}}
@@ -306,8 +306,8 @@ br.tel{display:none}
 .plat #scene{z-index:1;background:url(boo.webp) center 45%/auto 62% no-repeat}
 .plat .vitrine{background:var(--jour) url(boo.webp) center/auto 80% no-repeat}
 </style>
-<script type="importmap">{"imports":{"three":"./three/three.module.min.js","three/addons/":"./three/"}}</script>
-<link rel="preload" as="font" type="font/woff2" crossorigin href="polices/instrument-sans.woff2"><link rel="modulepreload" href="three/three.module.min.js"><link rel="modulepreload" href="three/three.core.min.js"><link rel="modulepreload" href="boo.js"><link rel="modulepreload" href="famille.js"><link rel="modulepreload" href="gamme.js"><link rel="modulepreload" href="recit.js"><link rel="modulepreload" href="ecran.js">
+<script type="importmap">{"imports":{"./boo.js":"./boo.js?v=074b4b81","./ecran.js":"./ecran.js?v=f3978aff","./vrai-ecran.js":"./vrai-ecran.js?v=90b10e98","./recit.js":"./recit.js?v=0e54e4a8","./famille.js":"./famille.js?v=0840efd0","./gamme.js":"./gamme.js?v=e371d1c0","./cadence.js":"./cadence.js?v=6a12164a","./histoire.js":"./histoire.js?v=806da8d4","./scenes/theatre.js":"./scenes/theatre.js?v=48bfcf1a","./scenes/personnages.js":"./scenes/personnages.js?v=000f31d0","./scenes/vallee.js":"./scenes/vallee.js?v=3a43949b","./scenes/vie.js":"./scenes/vie.js?v=e559e38e","./scenes/bowling.js":"./scenes/bowling.js?v=9d8339d3","three":"./three/three.module.min.js","three/addons/":"./three/"}}</script>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="polices/instrument-sans.woff2"><link rel="modulepreload" href="three/three.module.min.js"><link rel="modulepreload" href="three/three.core.min.js"><link rel="modulepreload" href="boo.js?v=074b4b81"><link rel="modulepreload" href="famille.js?v=0840efd0"><link rel="modulepreload" href="gamme.js?v=e371d1c0"><link rel="modulepreload" href="recit.js?v=0e54e4a8"><link rel="modulepreload" href="ecran.js?v=f3978aff">
 <link rel="preload" as="fetch" crossorigin href="boo.glb.txt"><link rel="preload" as="fetch" crossorigin href="studio.hdr.txt">
 </head>
 <body>
@@ -321,7 +321,7 @@ br.tel{display:none}
   let attente = 0; const veille = setInterval(()=>{ const c = document.getElementById('charge'); if(!c||c.classList.contains('fini')) return clearInterval(veille); if(document.hidden) return; if(++attente<(dit?4:30)) return; clearInterval(veille); console.warn('Chargement interrompu :',dit||'trop long'); document.documentElement.classList.add('plat'); c.remove(); },1000); }
 history.scrollRestoration = 'manual';      // recharger la page la reprend du debut, au lieu de tomber au milieu du recit
 self.Charge = (() => {
-  const POIDS = {"total": 2782832, "programmes": {"boo.js": 46131, "ecran.js": 10185, "recit.js": 2267, "famille.js": 7939, "gamme.js": 1688, "histoire.js": 5684, "histoire-atelier.js": 2034, "cadence.js": 1206, "theatre.js": 5127, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
+  const POIDS = {"total": 2783281, "programmes": {"boo.js": 47480, "ecran.js": 8872, "recit.js": 2267, "famille.js": 8352, "gamme.js": 1688, "histoire.js": 5684, "histoire-atelier.js": 2034, "cadence.js": 1206, "theatre.js": 5127, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
   const dedans = document.createElement('div'); dedans.append(...[...boite.children].map(n=>n.cloneNode(true))); jour.append(dedans); jour.ariaHidden = 'true'; boite.append(jour); const chiffres = boite.querySelectorAll('span');
   const avancer = p => { part = Math.max(part,Math.min(1,p)); boite.style.setProperty('--part',part); boite.setAttribute('aria-valuenow',Math.round(part*100)); minuteur ??= setInterval(compter,40); };
   const compter = () => { const but = Math.round(part*100); vu += Math.ceil((but-vu)/6); for(const c of chiffres) c.textContent = vu+'%'; if(vu>=but){ clearInterval(minuteur); minuteur = undefined; } };
@@ -348,34 +348,34 @@ self.Charge = (() => {
 <ul id="reperes" aria-label="What is inside"><li data-couche="reglages" style="--rang:6.6">Dial, buttons</li><li data-couche="avant" style="--rang:5.6">Front shell</li><li data-couche="dalle" style="--rang:4.6">Screen</li><li data-couche="carte" style="--rang:3.6">Main board</li><li data-couche="batterie" style="--rang:2.6">Battery</li><li data-couche="dos" style="--rang:1.6">Back lights</li></ul>
 </div>
 <i id="comment"></i><i id="essai"></i>
-<div id="ennui"><h2>Messages <br>got boring.</h2><picture><source media="(max-aspect-ratio:9/10)" srcset="ennui-tel.webp" width="1200" height="998"><img src="ennui-ordi.webp" width="2400" height="655" alt="A wall of grey message bubbles that all say ok. In the middle, one small blue Boo, with somebody waving on its screen"></picture>
+<div id="ennui"><h2>Messages <br>got boring.</h2><picture><source media="(max-aspect-ratio:9/10)" srcset="ennui-tel.webp?v=1207782e" width="1200" height="998"><img src="ennui-ordi.webp?v=0a765edd" width="2400" height="655" alt="A wall of grey message bubbles that all say ok. In the middle, one small blue Boo, with somebody waving on its screen"></picture>
 <p>You get a hundred a day, and keep none. There was a time when a letter could make your whole week. Boo brings that little rush back.</p></div>
 <div id="histoire" data-sombre><div class="fenetre"><canvas role="img" aria-label="At a party, a girl types a message on her phone. One floor down, at night, someone is overwhelmed by their cooking. Boo buzzes on the table, and she is on its screen, saying what she wrote"></canvas>
 <div class="dit"><h2>You miss someone.</h2><p>Write to them from your phone, wherever you are.</p></div>
 <div class="dit"><h2>It goes to their Boo.</h2><p>No chat, no feed, no noise.</p></div>
 <div class="dit"><h2>Boo buzzes.</h2><p>On the table, in a pocket, in the middle of dinner.</p></div>
-<div class="dit"><h2>One shake, and it’s you.</h2><p>The little you says it, in your voice.</p></div>
+<div class="dit"><h2>Shake it, open it. It’s you.</h2><p>The little you says it, in your voice.</p></div>
 </div></div>
 </section>
 <div id="colline">
 <section data-sombre id="monde" class="vue">
-<picture><source media="(max-aspect-ratio:9/10)" srcset="monde-tel.webp" width="900" height="1700"><img src="monde-ordi.webp" width="2160" height="1200" alt="A blue Boo on top of a green hill. Four little people stroll around it" loading="lazy" decoding="async"></picture>
+<picture><source media="(max-aspect-ratio:9/10)" srcset="monde-tel.webp?v=05bab186" width="900" height="1700"><img src="monde-ordi.webp?v=ebfbaa78" width="2160" height="1200" alt="A blue Boo on top of a green hill. Four little people stroll around it" loading="lazy" decoding="async"></picture>
 
 <h2>Someone <br class="tel">lives here.</h2><canvas aria-hidden="true"></canvas><p>Shake Boo, and they have something to tell you.</p>
 </section>
 </div>
 <div id="deux">
 <section class="gens"><div class="entree"><h2>You give it.</h2><p>Boo is a present for your partner. Before you wrap it, you put a little of yourself inside.</p></div><ol>
-<li><img src="etapes/relier.webp" width="720" height="792" alt="A phone next to Boo. The app asks who Boo is for" loading="lazy" decoding="async"><h3>Tap it with your phone</h3><p>Boo arrives empty. The app opens, and asks who it’s for.</p></li>
-<li><img src="etapes/visage.webp" width="720" height="792" alt="The app shows a little character with long blond hair, and other haircuts to choose from" loading="lazy" decoding="async"><h3>Give it your face</h3><p>Take one photo, and a little you appears. Change what you like.</p></li>
-<li><img src="etapes/voix.webp" width="720" height="792" alt="The app asks to say something out loud, and records it" loading="lazy" decoding="async"><h3>Give it your voice</h3><p>Answer five questions out loud, as if they were in the room.</p></li>
-<li><img src="etapes/emballer.webp" width="720" height="792" alt="A yellow gift box with a pink bow" loading="lazy" decoding="async"><h3>Wrap it</h3><p>Press and hold, and the light goes in. Now it’s ready to give.</p></li>
+<li><img src="etapes/relier.webp?v=e8ba58ca" width="720" height="792" alt="A phone next to Boo. The app asks who Boo is for" loading="lazy" decoding="async"><h3>Tap it with your phone</h3><p>Boo arrives empty. The app opens, and asks who it’s for.</p></li>
+<li><img src="etapes/visage.webp?v=d3b85439" width="720" height="792" alt="The app shows a little character with long blond hair, and other haircuts to choose from" loading="lazy" decoding="async"><h3>Give it your face</h3><p>Take one photo, and a little you appears. Change what you like.</p></li>
+<li><img src="etapes/voix.webp?v=943498b3" width="720" height="792" alt="The app asks to say something out loud, and records it" loading="lazy" decoding="async"><h3>Give it your voice</h3><p>Answer five questions out loud, as if they were in the room.</p></li>
+<li><img src="etapes/emballer.webp?v=1682832d" width="720" height="792" alt="A yellow gift box with a pink bow" loading="lazy" decoding="async"><h3>Wrap it</h3><p>Press and hold, and the light goes in. Now it’s ready to give.</p></li>
 </ol></section>
 <section data-sombre class="gens nuit"><div class="entree"><h2>They get it.</h2><p>They unwrap a little object. They have no idea you’re already in there.</p></div><ol>
-<li><img src="etapes/ouvrir.webp" width="720" height="792" alt="Boo in its open box, with a light under a door on its screen" loading="lazy" decoding="async"><h3>They open the box</h3><p>The screen is dark, except for a light under a door.</p></li>
-<li><img src="etapes/toquer.webp" width="720" height="792" alt="On the screen, the door is open and the little character waves" loading="lazy" decoding="async"><h3>They knock</h3><p>Three times. The door opens, and it’s you.</p></li>
-<li><img src="etapes/secouer.webp" width="720" height="792" alt="Boo tilted by a shake. The little character says: You still owe me a dance" loading="lazy" decoding="async"><h3>They shake it</h3><p>You say something, and they never know what. No phone, no app, no account.</p></li>
-<li><img src="etapes/encore.webp" width="720" height="792" alt="A message typed on a phone, and the same message on Boo" loading="lazy" decoding="async"><h3>You keep writing</h3><p>They hold their phone to it, once. From then on, you write, Boo buzzes, they shake.</p></li>
+<li><img src="etapes/ouvrir.webp?v=b09dc6d6" width="720" height="792" alt="Boo in its open box, with a light under a door on its screen" loading="lazy" decoding="async"><h3>They open the box</h3><p>The screen is dark, except for a light under a door.</p></li>
+<li><img src="etapes/toquer.webp?v=bd6e71ec" width="720" height="792" alt="On the screen, the door is open and the little character waves" loading="lazy" decoding="async"><h3>They knock</h3><p>Three times. The door opens, and it’s you.</p></li>
+<li><img src="etapes/secouer.webp?v=2b6d4e75" width="720" height="792" alt="Boo tilted by a shake. The little character says: You still owe me a dance" loading="lazy" decoding="async"><h3>They shake it</h3><p>You say something, and they never know what. No phone, no app, no account.</p></li>
+<li><img src="etapes/encore.webp?v=cc1f7098" width="720" height="792" alt="A message typed on a phone, and the same message on Boo" loading="lazy" decoding="async"><h3>You keep writing</h3><p>They hold their phone to it, once. From then on, you write, Boo buzzes, they shake.</p></li>
 </ol></section>
 </div>
 <section id="vie">
@@ -388,7 +388,7 @@ self.Charge = (() => {
 <div class="objet"><canvas role="img" aria-label="A blue Boo you can try: its screen, its two buttons and its dial work"></canvas><div class="actes" aria-live="polite"></div></div>
 </section>
 <section data-sombre id="ensemble" class="vue">
-<picture><source media="(max-aspect-ratio:9/10)" srcset="ensemble-tel.webp" width="900" height="1598"><img src="ensemble-ordi.webp" width="1720" height="968" alt="At night in the kitchen, she is home. They look at each other. On the counter, on the screen of Boo, the little her is asleep" loading="lazy" decoding="async"></picture>
+<picture><source media="(max-aspect-ratio:9/10)" srcset="ensemble-tel.webp?v=dd413c3b" width="900" height="1598"><img src="ensemble-ordi.webp?v=71d15bc6" width="1720" height="968" alt="At night in the kitchen, she is home. They look at each other. On the counter, on the screen of Boo, the little her is asleep" loading="lazy" decoding="async"></picture>
 <h2>Together? Boo falls asleep.</h2><p>It feels when your real half is close ° and goes to bed. The rest of the evening is for the two of you.</p>
 </section>
 <section id="famille" aria-label="All the colors">
@@ -512,22 +512,23 @@ let colline = null;
 if(boo!==inerte){ const theatre = creerTheatre(boo); boo.theatre(theatre); colline = theatre.monter($('#monde'),()=>import('./scenes/vallee.js')); theatre.monter($('#vie'),async()=>(await import('./scenes/vie.js')).creerVie($('#vie'))); theatre.monter($('#bowling'),()=>import('./scenes/bowling.js')); window.__theatre = theatre; }
 
 /* Les gestes du recit */
-let auto = false, pose0 = -9e9, secoue = -9e9, don = 0, appuie = false, donne = false, coups = 0, ouvert = 0, parole = '', attente, n = 0;
+let auto = false, pose0 = -9e9, secoue = -9e9, don = 0, appuie = false, donne = false, coups = 0, ouvert = 0, n = 0;
 // Le bouton sous le titre : le geste, ce qu'il dit, ou il en est (0 a 1), les coups deja donnes
-const CONSIGNES = { donner:()=>donne?null:['donner',appuie?'Keep holding':'Press and hold Boo',don], toquer:()=>coups>=3?null:['toquer',['Knock 3 times','Knock again','One more knock'][coups],0,coups], secouer:()=>parole===LETTRE?['presser','Press Boo',0]:parole?null:['secouer','Shake Boo',0] };
+const CONSIGNES = { donner:()=>donne?null:['donner',appuie?'Keep holding':'Press and hold Boo',don], toquer:()=>coups>=3?null:['toquer',['Knock 3 times','Knock again','One more knock'][coups],0,coups], secouer:()=>({ attente:[lus?'secouer':'sonner','Shake Boo'], recu:['presser','Press the left button'], fini:['rejouer','Press the right button'] })[phase]||null };
 let consigneDite = ''; const consigner = pret => { const [g='',mot='',fait=0,oui=0] = CONSIGNES[SCENES[n].nom]?.()||[]; consigne.style.setProperty('--fait',fait.toFixed(3)); boo.inviter?.(!pret?'':appuie?'':{ donner:'tenir' }[g]||g); const cle = g+mot; if(cle===consigneDite) return; consigneDite = cle; consigne.hidden = !g; if(g){ consigne.dataset.geste = g; $('.quoi').textContent = mot; $$('.signe i').forEach((e,i)=>e.classList.toggle('oui',i<oui)); } };
 // Pour chaque scene : le titre, puis la ligne dessous
 const PHRASES = { ouverture:()=>['Meet Boo','A little piece of you, to keep.'], donner:()=>donne?['You just moved in.','Your face, your voice, your words.']:['Leave a piece of you.',''], offrir:()=>['Now give it away.','Wrap it, and say nothing.'],
-  toquer:()=>coups>=3?(ouvert>.35?['It\u2019s you!']:['']):[['Someone\u2019s in there.',''],['Again.',''],['Once more.','']][coups], secouer:()=>parole===LETTRE?[LETTRE,'']:parole?['That\u2019s them, talking.','Your partner wrote it on their phone. Their little self just said it out loud.']:lus?['Shake it again.','You never know what\u2019s coming.']:['Now shake it.',''], ouvrir:()=>['Small outside. Full inside.','It all fits in about 5 cm.'] };
-const LETTRE = 'They just wrote to you.'; let lus = 0;      // lus : combien de messages le visiteur a ecoutes
+  toquer:()=>coups>=3?(ouvert>.35?['It\u2019s you!']:['']):[['Someone\u2019s in there.',''],['Again.',''],['Once more.','']][coups], secouer:()=>({ recu:['Now open it.','You never know what\u2019s inside.'], parle:['That\u2019s them, talking.','Your partner wrote it on their phone. Their little self says it out loud.'], fini:['Hear it again?',''] })[phase]||(lus?['Shake it again.','You never know what\u2019s coming.']:['Boo is buzzing.','Your partner just wrote to you. Shake it.']), ouvrir:()=>['Small outside. Full inside.','It all fits in about 5 cm.'] };
+let phase = 'attente', lus = 0;      // ou en est le message (vrai-ecran.js) ; combien le visiteur en a ecoute
+boo.quandMessage?.(e=>{ phase = e.phase; if(phase==='parle'){ lus++; passer('secouer'); } });
 const GESTES = { donner:'Press and hold to leave a piece of you', toquer:'Knock on the door', secouer:'Shake Boo' }, geste = $('#geste'), prise = $('.prise');
-const toucher = { donner(){ if(performance.now()-pose0>1500&&!donne) appuie = auto = true; }, toquer(){ if(coups<3) boo.toquer(++coups); }, secouer(){ dire(boo.reveiller()); } }; const dire = dit => { clearTimeout(attente); if(dit) passer('secouer'), lus++; parole = dit||LETTRE; attente = setTimeout(()=>{ parole = ''; },dit?8000:9000); };
+const toucher = { donner(){ if(performance.now()-pose0>1500&&!donne) appuie = auto = true; }, toquer(){ if(coups<3) boo.toquer(++coups); }, secouer(){ boo.agir(phase==='fini'?'droite':''); } };
 geste.setAttribute('switch','');      // sur iPhone, seul un vrai interrupteur fait vibrer quand on le touche
 geste.onchange = () => { if(performance.now()-secoue<700) return; toucher[SCENES[n].nom]?.(); };
 const lancer = () => { if(SCENES[n].nom==='donner'&&!donne){ appuie = true; navigator.vibrate?.(12); } }, lacher = () => { if(!auto) appuie = false; }, consigne = $('.consigne');
 for(const o of [prise,consigne]){ o.addEventListener('pointerdown',e=>{ if(e.isPrimary&&!e.button){ pose0 = performance.now(); lancer(); } }); for(const k of ['pointerup','pointercancel','pointerleave']) o.addEventListener(k,()=>{ pose0 = performance.now(); lacher(); }); }
 // Le secouer pour de vrai : trois allers et retours, souris enfoncee ou doigt pose. On ecoute sans rien retenir, la page defile toujours
-{ let x = 0, sens = 0, tours = [], tenu = false, fait = false; const poser = v => { fait = false; tenu = SCENES[n].nom==='secouer'; x = v; sens = 0; tours = []; }, bouger = v => { if(!tenu||SCENES[n].nom!=='secouer') return; const dx = v-x, t = performance.now(); if(Math.abs(dx)<4) return; x = v; boo.agiter?.(Math.max(-40,Math.min(40,dx))); const s = Math.sign(dx); if(s!==sens){ sens = s; tours = [...tours,t].filter(v=>t-v<1100); if(tours.length>=4&&t-secoue>1500){ tours = []; secoue = t; fait = true; dire(boo.reveiller(t,true)); } } if(t-secoue<400) secoue = t; };
+{ let x = 0, sens = 0, tours = [], tenu = false, fait = false; const poser = v => { fait = false; tenu = SCENES[n].nom==='secouer'; x = v; sens = 0; tours = []; }, bouger = v => { if(!tenu||SCENES[n].nom!=='secouer') return; const dx = v-x, t = performance.now(); if(Math.abs(dx)<4) return; x = v; boo.agiter?.(Math.max(-40,Math.min(40,dx))); const s = Math.sign(dx); if(s!==sens){ sens = s; tours = [...tours,t].filter(v=>t-v<1100); if(tours.length>=4&&t-secoue>1500){ tours = []; secoue = t; fait = true; boo.agir('secouer',t); } } if(t-secoue<400) secoue = t; };
   prise.addEventListener('mousedown',e=>poser(e.clientX)); addEventListener('mousemove',e=>bouger(e.clientX)); addEventListener('mouseup',()=>{ if(fait) secoue = performance.now(); tenu = false; });
   prise.addEventListener('touchstart',e=>poser(e.touches[0].clientX),{ passive:true }); prise.addEventListener('touchmove',e=>bouger(e.touches[0].clientX),{ passive:true }); prise.addEventListener('touchend',()=>{ tenu = false; }); }
 geste.addEventListener('keydown',e=>{ if(e.key===' '&&!e.repeat) lancer(); }); geste.addEventListener('keyup',lacher); addEventListener('blur',lacher);
@@ -561,7 +562,7 @@ const scenique = (y,h) => y<h?0:Math.max(1,y/h-CONTE);      // l'histoire cache 
 function defiler(dt,reel=dt){
   const y = scrollY, h = plan.offsetHeight, couvert = histoire.animer(dt||.016)||y>=h&&y<h*2; if(boo===inerte) return; boo.cacher?.(couvert); plan.classList.toggle('couvert',couvert); const lu = Math.min(FIN,scenique(y,h)), but = Math.round(lu)+(lu-Math.round(lu))*.3, change = demenager(y,h)||couvert, bouge = y!==avant;
   const hier = avancee; avancee = dt&&!calme&&!change&&Math.abs(but-avancee)>.0005?avancee+(but-avancee)*(1-Math.exp(-dt*7)):but; const p = avancee, v = Math.round(p);
-  if(v!==n){ n = v; arrivee = performance.now(); const nom = SCENES[n].nom, oui = !!GESTES[nom]; prise.classList.toggle('la',oui); geste.disabled = !oui; geste.ariaLabel = GESTES[nom]||''; if(nom!=='donner'){ appuie = false; if(n<1) don = 0, donne = false; } if(nom!=='toquer') coups = 0, boo.toquer(0); if(nom!=='secouer') parole = '', clearTimeout(attente); }
+  if(v!==n){ n = v; arrivee = performance.now(); const nom = SCENES[n].nom, oui = !!GESTES[nom]; prise.classList.toggle('la',oui); geste.disabled = !oui; geste.ariaLabel = GESTES[nom]||''; if(nom!=='donner'){ appuie = false; if(n<1) don = 0, donne = false; } if(nom!=='toquer') coups = 0, boo.toquer(0); if(n>1) boo.attendre(); }
   if(dt){ if(n===1&&!donne){ don = Math.min(1,Math.max(0,don+(appuie?reel/2:-dt*.8))); if(don>=1) donne = true, appuie = auto = false, passer('donner'); } ouvert = Math.min(1,Math.max(0,ouvert+(coups>=3?dt/1.3:p<3?-dt*2:0))); boo.absorber(n===1?don:0,appuie||donne&&n===1,dt); }
   if(n===3&&coups>=3&&ouvert>.6) passer('toquer'); consigner(!surProduit&&!couvert&&Math.abs(p-n)<.2);
   if(!surProduit){ const q = p>.004?pose(p,large(),solTexte(h),boo.hauteurVue?.()):null; if(q){ if(donne&&p<2) q.nuit = Math.max(q.nuit,doux((p-.5)/.35)); if(donne&&p<=1.5) q.plein = 1; if(p>2.5&&p<3.5) q.nuit *= 1-doux(ouvert); if(coups>=3) q.ecran = 'revelation'; } if(q||bouge||hier!==p) boo.raconter(q,bouge?(y-Math.max(0,avant))*.005:0); }

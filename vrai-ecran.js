@@ -82,7 +82,8 @@ export async function creerVraiEcran({ base, police = 'Geist, sans-serif' } = {}
   // ---- Le deroule
   const ATTEND = { attente: 'secousse', recu: 'jaune', choix: 'reponse', faim: 'molette', menu: 'choix', fini: 'secousse' };
   const etat = () => ({ moment, phase, attend: ATTEND[phase] || null, phrase: ['parle', 'demande', 'film', 'mange'].includes(phase) ? dit : null, choix: phase === 'menu' ? PLATS[plat].nom : null });
-  const ici = { quand: null }; function aller(p, doux = true) { if (doux) { avant.getContext('2d').drawImage(scene, 0, 0); fondu = T; } phase = p; depuis = T; if (ici.quand) ici.quand(etat()); }
+  const ici = { quand: null, boutons: [JAUNE, ROSE] }; // les deux couleurs, gauche et droite, de ce Boo-la
+  function aller(p, doux = true) { if (doux) { avant.getContext('2d').drawImage(scene, 0, 0); fondu = T; } phase = p; depuis = T; if (ici.quand) ici.quand(etat()); }
   const debuter = () => ({ message: 'attente', question: 'demande', repas: 'faim', paquet: 'attente' })[moment];
   async function montrer(nom) { await preparer(nom); moment = nom; dit = nom === 'question' ? QUESTION : ''; coupe = 0; secousse = -9; aller(debuter(), false); return etat(); }
 
@@ -121,15 +122,15 @@ export async function creerVraiEcran({ base, police = 'Geist, sans-serif' } = {}
     if (moment === 'message') onde(q - .1); const k = (T - fondu) / .25; if (k < 1 && k >= 0) { s.globalAlpha = 1 - k; s.drawImage(avant, 0, 0); s.globalAlpha = 1; }
     c.save(); c.drawImage(scene, 0, 0); embuer(); c.scale(U, U); // l'image, puis ce qui s'ecrit par-dessus
     if (phase === 'attente') pastille(c, passe(d, .1, .4), moment === 'paquet' ? 'Shake it' : 'Shake me', { haut: moment === 'paquet' ? 14 : HAUT - 66 - 3 * abs(sin(T * 3)) });
-    else if (phase === 'recu') pastille(c, passe(d, .05, .35), 'Open', { point: JAUNE });
+    else if (phase === 'recu') pastille(c, passe(d, .05, .35), 'Open', { point: ici.boutons[0] });
     else if (phase === 'parle' || phase === 'demande') { const fin = coupe ? coupe + .2 : VOIX + parole(dit).duree + 1.7; bulle(c, dit, d - VOIX + .4, fin - VOIX + .4); }
-    else if (phase === 'choix') { const a = passe(d, .1, .4); let X = 251 - 118; X += pastille(c, a, 'Yes', { point: JAUNE, X }) + 14; pastille(c, a, 'No', { point: ROSE, X }); }
+    else if (phase === 'choix') { const a = passe(d, .1, .4); let X = 251 - 118; X += pastille(c, a, 'Yes', { point: ici.boutons[0], X }) + 14; pastille(c, a, 'No', { point: ici.boutons[1], X }); }
     else if (phase === 'film') { const a = d - REPONSES[reponse][1]; bulle(c, dit, a, min(parole(dit).duree + 2, M.toit[reponse].n / 10 - REPONSES[reponse][1]), reponse === 'non'); } // assise, son visage est en bas : la bulle passe en haut
     else if (phase === 'faim') pastille(c, passe(d, .3, .6), 'Pick my lunch', { roue: sin(T * 1.6) * 1.2 });
     else if (phase === 'menu') menu(c, passe(d, 0, .25));
     else if (phase === 'mange') bulle(c, dit, d - OUVRE - .9, parole(dit).duree + 2.2);
     else if (phase === 'ouvre') pastille(c, passe(d, 2.1, 2.35) * (1 - passe(d, 3.5, 3.75)), PAQUETS[nPaquet].nom, { haut: HAUT - 66 });
-    else if (phase === 'fini' && moment === 'message') { const a = passe(d, .3, .6) * (1 - passe(d, 4, 4.3)); pastille(c, a, 'Again', { point: ROSE }); if (d > 4.6) aller('attente', false); }
+    else if (phase === 'fini' && moment === 'message') { const a = passe(d, .3, .6) * (1 - passe(d, 4, 4.3)); pastille(c, a, 'Again', { point: ici.boutons[1] }); if (d > 4.6) aller('attente', false); }
     c.restore();
   }
   Object.defineProperty(ici, 'etat', { get: etat }); return Object.assign(ici, { peindre, montrer, preparer, liberer, secouer, jaune, rose, tourner });

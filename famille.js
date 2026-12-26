@@ -49,13 +49,15 @@ const bande = new T.TextureLoader().load(new URL('./ombres.webp',import.meta.url
   }
   // Photographie un Boo dans un coin du rendu, puis le range dans son cliche
   function tirer(b){
+    const fin = b.k===0?2:1;      // immobile, il est dessine deux fois plus fin puis reduit : son contour est lisse
     const { objet, ou } = b, k = b.k; objet.rotation.set(0,b.angle+b.vers*.3*k+.05*sin(b.t*2.6)*k,.04*sin(b.t*3.4)*k); objet.position.y = DEMI+2.4*k+.5*sin(b.t*2.6)*k;
     spot.position.set(ou.x-D*.42,D*.30,ou.z+D*.16); spot.target.position.copy(objet.position); spot.shadow.camera.far = D*1.2;
-    const taille = rendu.getSize(new T.Vector2), rr = rendu.getPixelRatio(), l = min(larg,taille.x), h = min(haut,taille.y);
+    const taille = rendu.getSize(new T.Vector2), avant = rendu.getPixelRatio(), rr = fin>1?r*fin:avant, flou = rendu.transmissionResolutionScale, l = fin>1?larg:min(larg,taille.x), h = fin>1?haut:min(haut,taille.y); if(fin>1){ rendu.setDrawingBufferSize(l,h,rr); rendu.transmissionResolutionScale = flou/2; }
     camera.setViewOffset(W,H,b.x,b.y,l,h); objet.visible = true; rendu.setClearColor(0,0); rendu.setViewport(0,0,l,h); rendu.setScissor(0,0,l,h); rendu.setScissorTest(true);
     animerEcran(b.rang,b.t,b.k>.02); rendu.render(plateau,camera);
     rendu.setScissorTest(false); rendu.setViewport(0,0,taille.x,taille.y); objet.visible = false; camera.clearViewOffset();
     const c = b.cliche.getContext('2d'); c.clearRect(0,0,b.cliche.width,b.cliche.height); c.drawImage(rendu.domElement,0,rendu.domElement.height-Math.round(h*rr),Math.round(l*rr),Math.round(h*rr),0,0,l*r,h*r);
+    if(fin>1){ rendu.setDrawingBufferSize(taille.x,taille.y,avant); rendu.transmissionResolutionScale = flou; }
   }
   function assembler(){ c2.drawImage(image,0,0); for(const b of boos) c2.drawImage(b.cliche,b.x*r,b.y*r); }
   const sous = e => { const o = toile.getBoundingClientRect(), x = e.clientX-o.left, y = e.clientY-o.top; return boos.findLast(b=>abs(x-b.cx)<larg*.3&&abs(y-b.cy)<haut*.33); };

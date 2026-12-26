@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { COQUES, CORDES, tenue } from './gamme.js';
 import { PX, PY, creerEcran, piocher, pret } from './ecran.js';
+import { creerVraiEcran } from './vrai-ecran.js';
 import { creerCadence } from './cadence.js';
 import { creerFamille } from './famille.js';
 
@@ -215,14 +216,19 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const F = 4, lm = round(PX*.66)*F, hm = lm*logo.naturalHeight/logo.naturalWidth, grand = image(PX*F,PY*F,g=>{ if(logo.naturalWidth) g.drawImage(teinter(lm,hm,'#fff'),round((PX*F-lm)/2/F)*F,round((PY*F-hm)/2/F)*F); }).getContext('2d').getImageData(0,0,PX*F,PY*F).data;
   const mots = Uint8Array.from({ length:PX*PY },(_,k)=>{ let v = 0; for(let j=0;j<F;j++) for(let i=0;i<F;i++) v += grand[(((k/PX|0)*F+j)*PX*F+(k%PX)*F+i)*4+3]; return v/(255*F*F)>.5?1:0; });
   await pret; const ecran = creerEcran(mots); ecran.peindre(cx,'logo',0); dalle.needsUpdate = true;
-  let dit = piocher(), eveil = -9e9, scene = 'film', debut = 0, dernier = 0, tenuJusqu = 0;      // une scene lancee par un geste reste a l'ecran un moment, quoi que dise le recit
+  let eveil = -9e9, scene = 'film', debut = 0, dernier = 0, tenuJusqu = 0;      // une scene lancee par un geste reste a l'ecran un moment, quoi que dise le recit
   let apport = 0, effort = 0, coups = 0, coup = -9e9;      // ce que le visiteur a donne en restant appuye ; a quel point il appuie ; combien de fois il a toque
-  const jouer = (nom,t=performance.now(),duree=0) => { if(duree) tenuJusqu = t+duree; if(nom!==scene||nom==='surprise'||nom==='secousse'){ scene = nom; debut = t; dernier = 0; } };
+  const jouer = (nom,t=performance.now(),duree=0) => { if(duree) tenuJusqu = t+duree; if(nom!==scene){ scene = nom; debut = t; dernier = 0; } };
+  // Un message arrive : ce sont les vrais ecrans, ceux de la demonstration. Il attend une secousse, puis le bouton de gauche ; celui de droite le redit
+  let vrai = null, vraiVient = null, surMessage = null, coque0 = choix.coque;
+  const attendre = () => vraiVient ||= creerVraiEcran({ base:new URL('./vrais-ecrans/',import.meta.url) }).then(async v=>{ v.boutons = COQUES[coque0].boutons; await v.montrer('message'); v.quand = e=>surMessage?.(e); vrai = v; surMessage?.(v.etat); }).catch(()=>{ vraiVient = null; });
   function animerEcran(t){
-    if(calme){ if(t-dernier>200){ dernier = t; ecran.peindre(cx,t-eveil<3000?'bonjour':'logo',4); dalle.needsUpdate = true; } return; }
-    if(scene==='surprise'&&t-debut>7000||scene==='secousse'&&t-debut>9000) jouer(guide?.ecran||'film',t); if(t-dernier<40) return; dernier = t;      // 25 images par seconde suffisent a un petit ecran
+    if(scene==='message'&&!guide&&t>tenuJusqu) jouer('film',t);
+    if(calme&&!(scene==='message'&&vrai)){ if(t-dernier>200){ dernier = t; ecran.peindre(cx,t-eveil<3000?'bonjour':'logo',4); dalle.needsUpdate = true; } return; }
+    if(t-dernier<40) return; dernier = t;      // 25 images par seconde suffisent a un petit ecran
     if(second.k>0){ ecran.peindre(cx2,'autre',max(0,t-debut)/1000); dalle2.needsUpdate = true; }
-    ecran.peindre(cx,scene,max(0,t-debut)/1000,scene==='maison'?max(apport,guide?.plein||0):scene==='porte'?{ coups, depuis:(t-coup)/1000 }:dit); dalle.needsUpdate = true;
+    if(scene==='message'){ if(vrai) vrai.peindre(cx,t/1000); else ecran.peindre(cx,'bonjour',9); dalle.needsUpdate = true; return; }
+    ecran.peindre(cx,scene,max(0,t-debut)/1000,scene==='maison'?max(apport,guide?.plein||0):scene==='porte'?{ coups, depuis:(t-coup)/1000 }:0); dalle.needsUpdate = true;
   }
 
   /* Geste */
@@ -231,8 +237,10 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const m = { y:0, vy:0, x:.1, vx:0, z:0, vz:0, cible:0, tenu:false, choc:-9e9 };
   let prochain = 0, sens = 0, allers = [], px = 0, py = 0, parcouru = 0;
   const deFace = () => { m.cible = round(m.y/(2*PI))*2*PI; };
-  // Un premier geste secoue Boo, et une petite lettre attend ; le suivant appuie sur le bouton, et le mot se dit. Rend le mot quand il s'ouvre
-  const reveiller = (t=performance.now(),secoue=false) => { const ouvre = scene==='secousse'&&!secoue; if(!ouvre) dit = piocher(), m.choc = t; else touches[1].userData.v = -34; eveil = t; jouer(ouvre?'surprise':'secousse',t,ouvre?7000:9000); deFace(); surVue?.(0); prochain = t+11000; navigator.vibrate?.(ouvre?15:[40,40,40]); return ouvre?dit.dit:''; };
+  // Un geste sur Boo : 'secouer', 'gauche' ou 'droite' ; sans rien dire, c'est le geste que le message attend. Les memes que sur le vrai
+  const agir = (geste,t=performance.now()) => { attendre(); const phase = scene==='message'&&vrai?vrai.etat.phase:''; geste ||= phase==='recu'?'gauche':phase==='parle'?'':'secouer'; if(!geste) return; if(!guide) tenuJusqu = t+30000; jouer('message',t);
+    if(geste==='secouer'){ m.choc = t; navigator.vibrate?.(120); vrai?.secouer(); } else { touches[geste==='gauche'?0:1].userData.v = -34; navigator.vibrate?.(12); vrai?.[geste==='gauche'?'jaune':'rose'](); }
+    eveil = t; deFace(); surVue?.(0); prochain = t+11000; };
   // La vue la plus proche d'un angle, et le tour le plus court pour y aller
   const versVue = (angle,i) => { const t = VUES.map((v,n)=>[abs(angle-v-round((angle-v)/(2*PI))*2*PI),n]).filter(([,n])=>i===undefined||n===i).sort((a,b)=>a[0]-b[0])[0][1]; m.cible = VUES[t]+round((angle-VUES[t])/(2*PI))*2*PI; surVue?.(t); };
   const rayon = new T.Raycaster;
@@ -241,8 +249,8 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   zone.addEventListener('pointerdown',e=>{ if(!e.isPrimary) return; doigt = e.pointerType==='touch'; parcouru = 0; if(doigt) return; m.tenu = true; m.vy = m.vx = 0; px = e.clientX; py = e.clientY; parcouru = 0; sens = 0; allers = []; zone.setPointerCapture(e.pointerId); });
   zone.addEventListener('pointermove',e=>{ if(!m.tenu||!e.isPrimary) return; const dx = e.clientX-px, dy = e.clientY-py, t = performance.now(); px = e.clientX; py = e.clientY; parcouru += abs(dx)+abs(dy);
     m.y += dx*.011; m.vy = borne(dx*.35,-7,7); m.x = borne(m.x+dy*.006,-.7,.9); m.vz += dx*.012;
-    const s = abs(dx)>3?Math.sign(dx):0; if(s&&s!==sens){ sens = s; allers = [...allers,t].filter(v=>t-v<900); if(allers.length>=4&&t-eveil>1500){ allers = []; reveiller(t,true); } } });
-  const toucher = e => { if(parcouru>=8) return; const o = viser(e); if(!o) return; if(!vitrine&&surClic) return surClic(); if(o.parent===axe) axe.userData.v = (axe.userData.v||0)+5; else { if(touches.includes(o)) o.userData.v = -34; reveiller(); } };
+    const s = abs(dx)>3?Math.sign(dx):0; if(s&&s!==sens){ sens = s; allers = [...allers,t].filter(v=>t-v<900); if(allers.length>=4&&t-eveil>1500){ allers = []; agir('secouer',t); } } });
+  const toucher = e => { if(parcouru>=8) return; const o = viser(e); if(!o) return; if(!vitrine&&surClic) return surClic(); if(o.parent===axe) axe.userData.v = (axe.userData.v||0)+5; else agir(scene==='message'?['gauche','droite'][touches.indexOf(o)]:''); };
   zone.addEventListener('click',e=>{ if(doigt) toucher(e); });
   const lacher = e => { if(!m.tenu) return; m.tenu = false; const t = performance.now();
     if(e.type==='pointerup'&&!doigt) toucher(e);
@@ -284,13 +292,14 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const famille = creerFamille({ rendu, nettete, lampe, modele, habiller:(o,nom)=>habiller(o,MF,tenue(nom)), teinte:nom=>COQUES[nom].coque, animerEcran:(rang,t,actif)=>{ ecran.peindre(cf,actif&&!calme?['marche','coeur','voix'][rang%3]:['marche','coeur','voix'][rang%3],actif&&!calme?t:9); dalleF.needsUpdate = true; }, environnement:monde.environment, rotation:monde.environmentRotation, fond, contact, calme });
 
   /* Boo montre lui-meme le geste qu'on attend : le bouton s'allume et s'enfonce, ou tout l'objet s'agite. geste : tenir, toquer, secouer, presser ou rien */
-  const demo = { geste:'', debut:0, coup:-1, agite:0, lueur:0, fort:1, tenu:false }, TOURS = { tenir:2.6, toquer:2.8, secouer:2.6, presser:1.7 };
+  const demo = { geste:'', debut:0, coup:-1, agite:0, lueur:0, fort:1, tenu:false }, TOURS = { tenir:2.6, toquer:2.8, secouer:2.6, sonner:3.4, presser:1.7, rejouer:1.7 };
   function montrerGeste(t){
-    const g = demo.geste, bouton = touches[1], p = (t-demo.debut)/1000%(TOURS[g]||1), n = floor((t-demo.debut)/1000/(TOURS[g]||1)); if(n!==demo.tour){ demo.tour = n; demo.coup = -1; if(n>0) demo.fort = 1; }
-    bouton.userData.enfonce = demo.tenu||g==='tenir'&&p>.7&&p<1.9||g==='presser'&&p>.6&&p<.95?1:0;
+    const g = demo.geste, bouton = touches[g==='presser'?0:1], p = (t-demo.debut)/1000%(TOURS[g]||1), n = floor((t-demo.debut)/1000/(TOURS[g]||1)); if(n!==demo.tour){ demo.tour = n; demo.coup = -1; if(n>0) demo.fort = 1; }
+    if(bouton!==demo.bouton){ const o = demo.bouton; if(o){ o.userData.enfonce = 0; if(o.material.userData.pret) o.material.emissiveIntensity = 0; } demo.bouton = bouton; }
+    bouton.userData.enfonce = demo.tenu||g==='tenir'&&p>.7&&p<1.9||(g==='presser'||g==='rejouer')&&p>.6&&p<.95?1:0;
     if(g==='toquer'){ const c = p<.4?-1:p<.68?0:p<.96?1:2; if(c>demo.coup){ demo.coup = c; bouton.userData.v = -30; m.vz += (c%2?-.34:.34)*demo.fort; } }
-    demo.agite = g==='secouer'&&p>0&&p<1.1?sin(p*27)*exp(-2.6*p)*.62*demo.fort:0;
-    demo.lueur += ((demo.tenu?1:g&&g!=='secouer'?.34+.30*sin(p/TOURS[g]*2*PI-1.2):0)-demo.lueur)*.12; const mat = bouton.material; if(demo.lueur>.004||mat.emissiveIntensity){ if(!mat.userData.pret){ mat.userData.pret = true; mat.emissive.copy(mat.color); } mat.emissiveIntensity = demo.lueur>.004?demo.lueur*(.7+.5*nuit):0; }
+    demo.agite = g==='secouer'&&p>0&&p<1.1?sin(p*27)*exp(-2.6*p)*.62*demo.fort:g==='sonner'?(p<.28||p>.42&&p<.7?sin(p*88)*.07:p>1.5&&p<2.6?sin((p-1.5)*27)*exp(-2.6*(p-1.5))*.62*demo.fort:0):0;      // sonner : il vibre deux fois, puis montre qu'on le secoue
+    demo.lueur += ((demo.tenu?1:g&&g!=='secouer'&&g!=='sonner'?.34+.30*sin(p/TOURS[g]*2*PI-1.2):0)-demo.lueur)*.12; const mat = bouton.material; if(demo.lueur>.004||mat.emissiveIntensity){ if(!mat.userData.pret){ mat.userData.pret = true; mat.emissive.copy(mat.color); } mat.emissiveIntensity = demo.lueur>.004?demo.lueur*(.7+.5*nuit):0; }
   }
 
   /* Mouvement */
@@ -328,9 +337,9 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const exemplaire = coque => { const p = image(ECRAN.px,ECRAN.py,()=>{}), c = p.getContext('2d'), d = texture(p), objet = modele.clone(); let quoi = piocher(), vu = -1; habiller(objet,{ ...M, verre:M.ecran(d) },tenue(coque)); objet.traverse(o=>{ if(o.name.startsWith('attache_')) o.visible = false; });
     return { objet, piocher(){ quoi = piocher(); vu = -1; return quoi.dit; }, peindre(nom,t,info){ if(t<vu||t-vu>.04){ vu = t; ecran.peindre(c,nom,max(0,t),info||quoi); d.needsUpdate = true; } },
       direct(f){ c.setTransform(1,0,0,1,0,0); c.globalAlpha = 1; f(c); d.needsUpdate = true; } }; };
-  return { famille, finirFamille, exemplaire, fichier, cacher(oui){ cache = oui; }, theatre(t){ theatre = t; }, reveiller, T, m, M, P, monde, camera, rendu, avancer, soleil,
+  return { famille, finirFamille, exemplaire, fichier, cacher(oui){ cache = oui; }, theatre(t){ theatre = t; }, agir, attendre, quandMessage(f){ surMessage = f; }, T, m, M, P, monde, camera, rendu, avancer, soleil,
     // rang : 0 pour le premier Boo, 1 pour le deuxieme
-    habiller(choix,rang=0){ habiller(rang?second.objet:boo,rang?M2:M,choix); (rang?second.corde:corde).material = M.robe(choix).corde; },
+    habiller(choix,rang=0){ if(!rang){ coque0 = choix.coque; if(vrai) vrai.boutons = COQUES[coque0].boutons; } habiller(rang?second.objet:boo,rang?M2:M,choix); (rang?second.corde:corde).material = M.robe(choix).corde; },
     // Le geste que Boo montre en attendant ; insister : on a voulu passer sans le faire, il recommence tout de suite, plus fort
     inviter(geste){ if(geste===demo.geste) return; demo.geste = geste; demo.debut = performance.now()+350; demo.fort = 1; }, insister(){ if(calme) return; demo.debut = performance.now(); demo.tour = 0; demo.coup = -1; demo.fort = 1.7; rebond.v += .7; },
     // On le secoue vraiment : il suit la main
