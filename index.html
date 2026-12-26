@@ -63,17 +63,18 @@ svg{display:block}
 .acheter,.consigne{background:#f551c2;color:#000;font-weight:600;letter-spacing:-.02em;touch-action:manipulation}
 .consigne{position:relative;display:inline-flex;align-items:center;gap:.7em;height:clamp(58px,5vw,72px);margin-top:26px;padding:0 1.35em 0 1.1em;border-radius:99px;overflow:hidden;font-size:clamp(21px,1.9vw,28px);white-space:nowrap;cursor:pointer;pointer-events:auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .18s cubic-bezier(.2,.7,.2,1)}
 .consigne[hidden]{display:none}
+.consigne[data-geste=presser]{background:var(--gauche,#ffd21c)}      /* la couleur du bouton de gauche, sur le Boo affiche */
 .consigne:active{transform:scale(.97)}
 .consigne::before{content:"";position:absolute;inset:0;background:#ffd21f;transform-origin:0 50%;transform:scaleX(var(--fait,0))}
 .consigne>*{position:relative}
 .signe{display:flex;gap:.24em;font-size:.62em}
 .signe i{width:1em;height:1em;border-radius:50%;border:.17em solid}
 .signe i.oui{background:currentColor}
-.consigne[data-geste=donner] .signe i:nth-child(n+2),.consigne:is([data-geste=presser],[data-geste=rejouer]) .signe i:nth-child(n+2){display:none}
+.consigne[data-geste=donner] .signe i:nth-child(n+2),.consigne[data-geste=presser] .signe i:nth-child(n+2){display:none}
 .consigne:is([data-geste=secouer],[data-geste=sonner]) .signe i{border-radius:0;border-width:0 .2em .2em 0;width:.62em;height:.62em;transform:rotate(-45deg)}
 .consigne:is([data-geste=secouer],[data-geste=sonner]) .signe i:first-child{transform:rotate(135deg)}
 .consigne:is([data-geste=secouer],[data-geste=sonner]) .signe i:nth-child(2){display:none}
-.consigne:is([data-geste=donner],[data-geste=presser],[data-geste=rejouer]) .signe i{animation:appuyer 1.7s ease-in-out infinite}
+.consigne:is([data-geste=donner],[data-geste=presser]) .signe i{animation:appuyer 1.7s ease-in-out infinite}
 .consigne:is([data-geste=secouer],[data-geste=sonner]) .signe{animation:remuer 1.3s ease-in-out infinite}
 .consigne.encore{animation:encore .5s cubic-bezier(.3,.7,.3,1)}
 @keyframes appuyer{0%,55%,100%{background:transparent}25%,40%{background:#000}}
@@ -150,8 +151,8 @@ main.retenu{overflow:clip;height:calc(var(--h)*var(--fin) + 100lvh)}
 .objet{position:relative;min-width:0}
 .objet canvas{position:absolute;inset:0 0 96px;width:100%;height:calc(100% - 96px);touch-action:manipulation}
 .actes{position:absolute;left:0;right:0;bottom:var(--m);height:58px;display:flex;justify-content:center;align-items:center;gap:10px;font-weight:600;font-size:clamp(20px,1.6vw,24px);letter-spacing:-.02em}
-.touche{height:58px;padding:0 1.25em;border-radius:99px;background:#f551c2;color:#000;white-space:nowrap;transition:transform .18s cubic-bezier(.2,.7,.2,1)}
-.touche.jaune{background:#ffd21c}
+.touche{height:58px;padding:0 1.25em;border-radius:99px;background:#dcdcd9;color:#000;white-space:nowrap;transition:transform .18s cubic-bezier(.2,.7,.2,1)}
+.touche.jaune{background:#ffd21c}.touche.rose{background:#f551c2}      /* la couleur des deux boutons ; la molette et la secousse restent grises */
 .touche:active{transform:scale(.96)}
 /* Quand le vrai est la */
 #ensemble{background:#1c2a22}
@@ -307,8 +308,8 @@ br.tel{display:none}
 .plat #scene{z-index:1;background:url(boo.webp) center 45%/auto 62% no-repeat}
 .plat .vitrine{background:var(--jour) url(boo.webp) center/auto 80% no-repeat}
 </style>
-<script type="importmap">{"imports":{"./boo.js":"./boo.js?v=074b4b81","./ecran.js":"./ecran.js?v=f3978aff","./vrai-ecran.js":"./vrai-ecran.js?v=90b10e98","./recit.js":"./recit.js?v=0e54e4a8","./famille.js":"./famille.js?v=0840efd0","./gamme.js":"./gamme.js?v=e371d1c0","./cadence.js":"./cadence.js?v=6a12164a","./histoire.js":"./histoire.js?v=806da8d4","./scenes/theatre.js":"./scenes/theatre.js?v=48bfcf1a","./scenes/personnages.js":"./scenes/personnages.js?v=000f31d0","./scenes/vallee.js":"./scenes/vallee.js?v=3a43949b","./scenes/vie.js":"./scenes/vie.js?v=e559e38e","./scenes/bowling.js":"./scenes/bowling.js?v=9d8339d3","three":"./three/three.module.min.js","three/addons/":"./three/"}}</script>
-<link rel="preload" as="font" type="font/woff2" crossorigin href="polices/instrument-sans.woff2"><link rel="modulepreload" href="three/three.module.min.js"><link rel="modulepreload" href="three/three.core.min.js"><link rel="modulepreload" href="boo.js?v=074b4b81"><link rel="modulepreload" href="famille.js?v=0840efd0"><link rel="modulepreload" href="gamme.js?v=e371d1c0"><link rel="modulepreload" href="recit.js?v=0e54e4a8"><link rel="modulepreload" href="ecran.js?v=f3978aff">
+<script type="importmap">{"imports":{"./boo.js":"./boo.js?v=ba1b85c9","./ecran.js":"./ecran.js?v=f3978aff","./vrai-ecran.js":"./vrai-ecran.js?v=a3068256","./recit.js":"./recit.js?v=0e54e4a8","./famille.js":"./famille.js?v=0840efd0","./gamme.js":"./gamme.js?v=e371d1c0","./cadence.js":"./cadence.js?v=6a12164a","./histoire.js":"./histoire.js?v=806da8d4","./scenes/theatre.js":"./scenes/theatre.js?v=48bfcf1a","./scenes/personnages.js":"./scenes/personnages.js?v=000f31d0","./scenes/vallee.js":"./scenes/vallee.js?v=3a43949b","./scenes/vie.js":"./scenes/vie.js?v=2c0657f5","./scenes/bowling.js":"./scenes/bowling.js?v=9d8339d3","three":"./three/three.module.min.js","three/addons/":"./three/"}}</script>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="polices/instrument-sans.woff2"><link rel="modulepreload" href="three/three.module.min.js"><link rel="modulepreload" href="three/three.core.min.js"><link rel="modulepreload" href="boo.js?v=ba1b85c9"><link rel="modulepreload" href="famille.js?v=0840efd0"><link rel="modulepreload" href="gamme.js?v=e371d1c0"><link rel="modulepreload" href="recit.js?v=0e54e4a8"><link rel="modulepreload" href="ecran.js?v=f3978aff">
 <link rel="preload" as="fetch" crossorigin href="boo.glb.txt"><link rel="preload" as="fetch" crossorigin href="studio.hdr.txt">
 </head>
 <body>
@@ -322,7 +323,7 @@ br.tel{display:none}
   let attente = 0; const veille = setInterval(()=>{ const c = document.getElementById('charge'); if(!c||c.classList.contains('fini')) return clearInterval(veille); if(document.hidden) return; if(++attente<(dit?4:30)) return; clearInterval(veille); console.warn('Chargement interrompu :',dit||'trop long'); document.documentElement.classList.add('plat'); c.remove(); },1000); }
 history.scrollRestoration = 'manual';      // recharger la page la reprend du debut, au lieu de tomber au milieu du recit
 self.Charge = (() => {
-  const POIDS = {"total": 2783281, "programmes": {"boo.js": 47480, "ecran.js": 8872, "recit.js": 2267, "famille.js": 8352, "gamme.js": 1688, "histoire.js": 5684, "histoire-atelier.js": 2034, "cadence.js": 1206, "theatre.js": 5127, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
+  const POIDS = {"total": 2783408, "programmes": {"boo.js": 47607, "ecran.js": 8872, "recit.js": 2267, "famille.js": 8352, "gamme.js": 1688, "histoire.js": 5684, "histoire-atelier.js": 2034, "cadence.js": 1206, "theatre.js": 5127, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
   const dedans = document.createElement('div'); dedans.append(...[...boite.children].map(n=>n.cloneNode(true))); jour.append(dedans); jour.ariaHidden = 'true'; boite.append(jour); const chiffres = boite.querySelectorAll('span');
   const avancer = p => { part = Math.max(part,Math.min(1,p)); boite.style.setProperty('--part',part); boite.setAttribute('aria-valuenow',Math.round(part*100)); minuteur ??= setInterval(compter,40); };
   const compter = () => { const but = Math.round(part*100); vu += Math.ceil((but-vu)/6); for(const c of chiffres) c.textContent = vu+'%'; if(vu>=but){ clearInterval(minuteur); minuteur = undefined; } };
@@ -410,7 +411,7 @@ self.Charge = (() => {
 <h2>What’s inside.</h2>
 <dl class="fiche">
 <div><dt>Screen</dt><dd>Full color, low resolution on purpose</dd></div>
-<div><dt>Controls</dt><dd>Two buttons and a knurled aluminium dial</dd></div>
+<div><dt>Controls</dt><dd>Left button to open, replay and say yes. Right button to go back. Turn the aluminium dial to choose, press it to mute</dd></div>
 <div><dt>Motion</dt><dd>A sensor that knows a nudge from a real shake</dd></div>
 <div><dt>Sound</dt><dd>A speaker, for your voice</dd></div>
 <div><dt>Microphone</dt><dd>Hears how loud, from a whisper to a shout</dd></div>
@@ -515,15 +516,15 @@ if(boo!==inerte){ const theatre = creerTheatre(boo); boo.theatre(theatre); colli
 /* Les gestes du recit */
 let auto = false, pose0 = -9e9, secoue = -9e9, don = 0, appuie = false, donne = false, coups = 0, ouvert = 0, n = 0;
 // Le bouton sous le titre : le geste, ce qu'il dit, ou il en est (0 a 1), les coups deja donnes
-const CONSIGNES = { donner:()=>donne?null:['donner',appuie?'Keep holding':'Press and hold Boo',don], toquer:()=>coups>=3?null:['toquer',['Knock 3 times','Knock again','One more knock'][coups],0,coups], secouer:()=>({ attente:[lus?'secouer':'sonner','Shake Boo'], recu:['presser','Press the left button'], fini:['rejouer','Press the right button'] })[phase]||null };
-let consigneDite = ''; const consigner = pret => { const [g='',mot='',fait=0,oui=0] = CONSIGNES[SCENES[n].nom]?.()||[]; consigne.style.setProperty('--fait',fait.toFixed(3)); boo.inviter?.(!pret?'':appuie?'':{ donner:'tenir' }[g]||g); const cle = g+mot; if(cle===consigneDite) return; consigneDite = cle; consigne.hidden = !g; if(g){ consigne.dataset.geste = g; $('.quoi').textContent = mot; $$('.signe i').forEach((e,i)=>e.classList.toggle('oui',i<oui)); } };
+const CONSIGNES = { donner:()=>donne?null:['donner',appuie?'Keep holding':'Press and hold Boo',don], toquer:()=>coups>=3?null:['toquer',['Knock 3 times','Knock again','One more knock'][coups],0,coups], secouer:()=>({ attente:[lus?'secouer':'sonner','Shake Boo'], recu:['presser','Press the left button'], fini:['presser','Press it again'] })[phase]||null };
+let consigneDite = ''; const consigner = pret => { const [g='',mot='',fait=0,oui=0] = CONSIGNES[SCENES[n].nom]?.()||[]; consigne.style.setProperty('--fait',fait.toFixed(3)); boo.inviter?.(!pret?'':appuie?'':{ donner:'tenir' }[g]||g); const cle = g+mot; if(cle===consigneDite) return; consigneDite = cle; consigne.hidden = !g; if(g){ consigne.dataset.geste = g; consigne.style.setProperty('--gauche',COQUES[boos[0].coque].boutons[0]); $('.quoi').textContent = mot; $$('.signe i').forEach((e,i)=>e.classList.toggle('oui',i<oui)); } };
 // Pour chaque scene : le titre, puis la ligne dessous
 const PHRASES = { ouverture:()=>['Meet Boo','A little piece of you, to keep.'], donner:()=>donne?['You just moved in.','Your face, your voice, your words.']:['Leave a piece of you.',''], offrir:()=>['Now give it away.','Wrap it, and say nothing.'],
-  toquer:()=>coups>=3?(ouvert>.35?['It\u2019s you!']:['']):[['Someone\u2019s in there.',''],['Again.',''],['Once more.','']][coups], secouer:()=>({ recu:['Now open it.','You never know what\u2019s inside.'], parle:['That\u2019s them, talking.','Your partner wrote it on their phone. Their little self says it out loud.'], fini:['Hear it again?',''] })[phase]||(lus?['Shake it again.','You never know what\u2019s coming.']:['Boo is buzzing.','Your partner just wrote to you. Shake it.']), ouvrir:()=>['Small outside. Full inside.','It all fits in about 5 cm.'] };
+  toquer:()=>coups>=3?(ouvert>.35?['It\u2019s you!']:['']):[['Someone\u2019s in there.',''],['Again.',''],['Once more.','']][coups], secouer:()=>({ recu:['Now open it.','You never know what\u2019s inside.'], parle:['That\u2019s them, talking.','Your partner wrote it on their phone. Their little self says it out loud.'], fini:['Hear it again?','Same button. Or shake Boo for a new one.'] })[phase]||(lus?['Shake it again.','You never know what\u2019s coming.']:['Boo is buzzing.','Your partner just wrote to you. Shake it.']), ouvrir:()=>['Small outside. Full inside.','It all fits in about 5 cm.'] };
 let phase = 'attente', lus = 0;      // ou en est le message (vrai-ecran.js) ; combien le visiteur en a ecoute
 boo.quandMessage?.(e=>{ phase = e.phase; if(phase==='parle'){ lus++; passer('secouer'); } });
 const GESTES = { donner:'Press and hold to leave a piece of you', toquer:'Knock on the door', secouer:'Shake Boo' }, geste = $('#geste'), prise = $('.prise');
-const toucher = { donner(){ if(performance.now()-pose0>1500&&!donne) appuie = auto = true; }, toquer(){ if(coups<3) boo.toquer(++coups); }, secouer(){ boo.agir(phase==='fini'?'droite':''); } };
+const toucher = { donner(){ if(performance.now()-pose0>1500&&!donne) appuie = auto = true; }, toquer(){ if(coups<3) boo.toquer(++coups); }, secouer(){ boo.agir(phase==='fini'?'gauche':''); } };
 geste.setAttribute('switch','');      // sur iPhone, seul un vrai interrupteur fait vibrer quand on le touche
 geste.onchange = () => { if(performance.now()-secoue<700) return; toucher[SCENES[n].nom]?.(); };
 const lancer = () => { if(SCENES[n].nom==='donner'&&!donne){ appuie = true; navigator.vibrate?.(12); } }, lacher = () => { if(!auto) appuie = false; }, consigne = $('.consigne');

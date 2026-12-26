@@ -3,9 +3,13 @@
 //   await ecran.montrer('message');      // 'message', 'question', 'repas' ou 'paquet'
 //   ecran.peindre(ctx, secondes);        // a chaque image, par le moteur de la page : aucune boucle ici
 //   ecran.secouer(); ecran.jaune(); ecran.rose(); ecran.tourner(1);   // rendent vrai si le geste a servi
+//   ecran.cliquer();                     // le clic de la molette : coupe ou remet le son (une cloche le dit a l'ecran), et rend vrai si le son est coupe
+//   ecran.boutons = ['#FFD21C', '#F551C2'];   // les couleurs, gauche et droite, de ce Boo-la
+// JAUNE (gauche) : ouvre, passe la phrase, la rejoue quand elle est finie, dit oui, choisit. ROSE (droite) : ferme, dit non, recule ; il ne rejoue jamais rien.
 //   ecran.quand = (etat) => {};          // a chaque changement ; ecran.etat donne la meme chose
 //   ecran.liberer('message');            // rend la memoire d'un moment qu'on ne montre plus
-// etat : { moment, phase, attend, phrase, choix }. attend : 'secousse', 'jaune', 'reponse' (jaune oui, rose non), 'molette', 'choix' (molette puis jaune) ou null.
+// etat : { moment, phase, attend, phrase, choix, muet }. attend : 'secousse', 'jaune', 'reponse' (jaune oui, rose non), 'molette', 'choix' (molette puis jaune) ou null.
+// Apres une phrase (phase 'fini'), attend vaut 'encore' : jaune la rejoue, une secousse en donne une autre, rose range le rappel.
 // Pour un dessin plus net, agrandir le contexte avant d'appeler peindre : ctx.setTransform(2, 0, 0, 2, 0, 0).
 export const PX = 244, PY = 180, MOMENTS = ['message', 'question', 'repas', 'paquet'];
 
@@ -37,7 +41,7 @@ function parole(texte) {
 export async function creerVraiEcran({ base, police = 'Geist, sans-serif' } = {}) {
   const adresse = (f) => new URL(f, base || new URL('./images/', import.meta.url)), M = await (await fetch(adresse('moments.json'))).json();
   const IM = {}, enCours = {}, scene = toile(PX, PY), s = scene.getContext('2d'), avant = toile(PX, PY), flou1 = toile(126, 90), flou2 = toile(63, 45);
-  let moment = null, phase = '', depuis = 0, T = 0, fondu = -9, secousse = -9, nPhrase = 0, nPaquet = 0, dit = '', coupe = 0, reponse = '', plat = 0, vu = 0;
+  let moment = null, phase = '', depuis = 0, T = 0, fondu = -9, secousse = -9, nPhrase = 0, nPaquet = 0, dit = '', coupe = 0, reponse = '', plat = 0, vu = 0, muet = false, cloche = -9, rejouable = false, refuse = false;
 
   // ---- Les images
   const charger = (n) => IM[n] ? Promise.resolve() : enCours[n] = enCours[n] || (async () => { const i = new Image(); i.src = adresse(n + '.webp'); await i.decode(); if (enCours[n]) IM[n] = i; })().finally(() => { delete enCours[n]; });
@@ -75,26 +79,34 @@ export async function creerVraiEcran({ base, police = 'Geist, sans-serif' } = {}
     if (k <= 0) return; vu += (plat - vu) * .3; const Y = HAUT - 128 + 40 * (1 - k); c.save(); c.globalAlpha *= k; verre(c, 16, Y, 470, 114, 34); c.beginPath(); c.roundRect(16, Y, 470, 114, 34); c.clip(); const base = c.globalAlpha;
     PLATS.forEach((o, i) => { const e = i - vu, q = max(0, 1 - abs(e)), im = IM['menu-' + o.cle]; if (!im) return; const r = (56 + 26 * q) / max(im.width, im.height), l = im.width * r, h = im.height * r; c.globalAlpha = base * (.55 + .45 * q); c.drawImage(im, 251 + e * 98 - l / 2, Y + 47 - 5 * q - h / 2, l, h); });
     c.globalAlpha = base; c.fillStyle = '#FFF'; c.font = `500 23px ${police}`; c.textAlign = 'center'; c.fillText(PLATS[plat].nom, 251, Y + 103); c.restore(); }
+  function sonnette(c, k) { // en haut a droite : barree tant que le son est coupe, entiere un instant quand il revient
+    if (k <= 0) return; c.save(); c.globalAlpha *= k; c.translate(452, 48); c.fillStyle = 'rgba(14,22,32,.72)'; c.beginPath(); c.arc(0, 0, 21, 0, TAU); c.fill(); c.strokeStyle = c.fillStyle = '#FFF'; c.lineWidth = 2.6; c.lineCap = c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(-9, 6); c.quadraticCurveTo(-6, 3, -6, -2); c.arc(0, -3, 6, Math.PI, 0); c.quadraticCurveTo(6, 3, 9, 6); c.closePath(); c.stroke(); c.beginPath(); c.arc(0, 10, 2, 0, TAU); c.fill(); if (muet) { c.strokeStyle = '#FFCE2E'; c.beginPath(); c.moveTo(-11, -11); c.lineTo(11, 11); c.stroke(); } c.restore(); }
   function onde(t) { // la secousse est recue : une petite vague part du centre, la scene reste visible
     const k = t / 1.05; if (k <= 0 || k >= 1) return; const r = 200 * (1 - (1 - k) ** 1.7), a = .5 * passe(r, 30, 85) * (1 - passe(k, .7, 1)), g = s.createRadialGradient(PX / 2, PY / 2, max(0, r - 16), PX / 2, PY / 2, r + 16); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); s.fillStyle = g; s.fillRect(0, 0, PX, PY); }
   function iris(k) { if (k >= 1) return; s.fillStyle = '#08080A'; s.beginPath(); s.rect(0, 0, PX, PY); s.arc(PX / 2, 92, 155 * k, 0, TAU, true); s.fill(); }
 
   // ---- Le deroule
-  const ATTEND = { attente: 'secousse', recu: 'jaune', choix: 'reponse', faim: 'molette', menu: 'choix', fini: 'secousse' };
-  const etat = () => ({ moment, phase, attend: ATTEND[phase] || null, phrase: ['parle', 'demande', 'film', 'mange'].includes(phase) ? dit : null, choix: phase === 'menu' ? PLATS[plat].nom : null });
+  const ATTEND = { attente: 'secousse', recu: 'jaune', choix: 'reponse', faim: 'molette', menu: 'choix', fini: 'secousse', calme: null };
+  const etat = () => ({ moment, phase, attend: phase === 'fini' && moment === 'message' ? 'encore' : ATTEND[phase] || null, phrase: ['parle', 'demande', 'film', 'mange'].includes(phase) ? dit : null, choix: phase === 'menu' ? PLATS[plat].nom : null, muet });
   const ici = { quand: null, boutons: [JAUNE, ROSE] }; // les deux couleurs, gauche et droite, de ce Boo-la
   function aller(p, doux = true) { if (doux) { avant.getContext('2d').drawImage(scene, 0, 0); fondu = T; } phase = p; depuis = T; if (ici.quand) ici.quand(etat()); }
   const debuter = () => ({ message: 'attente', question: 'demande', repas: 'faim', paquet: 'attente' })[moment];
-  async function montrer(nom) { await preparer(nom); moment = nom; dit = nom === 'question' ? QUESTION : ''; coupe = 0; secousse = -9; aller(debuter(), false); return etat(); }
+  async function montrer(nom) { await preparer(nom); moment = nom; dit = nom === 'question' ? QUESTION : ''; coupe = 0; secousse = -9; rejouable = refuse = false; aller(debuter(), false); return etat(); }
 
   function secouer() { if (!['attente', 'fini'].includes(phase) || !moment || T - depuis < .2) return false;
     if (moment === 'paquet') { if (phase === 'fini') { nPaquet = (nPaquet + 1) % PAQUETS.length; aller('attente'); return true; } if (!IM['paquet-' + PAQUETS[nPaquet].cle]) return false; }
     secousse = T; aller('secoue', false); return true; }
+  const passer = () => { coupe = max(tour(moment === 'message' ? 'cafe' : 'toit'), T - depuis); return true; }; // la phrase s'arrete la, elle retourne a la scene
   function jaune() {
-    if (phase === 'recu') { dit = PHRASES[nPhrase++ % PHRASES.length]; coupe = 0; aller('parle'); return true; }
-    if ((phase === 'parle' || phase === 'demande') && !coupe && T - depuis > .6) { coupe = max(tour(moment === 'message' ? 'cafe' : 'toit'), T - depuis); return true; } // on passe la phrase
+    if (phase === 'recu') { dit = PHRASES[nPhrase++ % PHRASES.length]; coupe = 0; rejouable = true; aller('parle'); return true; }
+    if ((phase === 'parle' || phase === 'demande') && !coupe && T - depuis > .6) return passer();
+    if (moment === 'message' && rejouable && ['fini', 'attente'].includes(phase)) { coupe = 0; aller('parle'); return true; } // reecouter
     if (phase === 'choix') return repondre('oui'); if (phase === 'menu') { const p = PLATS[plat]; if (!IM['table-' + p.cle]) return false; dit = p.dit; aller('mange', false); return true; } return false; }
-  function rose() { if (phase === 'choix') return repondre('non'); if (phase === 'fini' && moment === 'message') { nPhrase--; dit = PHRASES[(nPhrase++) % PHRASES.length]; coupe = 0; aller('parle'); return true; } if (phase === 'menu') { aller('faim'); return true; } return false; }
+  function rose() { // toujours un pas en arriere
+    if (phase === 'parle' && !coupe) return passer(); if (phase === 'demande' && !coupe) { passer(); refuse = true; return true; } if (phase === 'choix') return repondre('non');
+    if (phase === 'recu' || (phase === 'fini' && moment === 'message')) { aller('attente'); return true; } if (phase === 'menu') { aller('faim'); return true; } return false; }
+  function cliquer() { muet = !muet; cloche = T; if (ici.quand) ici.quand(etat()); return muet; }
   function repondre(r) { if (!IM['toit-' + r]) return false; reponse = r; [dit] = REPONSES[r]; aller('film'); return true; }
   function tourner(sens) { if (phase === 'faim') { aller('menu', false); return true; } if (phase !== 'menu') return false; const p = min(PLATS.length - 1, max(0, plat + Math.sign(sens))); if (p === plat) return false; plat = p; if (ici.quand) ici.quand(etat()); return true; }
 
@@ -103,7 +115,7 @@ export async function creerVraiEcran({ base, police = 'Geist, sans-serif' } = {}
   function decor(d) {
     if (moment === 'message') { if (phase === 'parle') { if (parler('cafe', d)) aller('fini'); } else repos('cafe', T); }
     else if (moment === 'question') {
-      if (phase === 'demande') { if (parler('toit', d)) aller('choix'); }
+      if (phase === 'demande') { if (parler('toit', d)) { aller('choix'); if (refuse) { refuse = false; repondre('non'); } } }
       else if (phase === 'film') { const n = M.toit[reponse].n / 10; fond('toit'); image('toit', reponse, d * 10); image('toit', reponse + 'Ciel', d * 10); if (d > n) { aller('calme'); } }
       else { repos('toit', T); if (phase === 'calme' && d > 5) { dit = QUESTION; coupe = 0; aller('demande'); } } }
     else if (moment === 'repas') {
@@ -130,8 +142,8 @@ export async function creerVraiEcran({ base, police = 'Geist, sans-serif' } = {}
     else if (phase === 'menu') menu(c, passe(d, 0, .25));
     else if (phase === 'mange') bulle(c, dit, d - OUVRE - .9, parole(dit).duree + 2.2);
     else if (phase === 'ouvre') pastille(c, passe(d, 2.1, 2.35) * (1 - passe(d, 3.5, 3.75)), PAQUETS[nPaquet].nom, { haut: HAUT - 66 });
-    else if (phase === 'fini' && moment === 'message') { const a = passe(d, .3, .6) * (1 - passe(d, 4, 4.3)); pastille(c, a, 'Again', { point: ici.boutons[1] }); if (d > 4.6) aller('attente', false); }
-    c.restore();
+    else if (phase === 'fini' && moment === 'message') { const a = passe(d, .3, .6) * (1 - passe(d, 4, 4.3)); pastille(c, a, 'Again', { point: ici.boutons[0] }); if (d > 4.6) aller('attente', false); }
+    sonnette(c, muet ? passe(T - cloche, 0, .15) : 1 - passe(T - cloche, 1.3, 1.6)); c.restore();
   }
-  Object.defineProperty(ici, 'etat', { get: etat }); return Object.assign(ici, { peindre, montrer, preparer, liberer, secouer, jaune, rose, tourner });
+  Object.defineProperty(ici, 'etat', { get: etat }); return Object.assign(ici, { peindre, montrer, preparer, liberer, secouer, jaune, rose, tourner, cliquer });
 }

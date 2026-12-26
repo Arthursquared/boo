@@ -1,4 +1,4 @@
-// Sa petite vie : le vrai Boo, avec ses vrais ecrans, qu'on essaie sur la page. Le bouton jaune, le rose, la molette et la secousse marchent, sur l'objet et sur les touches dessous.
+// Sa petite vie : le vrai Boo, avec ses vrais ecrans, qu'on essaie sur la page. Le bouton jaune fait tout, le rose recule, la molette tourne pour choisir et son clic coupe le son, sur l'objet et sur les touches dessous.
 // Les ecrans viennent de vrai-ecran.js, fabrique avec la demo du telephone ; « Or let them be » montre ses journees (ecran.js, scene « journee »).
 import { creerVraiEcran } from '../vrai-ecran.js';
 import { creerFond } from '../famille.js';
@@ -20,6 +20,7 @@ export const creerVie = section => ({ async creer({ T, boo }){
   const faire = geste => { if(moment==='journee') return;
     if(geste==='secouer'){ if(ecran.secouer()) choc = maintenant; else if(moment!=='paquet') choc = maintenant; }
     else if(geste==='tourner'){ vise += sens*PI/3; if(!ecran.tourner(sens)&&ecran.etat.phase==='menu'){ sens = -sens; ecran.tourner(sens); vise += sens*2*PI/3; } }
+    else if(geste==='cliquer') ecran.cliquer();
     else { (geste==='jaune'?jaune:rose).userData.e = 1; ecran[geste](); } navigator.vibrate?.(12); };
   const choisir = async nom => { if(nom===moment) return; const avant = moment; moment = nom; for(const o of onglets) o.ariaSelected = o.dataset.moment===nom; t0 = maintenant; heure = -1; delete actes.dataset.cle; actes.replaceChildren();
     if(nom!=='journee'){ await ecran.montrer(nom).catch(()=>{}); if(moment===nom) montrerActes(ecran.etat); } if(avant&&avant!=='journee'&&avant!==moment) ecran.liberer(avant); };
@@ -29,7 +30,7 @@ export const creerVie = section => ({ async creer({ T, boo }){
   // Ce qu'on touche sur Boo : l'ecran d'abord, puis les reperes de l'objet, en millimetres
   const rayon = new T.Raycaster, plan = new T.Plane, n = new T.Vector3, p = new T.Vector3;
   const sous = (x,y) => { if(max(Math.abs(x),Math.abs(y))>1) return ''; rayon.setFromCamera({ x, y },camera); socle.updateMatrixWorld(true); n.set(0,0,1).transformDirection(b.objet.matrixWorld); p.set(0,0,9).applyMatrix4(b.objet.matrixWorld); plan.setFromNormalAndCoplanarPoint(n,p); if(!rayon.ray.intersectPlane(plan,p)) return ''; b.objet.worldToLocal(p);
-    const loin = o => Math.hypot(p.x-o.userData.ou.x,p.y-o.userData.ou.y); return loin(jaune)<6?'jaune':loin(rose)<6?'rose':loin(axe)<10?'tourner':Math.abs(p.x)<23&&Math.abs(p.y)<28?'secouer':''; };
+    const loin = o => Math.hypot(p.x-o.userData.ou.x,p.y-o.userData.ou.y); return loin(jaune)<6?'jaune':loin(rose)<6?'rose':loin(axe)<10?(['molette','choix'].includes(ecran.etat.attend)?'tourner':'cliquer'):Math.abs(p.x)<23&&Math.abs(p.y)<28?'secouer':''; };
   return { scene, camera, exposition:1, immobile:3,
     toucher(x,y){ const g = sous(x,y); if(g) faire(g); }, viser(x,y){ regard.vx = min(1,max(-1,x)); regard.vy = min(1,max(-1,y)); return !!sous(x,y); },
     cadrer(l,h){ camera.aspect = l/h; const H = max(64,60/(l/h)); camera.position.set(0,0,H/2/Math.tan(8*PI/180)); camera.lookAt(0,0,0); camera.updateProjectionMatrix(); },

@@ -237,9 +237,9 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const m = { y:0, vy:0, x:.1, vx:0, z:0, vz:0, cible:0, tenu:false, choc:-9e9 };
   let prochain = 0, sens = 0, allers = [], px = 0, py = 0, parcouru = 0;
   const deFace = () => { m.cible = round(m.y/(2*PI))*2*PI; };
-  // Un geste sur Boo : 'secouer', 'gauche' ou 'droite' ; sans rien dire, c'est le geste que le message attend. Les memes que sur le vrai
+  // Un geste sur Boo : 'secouer', 'gauche' (fait tout), 'droite' (recule) ou 'molette' (son clic coupe le son) ; sans rien dire, c'est le geste que le message attend. Les memes que sur le vrai
   const agir = (geste,t=performance.now()) => { attendre(); const phase = scene==='message'&&vrai?vrai.etat.phase:''; geste ||= phase==='recu'?'gauche':phase==='parle'?'':'secouer'; if(!geste) return; if(!guide) tenuJusqu = t+30000; jouer('message',t);
-    if(geste==='secouer'){ m.choc = t; navigator.vibrate?.(120); vrai?.secouer(); } else { touches[geste==='gauche'?0:1].userData.v = -34; navigator.vibrate?.(12); vrai?.[geste==='gauche'?'jaune':'rose'](); }
+    if(geste==='secouer'){ m.choc = t; navigator.vibrate?.(120); vrai?.secouer(); } else if(geste==='molette'){ navigator.vibrate?.(12); vrai?.cliquer(); } else { touches[geste==='gauche'?0:1].userData.v = -34; navigator.vibrate?.(12); vrai?.[geste==='gauche'?'jaune':'rose'](); }
     eveil = t; deFace(); surVue?.(0); prochain = t+11000; };
   // La vue la plus proche d'un angle, et le tour le plus court pour y aller
   const versVue = (angle,i) => { const t = VUES.map((v,n)=>[abs(angle-v-round((angle-v)/(2*PI))*2*PI),n]).filter(([,n])=>i===undefined||n===i).sort((a,b)=>a[0]-b[0])[0][1]; m.cible = VUES[t]+round((angle-VUES[t])/(2*PI))*2*PI; surVue?.(t); };
@@ -250,7 +250,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   zone.addEventListener('pointermove',e=>{ if(!m.tenu||!e.isPrimary) return; const dx = e.clientX-px, dy = e.clientY-py, t = performance.now(); px = e.clientX; py = e.clientY; parcouru += abs(dx)+abs(dy);
     m.y += dx*.011; m.vy = borne(dx*.35,-7,7); m.x = borne(m.x+dy*.006,-.7,.9); m.vz += dx*.012;
     const s = abs(dx)>3?Math.sign(dx):0; if(s&&s!==sens){ sens = s; allers = [...allers,t].filter(v=>t-v<900); if(allers.length>=4&&t-eveil>1500){ allers = []; agir('secouer',t); } } });
-  const toucher = e => { if(parcouru>=8) return; const o = viser(e); if(!o) return; if(!vitrine&&surClic) return surClic(); if(o.parent===axe) axe.userData.v = (axe.userData.v||0)+5; else agir(scene==='message'?['gauche','droite'][touches.indexOf(o)]:''); };
+  const toucher = e => { if(parcouru>=8) return; const o = viser(e); if(!o) return; if(!vitrine&&surClic) return surClic(); if(o.parent===axe){ if(scene==='message') agir('molette'); else axe.userData.v = (axe.userData.v||0)+5; } else agir(scene==='message'?['gauche','droite'][touches.indexOf(o)]:''); };
   zone.addEventListener('click',e=>{ if(doigt) toucher(e); });
   const lacher = e => { if(!m.tenu) return; m.tenu = false; const t = performance.now();
     if(e.type==='pointerup'&&!doigt) toucher(e);
@@ -292,11 +292,11 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const famille = creerFamille({ rendu, nettete, lampe, modele, habiller:(o,nom)=>habiller(o,MF,tenue(nom)), teinte:nom=>COQUES[nom].coque, animerEcran:(rang,t,actif)=>{ ecran.peindre(cf,actif&&!calme?['marche','coeur','voix'][rang%3]:['marche','coeur','voix'][rang%3],actif&&!calme?t:9); dalleF.needsUpdate = true; }, environnement:monde.environment, rotation:monde.environmentRotation, fond, contact, calme });
 
   /* Boo montre lui-meme le geste qu'on attend : le bouton s'allume et s'enfonce, ou tout l'objet s'agite. geste : tenir, toquer, secouer, presser ou rien */
-  const demo = { geste:'', debut:0, coup:-1, agite:0, lueur:0, fort:1, tenu:false }, TOURS = { tenir:2.6, toquer:2.8, secouer:2.6, sonner:3.4, presser:1.7, rejouer:1.7 };
+  const demo = { geste:'', debut:0, coup:-1, agite:0, lueur:0, fort:1, tenu:false }, TOURS = { tenir:2.6, toquer:2.8, secouer:2.6, sonner:3.4, presser:1.7 };
   function montrerGeste(t){
-    const g = demo.geste, bouton = touches[g==='presser'?0:1], p = (t-demo.debut)/1000%(TOURS[g]||1), n = floor((t-demo.debut)/1000/(TOURS[g]||1)); if(n!==demo.tour){ demo.tour = n; demo.coup = -1; if(n>0) demo.fort = 1; }
+    const g = demo.geste, bouton = touches[0], p = (t-demo.debut)/1000%(TOURS[g]||1), n = floor((t-demo.debut)/1000/(TOURS[g]||1)); if(n!==demo.tour){ demo.tour = n; demo.coup = -1; if(n>0) demo.fort = 1; }
     if(bouton!==demo.bouton){ const o = demo.bouton; if(o){ o.userData.enfonce = 0; if(o.material.userData.pret) o.material.emissiveIntensity = 0; } demo.bouton = bouton; }
-    bouton.userData.enfonce = demo.tenu||g==='tenir'&&p>.7&&p<1.9||(g==='presser'||g==='rejouer')&&p>.6&&p<.95?1:0;
+    bouton.userData.enfonce = demo.tenu||g==='tenir'&&p>.7&&p<1.9||g==='presser'&&p>.6&&p<.95?1:0;
     if(g==='toquer'){ const c = p<.4?-1:p<.68?0:p<.96?1:2; if(c>demo.coup){ demo.coup = c; bouton.userData.v = -30; m.vz += (c%2?-.34:.34)*demo.fort; } }
     demo.agite = g==='secouer'&&p>0&&p<1.1?sin(p*27)*exp(-2.6*p)*.62*demo.fort:g==='sonner'?(p<.28||p>.42&&p<.7?sin(p*88)*.07:p>1.5&&p<2.6?sin((p-1.5)*27)*exp(-2.6*(p-1.5))*.62*demo.fort:0):0;      // sonner : il vibre deux fois, puis montre qu'on le secoue
     demo.lueur += ((demo.tenu?1:g&&g!=='secouer'&&g!=='sonner'?.34+.30*sin(p/TOURS[g]*2*PI-1.2):0)-demo.lueur)*.12; const mat = bouton.material; if(demo.lueur>.004||mat.emissiveIntensity){ if(!mat.userData.pret){ mat.userData.pret = true; mat.emissive.copy(mat.color); } mat.emissiveIntensity = demo.lueur>.004?demo.lueur*(.7+.5*nuit):0; }
@@ -361,7 +361,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     // Il se tourne un peu vers la souris ou le doigt, de -1 a 1
     regarder(x,y){ regard.vx = x; regard.vy = y; },
     // Toquer a la porte ; au troisieme coup, elle s'ouvre
-    toquer(n){ const t = performance.now(); coups = n; if(!n) return; coup = t; touches[n%2].userData.v = -34; m.vz += n%2?.45:-.45; navigator.vibrate?.(25); if(!calme) choquer(n<3?.45:1.6,CHAUD); if(n>=3) jouer('revelation',t,1600); },
+    toquer(n){ const t = performance.now(); coups = n; if(!n) return; coup = t; touches[0].userData.v = -34; m.vz += n%2?.45:-.45; navigator.vibrate?.(25); if(!calme) choquer(n<3?.45:1.6,CHAUD); if(n>=3) jouer('revelation',t,1600); },
     // Depuis combien de secondes la porte s'est ouverte, ou -1
     surprise:()=>scene==='revelation'?(performance.now()-debut)/1000:-1,
     reperes, ouverture:()=>ouvert,
