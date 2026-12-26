@@ -3,7 +3,7 @@ export const PX = 244, PY = 180;
 const { PI, sin, min, max, floor, round, abs } = Math, borne = x => min(1,max(0,x)), doux = (a,b,x) => { x = borne((x-a)/(b-a)); return x*x*(3-2*x); };
 // Les lieux : de vraies suites d'images, l'une sous l'autre (sources/bandes.py et sources/gens.py). n : combien ; ips : par seconde ; repos : secondes d'attente avant de recommencer (un geste entier), sinon la suite se lit en aller-retour
 const suite = (n=24,ips=10,repos=0) => ({ n, ips, repos }), salut = () => suite(12,7,1.6);
-const LIEUX = { maison:salut(), vide:suite(1), rue:salut(), ponton:salut(), cafe:suite(), frites:suite(), plage:suite(), bowling:suite(), toit:suite(), amis:suite(), foret:suite(), laverie:suite(), chat:suite(), japon:suite(), skate:suite(), matin:suite(), cinema:suite() };
+const LIEUX = { maison:salut(), vide:suite(1), rue:salut(), ponton:salut(), cafe:suite(), frites:suite(), plage:suite(), bowling:suite(), toit:suite(), foret:suite(), laverie:suite(), chat:suite(), japon:suite(), skate:suite(), matin:suite(), cinema:suite() };
 for(const l in LIEUX) LIEUX[l].nom = l;
 const mot = (lieu,dit) => ({ lieu:LIEUX[lieu], dit });
 // Tout ce que Boo dit sur le site, et ou
@@ -17,7 +17,6 @@ const MOTS = [
   mot('bowling','Strike! You missed it. I\u2019ll do it again.'),
   mot('foret','I should be working. I\u2019m thinking about you.'),
   mot('chat','I found a cat. Can we keep him?'),
-  mot('amis','Everybody says hi. I say I miss you.'),
   mot('matin','Good morning. Drink some water. Love, me.'),
   mot('cinema','I miss your terrible singing.'),
   mot('skate','I fell. Everybody saw. I\u2019m fine.'),
@@ -25,7 +24,7 @@ const MOTS = [
 // La famille : trois Boos, trois personnes, trois mondes
 const BONJOUR = mot('maison','Hey, you. Miss me?'), AUTRES = { marche:mot('rue','I\u2019m right outside.'), coeur:mot('ponton','I can\u2019t sleep. Talk to me.'), voix:mot('plage','I saved you a seat. It has your name on it.') };
 // Une de ses journees, quand on la laisse vivre
-export const JOURNEE = { duree:5.4, L:[['matin','8:10. Up. Sort of.'],['cafe','9:30. Coffee.'],['foret','11:00. Working, more or less.'],['chat','17:45. Met someone.'],['amis','20:00. Dinner with friends.'],['toit','23:20. Thinking about you.']] };
+export const JOURNEE = { duree:5.4, L:[['matin','8:10. Up. Sort of.'],['cafe','9:30. Coffee.'],['foret','11:00. Working, more or less.'],['chat','17:45. Met someone.'],['bowling','20:00. Bowling with friends.'],['toit','23:20. Thinking about you.']] };
 const toile = (l,h) => Object.assign(document.createElement('canvas'),{ width:l, height:h }), POLICE = '500 15px Geist, sans-serif';
 const ouvrir = async lieu => { const r = await fetch(new URL(`./ecrans/${lieu.nom}.webp`,import.meta.url)); if(!r.ok) throw Error(r.status); const im = await createImageBitmap(await r.blob()); lieu.n = Math.floor(im.height/PY);
   // Le verre de la bulle : le lieu, reduit puis agrandi, donc flou, sans filtre de canvas (Safari)

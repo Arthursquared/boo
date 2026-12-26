@@ -288,8 +288,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   }
 
   /* La famille, sur la page d'accueil */
-  const contact = texture(image(128,128,c=>{ c.setTransform(1,0,0,.72,64,64); const g = c.createRadialGradient(0,0,18,0,0,52); g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(.5,'rgba(0,0,0,.5)'); g.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(-64,-90,128,180); }));
-  const famille = creerFamille({ rendu, nettete, lampe, modele, habiller:(o,nom)=>habiller(o,MF,tenue(nom)), teinte:nom=>COQUES[nom].coque, animerEcran:(rang,t,actif)=>{ ecran.peindre(cf,actif&&!calme?['marche','coeur','voix'][rang%3]:['marche','coeur','voix'][rang%3],actif&&!calme?t:9); dalleF.needsUpdate = true; }, environnement:monde.environment, rotation:monde.environmentRotation, fond, contact, calme });
+  const famille = creerFamille({ rendu, nettete, lampe, modele, habiller:(o,nom)=>habiller(o,MF,tenue(nom)), teinte:nom=>COQUES[nom].coque, animerEcran:(rang,t,actif)=>{ ecran.peindre(cf,actif&&!calme?['marche','coeur','voix'][rang%3]:['marche','coeur','voix'][rang%3],actif&&!calme?t:9); dalleF.needsUpdate = true; }, environnement:monde.environment, rotation:monde.environmentRotation, fond, calme });
 
   /* Boo montre lui-meme le geste qu'on attend : le bouton s'allume et s'enfonce, ou tout l'objet s'agite. geste : tenir, toquer, secouer, presser ou rien */
   const demo = { geste:'', debut:0, coup:-1, agite:0, lueur:0, fort:1, tenu:false }, TOURS = { tenir:2.6, toquer:2.8, secouer:2.6, sonner:3.4, presser:1.7 };

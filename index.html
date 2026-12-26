@@ -95,10 +95,15 @@ main.retenu{overflow:clip;height:calc(var(--h)*var(--fin) + 100lvh)}
 /* L'histoire : elle monte par-dessus Boo, reste en place pendant qu'on la fait defiler, puis s'en va par le haut. Les phrases sont a droite, en bas sur telephone */
 /* Les messages ordinaires : un mur de bulles toutes pareilles, et un Boo au milieu. Il monte par-dessus Boo, comme l'histoire qui le suit */
 #ennui{position:absolute;z-index:4;left:0;right:0;top:var(--h);height:var(--h);min-height:480px;overflow:hidden;background:var(--jour);opacity:.999;touch-action:manipulation}
-#ennui h2{position:absolute;z-index:1;left:var(--g);top:calc(var(--m)*.9);font-size:min(9vw,var(--h)*.2);line-height:.88;letter-spacing:-.055em}
-#ennui img{position:absolute;left:50%;top:57.5%;width:max(112vw,var(--h)*1.88);height:auto;transform:translate(-54.5%,-50%);-webkit-mask:linear-gradient(transparent,#000 3%,#000 97%,transparent);mask:linear-gradient(transparent,#000 3%,#000 97%,transparent)}
-:is(#ennui,#ensemble) p{position:absolute;z-index:1;left:var(--g);bottom:var(--bas);max-width:21em;font-weight:600;font-size:var(--sous);line-height:1.16;letter-spacing:-.025em;text-wrap:pretty}
-#ennui p{max-width:27em}
+/* Le titre et la phrase en haut, puis le mur, qui continue jusqu'au bas de l'ecran : ni voile, ni vide dessous */
+.version{opacity:.55;margin-left:.4em}
+#ennui{display:grid;grid-template:auto 1fr/auto 1fr;column-gap:clamp(40px,5vw,96px)}
+#ennui h2{padding:calc(var(--m)*.9) 0 0 var(--g);font-size:min(9vw,var(--h)*.2);line-height:.88;letter-spacing:-.055em}
+#ennui picture{position:relative;grid-area:2/1/3/3;overflow:hidden}
+#ennui img{position:absolute;left:50%;top:0;width:max(112vw,var(--h)*1.88);height:auto;transform:translateX(-54.5%)}
+:is(#ennui,#ensemble) p{max-width:21em;font-weight:600;font-size:var(--sous);line-height:1.16;letter-spacing:-.025em;text-wrap:pretty}
+#ennui p{align-self:end;padding-right:var(--m)}
+#ensemble p{z-index:1;bottom:var(--bas)}
 #histoire{position:absolute;z-index:4;left:0;right:0;top:calc(var(--h)*2);height:calc(var(--h)*var(--conte));color:#fff;touch-action:manipulation}
 #histoire .fenetre{position:sticky;top:0;height:var(--h);min-height:480px;overflow:clip;background:#10141f;opacity:.999}      /* pas tout a fait opaque : sinon Chrome decoupe mal la toile de Boo, cachee en partie dessous */
 #histoire canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -248,8 +253,11 @@ br.tel{display:none}
   .dit{left:var(--m);top:auto;bottom:var(--bas);transform:none}
   .dit h2{font-size:min(12.4vw,var(--h)*.072)}
   .dit p{font-size:18px}
-  #ennui h2{top:max(30px,var(--h)*.045);font-size:min(17vw,var(--h)*.105)}
-  #ennui img{top:48%;width:max(112vw,var(--h)*.56);transform:translate(-50%,-50%)}
+  #ennui{grid-template:auto auto 1fr/1fr}
+  #ennui h2{padding-top:max(30px,var(--h)*.045);font-size:min(17vw,var(--h)*.105)}
+  #ennui p{padding:calc(var(--h)*.026) var(--m) 0 var(--g)}
+  #ennui picture{grid-area:3/1}
+  #ennui img{width:max(112vw,var(--h)*.56);transform:translateX(-50%)}
   :is(#ennui,#ensemble) p{right:var(--m);max-width:none!important;font-size:min(20px,var(--h)*.027)}
   #vie{display:flex;flex-direction:column;height:auto;min-height:0;padding:48px var(--m) 24px}
   #vie .dire{display:contents}
@@ -308,8 +316,8 @@ br.tel{display:none}
 .plat #scene{z-index:1;background:url(boo.webp) center 45%/auto 62% no-repeat}
 .plat .vitrine{background:var(--jour) url(boo.webp) center/auto 80% no-repeat}
 </style>
-<script type="importmap">{"imports":{"./boo.js":"./boo.js?v=ba1b85c9","./ecran.js":"./ecran.js?v=f3978aff","./vrai-ecran.js":"./vrai-ecran.js?v=a3068256","./recit.js":"./recit.js?v=0e54e4a8","./famille.js":"./famille.js?v=0840efd0","./gamme.js":"./gamme.js?v=e371d1c0","./cadence.js":"./cadence.js?v=6a12164a","./histoire.js":"./histoire.js?v=806da8d4","./scenes/theatre.js":"./scenes/theatre.js?v=48bfcf1a","./scenes/personnages.js":"./scenes/personnages.js?v=000f31d0","./scenes/vallee.js":"./scenes/vallee.js?v=3a43949b","./scenes/vie.js":"./scenes/vie.js?v=2c0657f5","./scenes/bowling.js":"./scenes/bowling.js?v=9d8339d3","three":"./three/three.module.min.js","three/addons/":"./three/"}}</script>
-<link rel="preload" as="font" type="font/woff2" crossorigin href="polices/instrument-sans.woff2"><link rel="modulepreload" href="three/three.module.min.js"><link rel="modulepreload" href="three/three.core.min.js"><link rel="modulepreload" href="boo.js?v=ba1b85c9"><link rel="modulepreload" href="famille.js?v=0840efd0"><link rel="modulepreload" href="gamme.js?v=e371d1c0"><link rel="modulepreload" href="recit.js?v=0e54e4a8"><link rel="modulepreload" href="ecran.js?v=f3978aff">
+<script type="importmap">{"imports":{"./boo.js":"./boo.js?v=391d336b","./ecran.js":"./ecran.js?v=8eafc5d9","./vrai-ecran.js":"./vrai-ecran.js?v=a3068256","./recit.js":"./recit.js?v=0e54e4a8","./famille.js":"./famille.js?v=cbaf61ab","./gamme.js":"./gamme.js?v=e371d1c0","./cadence.js":"./cadence.js?v=6a12164a","./histoire.js":"./histoire.js?v=806da8d4","./scenes/theatre.js":"./scenes/theatre.js?v=48bfcf1a","./scenes/personnages.js":"./scenes/personnages.js?v=000f31d0","./scenes/vallee.js":"./scenes/vallee.js?v=3a43949b","./scenes/vie.js":"./scenes/vie.js?v=2c0657f5","./scenes/bowling.js":"./scenes/bowling.js?v=9d8339d3","three":"./three/three.module.min.js","three/addons/":"./three/"}}</script>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="polices/instrument-sans.woff2"><link rel="modulepreload" href="three/three.module.min.js"><link rel="modulepreload" href="three/three.core.min.js"><link rel="modulepreload" href="boo.js?v=391d336b"><link rel="modulepreload" href="famille.js?v=cbaf61ab"><link rel="modulepreload" href="gamme.js?v=e371d1c0"><link rel="modulepreload" href="recit.js?v=0e54e4a8"><link rel="modulepreload" href="ecran.js?v=8eafc5d9">
 <link rel="preload" as="fetch" crossorigin href="boo.glb.txt"><link rel="preload" as="fetch" crossorigin href="studio.hdr.txt">
 </head>
 <body>
@@ -323,7 +331,7 @@ br.tel{display:none}
   let attente = 0; const veille = setInterval(()=>{ const c = document.getElementById('charge'); if(!c||c.classList.contains('fini')) return clearInterval(veille); if(document.hidden) return; if(++attente<(dit?4:30)) return; clearInterval(veille); console.warn('Chargement interrompu :',dit||'trop long'); document.documentElement.classList.add('plat'); c.remove(); },1000); }
 history.scrollRestoration = 'manual';      // recharger la page la reprend du debut, au lieu de tomber au milieu du recit
 self.Charge = (() => {
-  const POIDS = {"total": 2783408, "programmes": {"boo.js": 47607, "ecran.js": 8872, "recit.js": 2267, "famille.js": 8352, "gamme.js": 1688, "histoire.js": 5684, "histoire-atelier.js": 2034, "cadence.js": 1206, "theatre.js": 5127, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
+  const POIDS = {"total": 2782348, "programmes": {"boo.js": 47313, "ecran.js": 8808, "recit.js": 2267, "famille.js": 7650, "gamme.js": 1688, "histoire.js": 5684, "histoire-atelier.js": 2034, "cadence.js": 1206, "theatre.js": 5127, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
   const dedans = document.createElement('div'); dedans.append(...[...boite.children].map(n=>n.cloneNode(true))); jour.append(dedans); jour.ariaHidden = 'true'; boite.append(jour); const chiffres = boite.querySelectorAll('span');
   const avancer = p => { part = Math.max(part,Math.min(1,p)); boite.style.setProperty('--part',part); boite.setAttribute('aria-valuenow',Math.round(part*100)); minuteur ??= setInterval(compter,40); };
   const compter = () => { const but = Math.round(part*100); vu += Math.ceil((but-vu)/6); for(const c of chiffres) c.textContent = vu+'%'; if(vu>=but){ clearInterval(minuteur); minuteur = undefined; } };
@@ -350,7 +358,7 @@ self.Charge = (() => {
 <ul id="reperes" aria-label="What is inside"><li data-couche="reglages" style="--rang:6.6">Dial, buttons</li><li data-couche="avant" style="--rang:5.6">Front shell</li><li data-couche="dalle" style="--rang:4.6">Screen</li><li data-couche="carte" style="--rang:3.6">Main board</li><li data-couche="batterie" style="--rang:2.6">Battery</li><li data-couche="dos" style="--rang:1.6">Back lights</li></ul>
 </div>
 <i id="comment"></i><i id="essai"></i>
-<div id="ennui"><h2>Messages <br>got boring.</h2><picture><source media="(max-aspect-ratio:9/10)" srcset="ennui-tel.webp?v=1207782e" width="1200" height="998"><img src="ennui-ordi.webp?v=0a765edd" width="2400" height="655" alt="A wall of grey message bubbles that all say ok. In the middle, one small blue Boo, with somebody waving on its screen"></picture>
+<div id="ennui"><h2>Messages <br>got boring.</h2><picture><source media="(max-aspect-ratio:9/10)" srcset="ennui-tel.webp?v=fb61c63c" width="1200" height="2141"><img src="ennui-ordi.webp?v=21add59d" width="2400" height="1410" alt="A wall of grey message bubbles that all say ok. In the middle, one small blue Boo, with somebody waving on its screen"></picture>
 <p>You get a hundred a day, and keep none. There was a time when a letter could make your whole week. Boo brings that little rush back.</p></div>
 <div id="histoire" data-sombre><div class="fenetre"><canvas role="img" aria-label="At a party, a girl types a message on her phone. One floor down, at night, someone is overwhelmed by their cooking. Boo buzzes on the table, and she is on its screen, saying what she wrote"></canvas>
 <div class="dit"><h2>You miss someone.</h2><p>Write to them from your phone, wherever you are.</p></div>
@@ -411,7 +419,7 @@ self.Charge = (() => {
 <h2>What’s inside.</h2>
 <dl class="fiche">
 <div><dt>Screen</dt><dd>Full color, low resolution on purpose</dd></div>
-<div><dt>Controls</dt><dd>Left button to open, replay and say yes. Right button to go back. Turn the aluminium dial to choose, press it to mute</dd></div>
+<div><dt>Controls</dt><dd>Left button for yes, right button to go back. An aluminium dial to choose, or press to mute</dd></div>
 <div><dt>Motion</dt><dd>A sensor that knows a nudge from a real shake</dd></div>
 <div><dt>Sound</dt><dd>A speaker, for your voice</dd></div>
 <div><dt>Microphone</dt><dd>Hears how loud, from a whisper to a shout</dd></div>
@@ -444,7 +452,7 @@ self.Charge = (() => {
 </section>
 </main>
 <footer data-sombre id="bowling" class="vue"><h2>One of them <br>is you.</h2><canvas aria-hidden="true"></canvas>
-<div class="liens"><a href="#comment">How it works</a><a href="#famille">Pick yours</a><a href="#technique">What’s inside</a><a href="#questions">Questions</a><a href="#recit">Back to top</a><p>Boo by Little Half</p></div>
+<div class="liens"><a href="#comment">How it works</a><a href="#famille">Pick yours</a><a href="#technique">What’s inside</a><a href="#questions">Questions</a><a href="#recit">Back to top</a><p>Boo by Little Half <span class="version">V32</span></p></div>
 </footer>
 <noscript><style>#charge{display:none}</style></noscript>
 <script>addEventListener('error',e=>{ if(e.target.tagName==='SCRIPT'){ document.documentElement.classList.add('plat'); Charge.abandonner(); } },true);</script>
