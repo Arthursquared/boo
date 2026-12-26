@@ -3,7 +3,7 @@ export const PX = 244, PY = 180;
 const { PI, sin, min, max, floor, round, abs } = Math, borne = x => min(1,max(0,x)), doux = (a,b,x) => { x = borne((x-a)/(b-a)); return x*x*(3-2*x); };
 // Les lieux : de vraies suites d'images, l'une sous l'autre (sources/bandes.py et sources/gens.py). n : combien ; ips : par seconde ; repos : secondes d'attente avant de recommencer (un geste entier), sinon la suite se lit en aller-retour
 const suite = (n=24,ips=10,repos=0) => ({ n, ips, repos }), salut = () => suite(12,7,1.6);
-const LIEUX = { maison:salut(), vide:suite(1), chezelle:salut(), seuil:salut(), rue:salut(), ponton:salut(), cafe:suite(), frites:suite(), plage:suite(), bowling:suite(), toit:suite(), foret:suite(), laverie:suite(), chat:suite(), japon:suite(), skate:suite(), matin:suite(), cinema:suite() };
+const LIEUX = { maison:salut(), vide:suite(1), chezelle:salut(), seuil:salut(), rue:salut(), ponton:salut(), cafe:suite(), frites:suite(), plage:suite(), bowling:suite(), toit:suite(), foret:suite(), laverie:suite(), chat:suite(), japon:suite(), skate:suite(), matin:suite(), cinema:suite(), fete:suite(1) };
 for(const l in LIEUX) LIEUX[l].nom = l;
 const mot = (lieu,dit) => ({ lieu:LIEUX[lieu], dit });
 // Tout ce que Boo dit sur le site, et ou
@@ -23,6 +23,7 @@ const MOTS = [
 ];
 // La famille : trois Boos, trois personnes, trois mondes
 const BONJOUR = mot('maison','Hey, you. Miss me?'), AUTRES = { marche:mot('rue','I\u2019m right outside.'), coeur:mot('ponton','I can\u2019t sleep. Talk to me.'), voix:mot('plage','I saved you a seat. It has your name on it.') };
+const FETE = mot('fete','Tonight would have been better with you here. I\u00a0miss\u00a0you.');      // le message de l'histoire
 // Une de ses journees, quand on la laisse vivre
 export const JOURNEE = { duree:5.4, L:[['matin','8:10. Up. Sort of.'],['cafe','9:30. Coffee.'],['foret','11:00. Working, more or less.'],['chat','17:45. Met someone.'],['bowling','20:00. Bowling with friends.'],['toit','23:20. Thinking about you.']] };
 const toile = (l,h) => Object.assign(document.createElement('canvas'),{ width:l, height:h }), POLICE = '500 15px Geist, sans-serif';
@@ -73,6 +74,8 @@ export function creerEcran(logo){
     vallee(c,t,mot){ lieu(c,mot.lieu,t,doux(0,.35,t)*(1-doux(8.1,8.5,t))); if(t>.35&&t<8.1) bulle(c,mot,t-.7); },
     journee(c,t){ const { duree:d, L } = JOURNEE, i = floor(t/d), u = t-i*d, l = LIEUX[L[i%L.length][0]]; if(u>d-3) charger(LIEUX[L[(i+1)%L.length][0]]); if(u<.6&&i) lieu(c,LIEUX[L[(i-1)%L.length][0]],u+d); lieu(c,l,u,i?doux(0,.6,u):1); },
     autre(c,t){ t %= 9; const f = doux(0,.6,t)*(1-doux(8.5,9,t)); lieu(c,AUTRES.marche.lieu,t,f); if(f>=1) bulle(c,AUTRES.marche,t-1); },
+    // Le message arrive : le nom, puis elle
+    fete(c,t){ charger(FETE.lieu); if(t<1.1) SCENES.logo(c); lieu(c,FETE.lieu,t,doux(1.1,1.6,t)); bulle(c,FETE,t-2); },
     marche(c,t){ parler(c,AUTRES.marche,t); }, coeur(c,t){ parler(c,AUTRES.coeur,t); }, voix(c,t){ parler(c,AUTRES.voix,t); },
   };
   return { peindre(c,scene,t,info){ c.globalAlpha = 1; noir(c); SCENES[scene](c,t,info); } };

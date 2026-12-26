@@ -120,10 +120,13 @@ main.retenu{overflow:clip;height:calc(var(--h)*var(--fin) + 100lvh)}
 #ensemble p{z-index:1;bottom:var(--bas)}
 #histoire{position:absolute;z-index:4;left:0;right:0;top:var(--h);height:calc(var(--h)*(var(--conte) + 2));pointer-events:none;color:#fff;touch-action:manipulation}
 #histoire .fenetre{position:sticky;top:0;height:var(--h);min-height:480px;overflow:clip;background:#10141f;opacity:0}      /* pas tout a fait opaque : sinon Chrome decoupe mal la toile de Boo, cachee en partie dessous */
-#histoire canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#histoire :is(canvas,picture,img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#histoire .vivant picture{visibility:hidden}
 #histoire .fenetre::after{content:"";position:absolute;inset:0;background:linear-gradient(to left,rgb(9 11 20/.74),rgb(9 11 20/.6) 30%,transparent 56%)}
 #plan.couvert>*{visibility:hidden}
 .dit{position:absolute;z-index:1;left:61vw;right:var(--m);top:50%;transform:translateY(-50%);opacity:0;pointer-events:none}
+.dit{transition:opacity .35s,transform .7s cubic-bezier(.2,.7,.2,1)}.dit.la{opacity:1;transition-delay:.25s}
+.dit:not(.la){translate:0 14px}
 .dit h2{font-size:min(5.4vw,var(--h)*.115)}
 .dit p{margin-top:.8em;max-width:17em;font-weight:500;font-size:clamp(17px,1.5vw,22px);line-height:1.3;letter-spacing:-.015em}
 
@@ -343,8 +346,8 @@ br.tel{display:none}
 .plat #scene{z-index:1;background:url(boo.webp) center 45%/auto 62% no-repeat}
 .plat .vitrine{background:var(--jour) url(boo.webp) center/auto 80% no-repeat}
 </style>
-<script type="importmap">{"imports":{"./boo.js":"./boo.js?v=13c2a42b","./ecran.js":"./ecran.js?v=30e001a0","./vrai-ecran.js":"./vrai-ecran.js?v=a3068256","./recit.js":"./recit.js?v=0e54e4a8","./defilement.js":"./defilement.js?v=b71b1de4","./famille.js":"./famille.js?v=861ca8e3","./gamme.js":"./gamme.js?v=e371d1c0","./cadence.js":"./cadence.js?v=6a12164a","./histoire.js":"./histoire.js?v=7104182b","./scenes/theatre.js":"./scenes/theatre.js?v=1831a177","./scenes/personnages.js":"./scenes/personnages.js?v=000f31d0","./scenes/vallee.js":"./scenes/vallee.js?v=3a43949b","./scenes/vie.js":"./scenes/vie.js?v=111c4fbd","./scenes/bowling.js":"./scenes/bowling.js?v=2e530f0d","three":"./three/three.module.min.js","three/addons/":"./three/"}}</script>
-<link rel="preload" as="font" type="font/woff2" crossorigin href="polices/instrument-sans.woff2"><link rel="modulepreload" href="three/three.module.min.js"><link rel="modulepreload" href="three/three.core.min.js"><link rel="modulepreload" href="boo.js?v=13c2a42b"><link rel="modulepreload" href="famille.js?v=861ca8e3"><link rel="modulepreload" href="gamme.js?v=e371d1c0"><link rel="modulepreload" href="recit.js?v=0e54e4a8"><link rel="modulepreload" href="ecran.js?v=30e001a0">
+<script type="importmap">{"imports":{"./boo.js":"./boo.js?v=13c2a42b","./ecran.js":"./ecran.js?v=f3baefb5","./vrai-ecran.js":"./vrai-ecran.js?v=a3068256","./recit.js":"./recit.js?v=0e54e4a8","./defilement.js":"./defilement.js?v=b71b1de4","./famille.js":"./famille.js?v=861ca8e3","./gamme.js":"./gamme.js?v=e371d1c0","./cadence.js":"./cadence.js?v=6a12164a","./histoire.js":"./histoire.js?v=17a7f68d","./scenes/theatre.js":"./scenes/theatre.js?v=a56dab37","./scenes/personnages.js":"./scenes/personnages.js?v=000f31d0","./scenes/histoire.js":"./scenes/histoire.js?v=795ca39e","./scenes/vallee.js":"./scenes/vallee.js?v=3a43949b","./scenes/vie.js":"./scenes/vie.js?v=111c4fbd","./scenes/bowling.js":"./scenes/bowling.js?v=2e530f0d","three":"./three/three.module.min.js","three/addons/":"./three/"}}</script>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="polices/instrument-sans.woff2"><link rel="modulepreload" href="three/three.module.min.js"><link rel="modulepreload" href="three/three.core.min.js"><link rel="modulepreload" href="boo.js?v=13c2a42b"><link rel="modulepreload" href="famille.js?v=861ca8e3"><link rel="modulepreload" href="gamme.js?v=e371d1c0"><link rel="modulepreload" href="recit.js?v=0e54e4a8"><link rel="modulepreload" href="ecran.js?v=f3baefb5">
 <link rel="preload" as="fetch" crossorigin href="boo.glb.txt"><link rel="preload" as="fetch" crossorigin href="studio.hdr.txt">
 </head>
 <body>
@@ -358,7 +361,7 @@ br.tel{display:none}
   let attente = 0; const veille = setInterval(()=>{ const c = document.getElementById('charge'); if(!c||c.classList.contains('fini')) return clearInterval(veille); if(document.hidden) return; if(++attente<(dit?4:30)) return; clearInterval(veille); console.warn('Chargement interrompu :',dit||'trop long'); document.documentElement.classList.add('plat'); c.remove(); },1000); }
 history.scrollRestoration = 'manual';      // recharger la page la reprend du debut, au lieu de tomber au milieu du recit
 self.Charge = (() => {
-  const POIDS = {"total": 2790145, "programmes": {"boo.js": 47489, "ecran.js": 9024, "recit.js": 2267, "defilement.js": 5455, "famille.js": 8644, "gamme.js": 1688, "histoire.js": 6156, "histoire-atelier.js": 2034, "cadence.js": 1206, "theatre.js": 5611, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
+  const POIDS = {"total": 2784524, "programmes": {"boo.js": 47489, "ecran.js": 9333, "recit.js": 2267, "defilement.js": 5455, "famille.js": 8644, "gamme.js": 1688, "histoire.js": 1933, "cadence.js": 1206, "theatre.js": 5938, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
   const dedans = document.createElement('div'); dedans.append(...[...boite.children].map(n=>n.cloneNode(true))); jour.append(dedans); jour.ariaHidden = 'true'; boite.append(jour); const chiffres = boite.querySelectorAll('span');
   const avancer = p => { part = Math.max(part,Math.min(1,p)); boite.style.setProperty('--part',part); boite.setAttribute('aria-valuenow',Math.round(part*100)); minuteur ??= setInterval(compter,40); };
   const compter = () => { const but = Math.round(part*100); vu += Math.ceil((but-vu)/6); for(const c of chiffres) c.textContent = vu+'%'; if(vu>=but){ clearInterval(minuteur); minuteur = undefined; } };
@@ -387,7 +390,7 @@ self.Charge = (() => {
 <i id="comment"></i><i id="essai"></i>
 <div id="mur"><div id="ennui"><h2>Messages <br>got boring.</h2><picture><source media="(max-aspect-ratio:9/10)" srcset="ennui-tel.webp?v=fb61c63c" width="1200" height="2141"><img src="ennui-ordi.webp?v=21add59d" width="2400" height="1410" alt="A wall of grey message bubbles that all say ok. In the middle, one small blue Boo, with somebody waving on its screen"></picture>
 <p>You get a hundred a day, and keep none. There was a time when a letter could make your whole week. <mark>Boo brings that little rush back.</mark></p></div></div>
-<div id="histoire" data-sombre><div class="fenetre"><canvas role="img" aria-label="At a party, a girl types a message on her phone. One floor down, at night, someone is overwhelmed by their cooking. Boo buzzes on the table, and she is on its screen, saying what she wrote"></canvas>
+<div id="histoire" data-sombre><div class="fenetre"><picture><source media="(max-aspect-ratio:9/10)" srcset="histoire-tel.webp?v=6e694a14" width="900" height="1700"><img src="histoire-ordi.webp?v=b2b7ef3a" width="2160" height="1200" alt="" decoding="async"></picture><canvas role="img" aria-label="At a party, a girl types a message on her phone. One floor down, at night, someone is overwhelmed by their cooking. Boo buzzes on the table, and she is on its screen, saying what she wrote"></canvas>
 <div class="dit"><h2>You miss someone.</h2><p>Write to them from your phone, wherever you are.</p></div>
 <div class="dit"><h2>It goes to their Boo.</h2><p>No chat, no feed, no noise.</p></div>
 <div class="dit"><h2>Boo buzzes.</h2><p>On the table, in a pocket, in the middle of dinner.</p></div>
@@ -479,7 +482,7 @@ self.Charge = (() => {
 </section>
 </main>
 <footer data-sombre id="bowling" class="vue"><h2>One of them <br>is you.</h2><canvas aria-hidden="true"></canvas>
-<div class="liens"><a href="#comment">How it works</a><a href="#famille">Pick yours</a><a href="#technique">What’s inside</a><a href="#questions">Questions</a><a href="#recit">Back to top</a><p>Boo by Little Half <span class="version">V34</span></p></div>
+<div class="liens"><a href="#comment">How it works</a><a href="#famille">Pick yours</a><a href="#technique">What’s inside</a><a href="#questions">Questions</a><a href="#recit">Back to top</a><p>Boo by Little Half <span class="version">V35</span></p></div>
 </footer>
 <noscript><style>#charge{display:none}</style></noscript>
 <script>addEventListener('error',e=>{ if(e.target.tagName==='SCRIPT'){ document.documentElement.classList.add('plat'); Charge.abandonner(); } },true);</script>
@@ -595,11 +598,11 @@ let solVu = '', solOu = 1; const solTexte = h => { const cle = innerWidth+'x'+h;
 let doigts = 0, vus = 0, avant = -1, avancee = 0, dite = null;
 const FIN = SCENES.length-1, CONTE = 1+4.35, MONDE = CONTE+FIN+1;      // CONTE : la hauteur des messages ordinaires, puis de l'histoire (--conte), en ecrans
 PASSAGES.push(...['donner','toquer','secouer'].map(nom=>({ nom, l:CONTE+SCENES.findIndex(s=>s.nom===nom) }))); retenir();
-const histoire = creerHistoire($('#histoire'),{ nombre:104, calme, temps:[{ image:12, vie:[7,13,5,true] },{ image:32 },{ image:57, vie:[57,68,12] },{ image:103 }], textes:[[0,22],[27,45],[52,74],[90,103]], avant:1, apres:3.4 }), ennui = $('#ennui');
+const histoire = creerHistoire($('#histoire'),{ theatre:window.__theatre, calme, avant:1, apres:3.4 }), ennui = $('#ennui');
 const scenique = (y,h) => y<h?0:Math.max(1,y/h-CONTE);      // l'histoire cache Boo : il change de scene dessous
 function defiler(dt,reel=dt){
   const y = scrollY, h = plan.offsetHeight, l = y/h; if(l<2.2){ const d = Math.min(1,Math.max(0,l-1)); ennui.style.setProperty('--plonge',d.toFixed(4)); ennui.style.setProperty('--nuit',doux(d*1.9).toFixed(3)); } boo.hisser?.(l<1.2?Math.min(1,l)*1.25:0);
-  const couvert = histoire.animer(dt||.016)||y>=h-1&&y<h*2; if(boo===inerte) return; boo.cacher?.(couvert); plan.classList.toggle('couvert',couvert); const lu = Math.min(FIN,scenique(y,h)), but = Math.round(lu)+(lu-Math.round(lu))*.3, change = demenager(y,h)||couvert, bouge = y!==avant;
+  const couvert = histoire.animer()||y>=h-1&&y<h*2; if(boo===inerte) return; boo.cacher?.(couvert); plan.classList.toggle('couvert',couvert); const lu = Math.min(FIN,scenique(y,h)), but = Math.round(lu)+(lu-Math.round(lu))*.3, change = demenager(y,h)||couvert, bouge = y!==avant;
   const hier = avancee; avancee = dt&&!calme&&!change&&Math.abs(but-avancee)>.0005?avancee+(but-avancee)*(1-Math.exp(-dt*7)):but; const p = avancee, v = Math.round(p);
   if(v!==n){ n = v; arrivee = performance.now(); const nom = SCENES[n].nom, oui = !!GESTES[nom]; prise.classList.toggle('la',oui); geste.disabled = !oui; geste.ariaLabel = GESTES[nom]||''; if(nom!=='donner'){ appuie = false; if(n<1) don = 0, donne = false; } if(nom!=='toquer') coups = 0, boo.toquer(0); if(n>1) boo.attendre(); }
   if(dt){ if(n===1&&!donne){ don = Math.min(1,Math.max(0,don+(appuie?reel/2:-dt*.8))); if(don>=1) donne = true, appuie = auto = false, passer('donner'); } ouvert = Math.min(1,Math.max(0,ouvert+(coups>=3?dt/1.3:p<3?-dt*2:0))); boo.absorber(n===1?don:0,appuie||donne&&n===1,dt); }
