@@ -6,8 +6,10 @@ const GARDE = { ordi:[8,3,16], tel:[5,2,12] }, ELAN = .2, IPS = 30;      // GARD
 
 // ELAN : part d'ecran a faire defiler pour partir vers le temps fort suivant ; IPS : vitesse la plus grande, en images par seconde
 // temps : un temps fort par ecran de defilement, { image, vie:[de, a, vitesse, retour] } ; vie = les images rejouees sur place, en boucle ou en aller-retour. textes : les images entre lesquelles chaque phrase se lit
-export function creerHistoire(section, { nombre, temps, textes, calme }){
-  const toile = section.querySelector('canvas'), c = toile.getContext('2d',{ alpha:false }), blocs = [...section.querySelectorAll('.dit')];
+// apres : l'ecran, compte depuis son debut, ou elle s'efface sur place pour laisser voir la suite
+// avant : combien d'ecrans l'histoire attend, epinglee et transparente, avant de commencer ; elle apparait pendant ce temps
+export function creerHistoire(section, { nombre, temps, textes, calme, avant=0, apres=1/0 }){
+  const fenetre = section.querySelector('.fenetre'), toile = section.querySelector('canvas'), c = toile.getContext('2d',{ alpha:false }), blocs = [...section.querySelectorAll('.dit')];
   let dossier = '', arrivees = new Set, pretes = new Map, montree = -1, ici = 0, vitesse = 0, cran = 0, vie = 0, sens = 1, demande = '';
   const recevoir = m => { if(m.dossier!==dossier){ m.image?.close(); return; } if(m.arrivees){ for(const i of m.arrivees) arrivees.add(i); demande = ''; } else if(m.image){ pretes.get(m.i)?.close(); pretes.set(m.i,m.image); } };
   // Le Worker, ou le meme atelier dans la page si le navigateur le refuse
@@ -27,9 +29,9 @@ export function creerHistoire(section, { nombre, temps, textes, calme }){
     // Appelee a chaque image de la page. Rend vrai si l'histoire couvre tout l'ecran.
     animer(dt){
       const b = section.getBoundingClientRect(), h = toile.clientHeight; if(b.bottom<0) return false; if(b.top>h){ if(pres) demander(0,temps[0].vie); return false; }
-      const l = Math.min(temps.length-1,Math.max(0,-b.top/h)); while(cran<temps.length-1&&l>cran+ELAN) cran++; while(cran>0&&l<cran-ELAN) cran--;
-      const la = temps[cran], suivant = temps[Math.min(temps.length-1,Math.max(0,cran+Math.sign(l-cran)))], but = b.top>h*.45?0:la.image+(suivant.image-la.image)*Math.min(ELAN,Math.abs(l-cran))*.35, reste = but-ici;
-      if(calme||b.top>h*.9){ ici = but; vitesse = 0; } else { const max = Math.max(IPS,Math.abs(reste)*.9); vitesse += (reste*16-vitesse*8)*dt; vitesse = Math.max(-max,Math.min(max,vitesse)); ici = Math.max(0,Math.min(nombre-1,ici+vitesse*dt)); }
+      const brut = -b.top/h-avant, l = Math.min(temps.length-1,Math.max(0,brut)); const v = Math.min(1,Math.max(0,(brut+.62)/.55),Math.max(0,1-(brut-apres)/.6)); fenetre.style.opacity = v>=1?.999:v*v*(3-2*v); fenetre.style.visibility = v?'':'hidden'; while(cran<temps.length-1&&l>cran+ELAN) cran++; while(cran>0&&l<cran-ELAN) cran--;
+      const la = temps[cran], suivant = temps[Math.min(temps.length-1,Math.max(0,cran+Math.sign(l-cran)))], but = brut<-.3?0:la.image+(suivant.image-la.image)*Math.min(ELAN,Math.abs(l-cran))*.35, reste = but-ici;
+      if(calme||brut<-.95){ ici = but; vitesse = 0; } else { const max = Math.max(IPS,Math.abs(reste)*.9); vitesse += (reste*16-vitesse*8)*dt; vitesse = Math.max(-max,Math.min(max,vitesse)); ici = Math.max(0,Math.min(nombre-1,ici+vitesse*dt)); }
       // Au repos, la scene continue de vivre
       const repos = !calme&&la.vie&&Math.abs(l-cran)<ELAN*.6&&Math.abs(la.image-ici)<1.2; vie = repos?vie+dt:0; let vue = ici;
       if(repos){ const [de,a,v,retour] = la.vie, n = a-de, x = la.image-de+vie*v; vue = retour?de+n-Math.abs((x%(2*n)+2*n)%(2*n)-n):de+x%n; }
@@ -37,6 +39,6 @@ export function creerHistoire(section, { nombre, temps, textes, calme }){
       // Une image pas encore ouverte n'arrete rien : on montre la plus proche parmi celles qui sont pretes
       const i = proche(image,pretes); if(i>=0&&i!==montree){ const im = pretes.get(i); if(toile.width!==im.width||toile.height!==im.height){ toile.width = im.width; toile.height = im.height; } c.drawImage(im,0,0); montree = i; }
       blocs.forEach((e,j)=>{ const [de,a] = textes[j]; e.style.opacity = Math.max(0,Math.min(1,j?(ici-de)/4:1,j<blocs.length-1?(a-ici)/4:1)); });
-      return b.top<=0&&b.bottom>=h;
+      return brut>=0&&brut<=apres;
     } };
 }

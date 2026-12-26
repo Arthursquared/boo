@@ -4,6 +4,7 @@
 // La scene porte ses propres tons (AgX, comme les decors) : le moteur garde les siens, il lui suffit d'une exposition de b.exposition et des ombres activees.
 //   b.toucher(x, y)  de -1 a 1 : un ami touche saute de joie ; ailleurs, tous acclament. b.viser(x, y) dit s'il y a quelqu'un sous la souris.
 // La scene avance avec dt, jamais avec t : si l'ordinateur bafouille, l'action ralentit au lieu de sauter. t ne sert qu'a la premiere image ; b.caler() pour repartir d'un autre t.
+// Les pieds commandent : chaque pied pose tient sa place au sol, et la jambe suit (marcherSur). Pour changer une marche ou une danse, changer la liste des pas (PAS).
 // Pour rester legere : l'ombre et le reflet, flous tous les deux, se contentent de « doublures » (quilles et corps simplifies, voir doubler). A l'image, on voit les vrais.
 // La scene ne touche ni a la page, ni au doigt, ni au defilement.
 // Reperes : x a droite, y en haut, z vers nous. Les quilles sont en z = 0, les joueurs arrivent du fond (z = -11). Un personnage mesure 3,1.
@@ -22,7 +23,8 @@ const COULEURS = ['#C22A20','#C22A20','#3A5F9E','#E3B02F'];
 const HABITUES = ['chignon','afro','frange','boucles'];
 const JOUEURS = [ {}, { nom:'boucles', x:-5.39, z:-14.05, dos:.22 }, { nom:'frange', x:5.29, z:-14.05, dos:-.24, debout:'saute' }, { nom:'afro', x:-3.41, z:-13.55, dos:.20, debout:'applaudit' } ];
 // La boucle, en secondes. Elle finit exactement comme elle commence
-const TOUR = 9.6, M = { elan:.35, lache:2.2, reaction:3.3, fete:5.1, quilles:5.7, range:5.8, prise:6.9, avance:7.25, repart:7.6, rentre:7.7, place:9.1 };
+const TOUR = 10.65, M = { elan:.35, lache:2.2, reaction:3.3, saute:3.42, danse:4.72, fete:5.9, quilles:6.3, range:6.42, prise:7.85, avance:8.2, repart:8.55, rentre:8.65, place:10.15 };
+const SAUT = .65, TEMPS = .29;                                        // la duree d'un saut ; celle d'un temps de danse, donc d'un pas
 
 function lire(T, tampon){
   const n = new DataView(tampon).getUint32(0,true), e = JSON.parse(new TextDecoder().decode(new Uint8Array(tampon,4,n))), d = 4+n, lots = {};
@@ -102,19 +104,38 @@ export async function creer({ T, charger, personnages }){
   const siege = .88, vus = new Map;
   JOUEURS.forEach((j,i)=>{ const quoi = j.nom||personnages.noms.find(n=>!HABITUES.includes(n))||'chignon', p = personnages.creer(quoi,null,petit), g = new T.Group; p.objet.scale.setScalar(E); g.add(p.objet); scene.add(g);
     p.objet.traverse(o=>{ if(!o.isMesh) return; if(!vus.has(o.material)){ const m = o.material.clone(); m.onBeforeCompile = o.material.onBeforeCompile; vus.set(o.material,eclairer(m,{ cle:'gens' })); } o.material = vus.get(o.material); });
-    joueurs.push({ ...j, quoi, rang:i, p, g, hanche:p.os.hanches.position.y*E, leve:0, cap:0, cou:0, tangage:0, joie:-9 }); });
+    joueurs.push({ ...j, quoi, rang:i, p, g, hanche:p.os.hanches.position.y*E, bassin:p.os.hanches.position.y, leve:0, cap:0, cou:0, tangage:0, joie:-9 }); });
   // Les doublures des joueurs : le meme squelette, un corps trois fois plus simple ; leur visage ne se voit pas dans le reflet
   const vraiCorps = o => { let c; o.traverse(m=>{ if(m.isSkinnedMesh) c = m; }); return c; };
   for(const j of joueurs){ const c = j.corps = vraiCorps(j.p.objet); j.p.objet.traverse(o=>{ if(o.isMesh&&o!==c) visages.push(o); }); if(!petit){ const f = new T.SkinnedMesh(vraiCorps(personnages.creer(j.quoi,null,true).objet).geometry,absent); doubler(c,f); f.bind(c.skeleton,c.bindMatrix); } }
+  // Le repere d'un segment de jambe au repos : le long de l'os, et vers l'avant
+  function base(r,le,sortie){ return sortie.makeBasis(r,le,new T.Vector3().crossVectors(r,le)); }
+  function repere(os){ const le = os.clone().normalize(), av = new T.Vector3(0,0,1).addScaledVector(le,-le.z).normalize(); return new T.Quaternion().setFromRotationMatrix(base(new T.Vector3().crossVectors(le,av),le,new T.Matrix4)).invert(); }
   // Les points extremes des pieds et des bas de pantalon, dans le repere de leur os : de quoi savoir a chaque image si quelqu'un s'enfonce dans le sol
   const SENS = []; for(let x=-1;x<2;x++) for(let y=-1;y<2;y++) for(let z=-1;z<2;z++) if(x||y||z) SENS.push(new T.Vector3(x,y,z));
   for(const j of joueurs){ const corps = j.corps; const { position:P, skinIndex:I, skinWeight:W } = corps.geometry.attributes; j.semelles = [];
     for(const nom of ['piedG','piedD','tibiaG','tibiaD']){ const n = corps.skeleton.bones.indexOf(j.p.os[nom]), loin = SENS.map(()=>-1e9), pts = SENS.map(()=>new T.Vector3), v = new T.Vector3;
       for(let i=0;i<P.count;i++){ let w = 0; for(let k=0;k<4;k++) if(I.getComponent(i,k)===n) w += W.getComponent(i,k); if(w<.6) continue; v.fromBufferAttribute(P,i).applyMatrix4(corps.skeleton.boneInverses[n]); SENS.forEach((d,k)=>{ const q = v.dot(d); if(q>loin[k]) loin[k] = q, pts[k].copy(v); }); }
-      j.semelles.push({ os:j.p.os[nom], pts:pts.filter((_,k)=>loin[k]>-1e9) }); } }
+      j.semelles.push({ os:j.p.os[nom], pts:pts.filter((_,k)=>loin[k]>-1e9) }); }
+    j.jambes = ['G','D'].map((c,i)=>{ const { cuisse, tibia, pied } = { cuisse:j.p.os['cuisse'+c], tibia:j.p.os['tibia'+c], pied:j.p.os['pied'+c] }, pts = j.semelles[i].pts, y = min(...pts.map(v=>v.y)), z0 = min(...pts.map(v=>v.z)), z1 = max(...pts.map(v=>v.z));
+      return { cuisse, tibia, pied, pts, a:tibia.position.length()*E, b:pied.position.length()*E, haut:repere(tibia.position), bas:repere(pied.position), talon:new T.Vector3(0,y,z0), pointe:new T.Vector3(0,y,entre(z0,z1,.72)) }; }); }
   const pas = new T.Vector3;
-  // Pose le personnage sur le sol. colle : 0, on le remonte seulement s'il s'enfonce ; 1, son pied le plus bas touche toujours le sol
-  function poser(j,colle = 0){ j.g.updateMatrixWorld(true); let bas = 1e9; for(const { os, pts } of j.semelles) for(const v of pts) bas = min(bas,pas.copy(v).applyMatrix4(os.matrixWorld).y); const sol = j.g.position.z<-12.4?.02:0, creux = sol-bas; j.g.position.y += creux>0?creux:creux*colle; }
+  const solEn = z => z<-12.4?.02:0;                                     // la moquette est un peu plus haute que le parquet
+  // Les jambes suivent les pieds, jamais l'inverse. Un pied : { x, z, cap, haut, pointe } ; haut : au-dessus du sol ; pointe : positif, le talon se leve, negatif, il tape du talon.
+  // La semelle est posee au millimetre, le bassin descend si une jambe est trop courte. poids : 0, la jambe reste comme elle est (assis) ; 1, le pied est exactement a sa place
+  const Y = new T.Vector3(0,1,0), X = new T.Vector3(1,0,0), hanche = new T.Vector3, cheville = new T.Vector3, vers2 = new T.Vector3, avant2 = new T.Vector3, cote = new T.Vector3, os2 = new T.Vector3, qPied = new T.Quaternion, qBassin = new T.Quaternion, qHaut = new T.Quaternion, qBas = new T.Quaternion, qx = new T.Quaternion, mB = new T.Matrix4, buts = [0,1].map(()=>({ v:new T.Vector3, q:new T.Quaternion }));
+  function marcherSur(j,pieds,poids = 1){ const bassin = j.p.os.hanches; j.g.updateMatrixWorld(true); let trop = 0;
+    j.jambes.forEach((l,i)=>{ const p = pieds[i], but = buts[i], pivot = p.pointe>0?l.pointe:l.talon; but.q.setFromAxisAngle(Y,p.cap); cheville.copy(pivot).applyQuaternion(qx.setFromAxisAngle(X,p.pointe)); vers2.copy(pivot).sub(cheville).setY(0).applyQuaternion(but.q); but.q.multiply(qx); but.v.set(p.x+vers2.x*E,0,p.z+vers2.z*E);
+      if(poids<1){ l.pied.getWorldPosition(cheville); l.pied.getWorldQuaternion(qPied); but.q.slerpQuaternions(qPied,but.q.clone(),poids); but.v.x = entre(cheville.x,but.v.x,poids); but.v.z = entre(cheville.z,but.v.z,poids); }
+      let bas = 1e9; for(const v of l.pts) bas = min(bas,pas.copy(v).applyQuaternion(but.q).y); const pose = solEn(but.v.z)-bas*E; but.v.y = poids<1?max(pose,entre(cheville.y,pose+p.haut,poids)):pose+p.haut;
+      l.cuisse.getWorldPosition(hanche); const plat = hypot(hanche.x-but.v.x,hanche.z-but.v.z), long = (l.a+l.b)*.998; trop = max(trop,hanche.y-but.v.y-Math.sqrt(max(0,long*long-plat*plat))); });
+    if(trop>0){ bassin.position.y -= trop/E; bassin.updateMatrixWorld(true); } bassin.getWorldQuaternion(qBassin).invert();
+    j.jambes.forEach((l,i)=>{ const but = buts[i]; l.cuisse.getWorldPosition(hanche); vers2.copy(but.v).sub(hanche); const d = borne(vers2.length(),abs(l.a-l.b)+.01,(l.a+l.b)*.9995); vers2.normalize(); const c = j.cap+tour_(pieds[i].cap-j.cap)*.5;
+      avant2.set(sin(c),.0,cos(c)); avant2.addScaledVector(vers2,-avant2.dot(vers2)).normalize(); cote.crossVectors(vers2,avant2); const ca = borne((l.a*l.a+d*d-l.b*l.b)/(2*l.a*d),-1,1), sa = Math.sqrt(1-ca*ca);
+      os2.copy(vers2).multiplyScalar(ca).addScaledVector(avant2,sa); qHaut.setFromRotationMatrix(base(cote,os2,mB)).multiply(l.haut); os2.multiplyScalar(-l.a).addScaledVector(vers2,d).normalize(); qBas.setFromRotationMatrix(base(cote,os2,mB)).multiply(l.bas);
+      l.cuisse.quaternion.copy(qBassin).multiply(qHaut); l.tibia.quaternion.copy(qHaut).invert().multiply(qBas); l.pied.quaternion.copy(qBas).invert().multiply(but.q); }); poser(j); }
+  // Derniere securite : si un bas de pantalon s'enfonce encore, on remonte tout le monde d'un cheveu
+  function poser(j){ j.g.updateMatrixWorld(true); let creux = 0; for(const { os, pts } of j.semelles) for(const v of pts){ pas.copy(v).applyMatrix4(os.matrixWorld); creux = max(creux,solEn(pas.z)-pas.y); } j.g.position.y += creux; }
   const [lanceur,...amis] = joueurs;
 
   /* ---------- La partie ---------- */
@@ -125,8 +146,34 @@ export async function creer({ T, charger, personnages }){
   const p0 = new T.Vector3, p1 = new T.Vector3; lirePose(0,0,p0,q4); lirePose(8,0,p1,q4); const vx = (p1.x-p0.x)*30/8, vz = (p1.z-p0.z)*30/8, xLache = p0.x-vx*(p0.z-SOL)/vz;
   const DROITE = new T.Vector3(1,0,0), qB = new T.Quaternion, auSol = new T.Quaternion, enMain = new T.Quaternion; lirePose(0,0,p0,auSol); enMain.setFromAxisAngle(DROITE,(SOL-p0.z)/BOULE).multiply(auSol);
   const tSol = M.lache+.24, tChute = tSol+(p0.z-SOL)/vz, tImpact = tChute+.2;
-  const PISTE_X = xLache+.5, RATELIER = [PLATEAU[0]+1.05,-8.95];        // il tient la boule de la main droite, a gauche de l'image ; ou il se met pour la reprendre
+  const PISTE_X = xLache+.5, RATELIER = [PLATEAU[0]+1.05,-8.95], ECART = .36*E;        // il tient la boule de la main droite, a gauche de l'image ; ou il se met pour la reprendre
   const main = (j,cote,v) => { const o = j.p.os['main'+cote]; o.updateWorldMatrix(true,false); return v.set(0,-.30,.0).applyMatrix4(o.matrixWorld); }, mG = new T.Vector3, mD = new T.Vector3, tenue = new T.Vector3, cible = new T.Vector3, posB = new T.Vector3, depuis = new T.Vector3;
+
+  const elan = u => { const k = borne((u-M.elan)/(M.lache-M.elan-.05)); return k*k*(1.6-.6*k); };
+  /* ---------- Les pas. Un pied pose ne bouge plus tant qu'il n'est pas leve ---------- */
+  const marcheA = u => doux(M.range+.25,M.prise-.1,u), marcheB = u => doux(M.repart+.25,M.place,u);
+  // Ou est celui qui lance, et ou il va
+  const chemin = u => { if(u<M.range) return [PISTE_X,entre(DEPART,LACHE,elan(u)),0]; if(u<M.repart){ const k = marcheA(u); return [entre(PISTE_X,RATELIER[0],k),entre(LACHE,RATELIER[1],k),-PI/2]; }
+    const k = marcheB(u); return [entre(RATELIER[0],PISTE_X,k),entre(RATELIER[1],DEPART,k),k<.82?atan2(PISTE_X-RATELIER[0],DEPART-RATELIER[1]):0]; };
+  // Un pas : le pied c (0 gauche, 1 droite) quitte le sol a t0, se pose a t1. dx, dz : a cote de sa place ; pointe : pose sur la pointe ; saut : c'est un saut qui le porte
+  const PAS = [[],[]], pasVers = (c,t0,t1,u,{ dx=0, dz=0, haut=.085, pointe=0, ...reste } = {}) => { const [x,z,cap] = chemin(u), d = (c?1:-1)*ECART+dx; PAS[c].push({ t0, t1, x:x+d*cos(cap)+dz*sin(cap), z:z-d*sin(cap)+dz*cos(cap), cap, haut, pointe, ...reste }); };
+  const marche = (t0,t1,n,c) => { const d = (t1-t0)/n; for(let i=0;i<n;i++) pasVers((c+i)%2,t0+i*d,t0+(i+1)*d,i>n-3?t1:t0+(i+1.5)*d); };
+  for(const c of [0,1]) pasVers(c,-9,-8,0);
+  pasVers(0,.46,.86,1.0); pasVers(1,.88,1.24,1.4); pasVers(0,1.26,1.56,1.72); pasVers(1,1.6,2.0,3,{ dz:.05 }); pasVers(1,2.0,2.45,3,{ dz:.27, haut:0, glisse:true });   // l'elan : trois pas, puis la glissade, la seule fois ou un pied glisse
+  pasVers(0,1.82,2.3,3,{ dx:.27, dz:-.78, haut:.10, enLair:.13, pointe:.95 }); pasVers(0,2.78,3.12,3); pasVers(1,3.14,3.4,3);
+  { const danse = [[0,-.24,0],[1,-.17,.6],[1,.24,0],[0,.17,.6],[0,-.24,0],[1,-.17,.6]]; danse.forEach(([c,dx,pointe],i)=>pasVers(c,M.danse+i*TEMPS,M.danse+(i+.72)*TEMPS,3,{ dx, pointe, haut:pointe?.08:.13 })); }
+  marche(M.range+.06,M.prise-.05,6,0); pasVers(1,M.prise+.02,M.prise+.24,M.prise+.2,{ dz:-.24, haut:.06, enLair:.10, pointe:.95 }); pasVers(1,M.prise+.42,M.prise+.62,M.prise+.3,{ haut:.03 });   // elle prend la boule, un pied en l'air derriere elle
+  marche(M.repart+.12,M.place,6,1);
+  // Ou est le pied c a l'instant u ; ou : [x, z, cap] du corps
+  const lePied = (c,u,ou) => { const l = PAS[c]; let i = l.length-1; while(i&&l[i].t0>u) i--; const b = l[i], a = l[max(i-1,0)], k = borne((u-b.t0)/(b.t1-b.t0)), m = b.glisse?1-(1-k)**2:doux(0,1,k), loin = hypot(b.x-a.x,b.z-a.z), x = entre(a.x,b.x,m), z = entre(a.z,b.z,m), cap = a.cap+tour_(b.cap-a.cap)*m;
+    const derriere = (ou[0]-x)*sin(cap)+(ou[1]-z)*cos(cap), traine = borne((derriere-.10)*2.1,0,.8)*(1-entre(a.pointe,b.pointe,m)); 
+    return { x, z, cap, haut:b.haut*sin(PI*k)*borne(.5+loin*1.5,.6,1.3)+entre(a.enLair||0,b.enLair||0,m), pointe:entre(a.pointe,b.pointe,m)+traine-.32*borne(loin*1.6)*(b.pointe?0:1)*(b.glisse?0:1)*sin(PI*borne((k-.45)/.55)) }; };
+  // Un saut : d'abord plier, puis s'envoler, puis amortir. Rend [en l'air, plie]
+  const bond = q => q<=0||q>=1?[0,0]:[q>.27&&q<.8?sin(PI*(q-.27)/.53):0,q<.27?sin(PI*q/.27)*.8:q>.8?sin(PI*(q-.8)/.2)*.55:0];
+  const meler = (os,k,poses) => { if(k<=0) return; for(const [n,[x,y,z]] of Object.entries(poses)){ const r = os[n].rotation; r.set(entre(r.x,x,k),entre(r.y,y,k),entre(r.z,z,k)); } };
+  const deuxBras = (x,z,c,x2=x) => ({ brasG:[x,0,-z], avantG:[-c,0,0], brasD:[x2,0,z], avantD:[-c,0,0] });
+  const sauter = (j,k,v,plie) => { meler(j.p.os,k,{ ...deuxBras(-.15,2.3+.35*v-1.2*plie,.35), hanches:[.05*plie,0,0], tronc:[.14*plie-.06*v,0,0], cou:[-.12*v+.05*plie,0,0] }); j.p.os.hanches.position.y += k*(1.0*v-.42*plie); };
+  const envol = (p,v,c) => { p.haut += v*(c?.40:.45); p.pointe += v*(c?.55:.75); p.x += (c?1:-1)*.06*v*cos(p.cap); return p; };
 
   let horloge = 0, neuf = true, lachee = false;
   // Un personnage : son geste, sa place, son cap et son regard glissent toujours vers ce qu'on lui demande
@@ -140,22 +187,39 @@ export async function creer({ T, charger, personnages }){
     dt = borne(dt,0,.05); image++; horloge = neuf?t:horloge+dt; const tours = Math.floor(horloge/TOUR), brut = horloge-tours*TOUR, u = brut>=M.place?brut-TOUR:brut, f = (u-tChute)*30, roule = u>=tSol&&u<M.prise;
 
     // Celui qui lance : il s'elance, lache, saute de joie, va prendre la boule suivante juste a cote et revient se placer
-    { const range = doux(M.range+.25,M.prise-.1,u), retour = doux(M.repart+.25,M.place,u), os = lanceur.p.os; let x = PISTE_X, z = entre(DEPART,LACHE,elan(u)), cap = 0, geste = 'repos', regard = [xLache,.6,-3], porte = 1;
-      if(u>=M.reaction+.2){ geste = u<M.reaction+1.3?'saute':'danse'; regard = [0,1.6,4]; porte = 0; }
-      if(u>=M.range){ geste = 'marche'; cap = -PI/2; x = entre(PISTE_X,RATELIER[0],range); z = entre(LACHE,RATELIER[1],range); regard = [PLATEAU[0],.9,PLACES[0]]; if(range>=1) geste = 'repos'; }
+    { const os = lanceur.p.os, ou = chemin(u), [x,z,cap] = ou; let regard = [xLache,.6,-3], porte = 1;
+      if(u>=M.reaction+.2){ regard = [0,1.6,4]; porte = 0; }
+      if(u>=M.range) regard = [PLATEAU[0],.9,PLACES[0]];
       if(u>=M.prise) porte = doux(M.prise,M.prise+.5,u);
-      if(u>=M.repart){ geste = 'marche'; cap = retour<.82?atan2(PISTE_X-RATELIER[0],DEPART-RATELIER[1]):0; x = entre(RATELIER[0],PISTE_X,retour); z = entre(RATELIER[1],DEPART,retour); regard = [x+sin(cap)*5,2.3,z+cos(cap)*5]; }
+      if(u>=M.repart) regard = [x+sin(cap)*5,2.3,z+cos(cap)*5];
       if(roule&&u<M.reaction+.2) regard = [posB.x,.4,posB.z];
-      vivre(lanceur,dt,{ x, z, cap, geste, rire:u>tImpact+.1&&u<M.prise, regard });
+      const pieds = [lePied(0,u,ou),lePied(1,u,ou)], poids = u>M.elan&&u<M.reaction+.9?doux(M.elan,M.elan+.25,u)*(1-doux(M.reaction,M.reaction+.3,u)):0;
+      // Elle danse : le poids passe d'une jambe a l'autre, le bassin et les epaules suivent les pieds
+      const temps = (u-M.danse)/TEMPS, danse = doux(-.6,.5,temps)*(1-doux(5.9,7,temps)), cote_ = [[0,-1],[2,1],[4,-1]].reduce((w,[t,v])=>entre(w,v,doux(t-.1,t+1.1,temps)),0)*danse, rebond = sin(PI*borne(temps,0,6))**2;
+      const avance_ = p => (p.x-x)*sin(lanceur.cap)+(p.z-z)*cos(lanceur.cap), ecart = borne(avance_(pieds[0])-avance_(pieds[1]),-.8,.8), marche_ = max(doux(M.range+.1,M.range+.4,u)*(1-doux(M.prise-.25,M.prise,u)),doux(M.repart+.1,M.repart+.4,u)*(1-doux(M.place-.2,M.place+.1,u)));
+      const appui = borne((pieds[0].haut-pieds[1].haut)*6,-1,1)*.035*(1-poids);
+      vivre(lanceur,dt,{ x:x+.13*cote_+appui*cos(lanceur.cap), z:z-appui*sin(lanceur.cap), cap, geste:'repos', rire:u>tImpact+.1&&u<M.prise, regard });
+      os.hanches.position.y = lanceur.bassin-.035-danse*(.05+.05*rebond);
+      meler(os,marche_,{ ...deuxBras(.85*ecart,.14,.35,-.85*ecart), hanches:[.05,.20*ecart,0], tronc:[.05,-.34*ecart,0], cou:[-.06,.14*ecart,0] });
+      meler(os,danse,{ ...deuxBras(-.45+.35*cote_,.55+.12*rebond,1.5,-.45-.35*cote_), hanches:[0,.12*cote_,.09*cote_], tronc:[.02,-.16*cote_,-.17*cote_], cou:[-.04+.05*rebond,.10*cote_,.13*cote_] });
+      { const q = (u-M.saute)/SAUT, [v,plie] = bond(q<1?q:q-1), k = doux(-.15,.3,q)*(1-doux(1.75,2.1,q)); sauter(lanceur,k,v,plie); pieds.forEach((p,c)=>envol(p,v,c)); }
       if(porte&&!roule){ const k = porte*(u<M.prise?1-doux(M.elan,M.elan+.45,u):1), b = (o,x_,y_,z_) => o.rotation.set(entre(o.rotation.x,x_,k),entre(o.rotation.y,y_,k),entre(o.rotation.z,z_,k)); b(os.brasG,-.62,0,.10); b(os.avantG,-1.05,0,.34); b(os.brasD,-.62,0,-.10); b(os.avantD,-1.05,0,-.34); os.tronc.rotation.x += .22*sin(PI*borne(u-M.prise+.3)); }
-      const poids = u>M.elan&&u<M.reaction+.9?doux(M.elan,M.elan+.25,u)*(1-doux(M.reaction,M.reaction+.3,u)):0; if(poids) lancer(os,u,poids); regarder(lanceur); poser(lanceur,poids); tacher(64,x,z+.05,1.25,z<-12.4?.026:.006); }
+      if(poids) lancer(os,u,poids); regarder(lanceur); marcherSur(lanceur,pieds); tacher(64,x,z+.05,1.25,z<-12.4?.026:.006); }
 
     // Les amis : assis, ils suivent la boule ; au strike, ils applaudissent ou se levent
-    amis.forEach((j,i)=>{ const os = j.p.os, delai = .13*i, s = horloge-j.joie, fete = (u>tImpact+.12+delai&&u<M.fete+.5+delai)||(s>0&&s<1.6), haut = fete&&(j.debout||j.saute&&s<1.6);
-      j.leve = neuf?(haut?1:0):borne(j.leve+(haut?dt:-dt)*2.6); const k = j.leve, l = doux(0,1,k), suivi = u>=M.elan&&u<M.reaction+.6?[posB.x,.8,min(posB.z,-1)]:[lanceur.g.position.x,2.2,lanceur.g.position.z], leve = j.leve; j.leve = l;
-      vivre(j,dt,{ x:j.x, z:j.z+.8*l, cap:j.dos, geste:k>.5?(j.debout||'saute'):fete?'applaudit':'assis', rire:fete, regard:suivi }); j.leve = leve;
-      { const t9 = horloge*9+i, v = 1-l, a = j.balance = neuf?0:(j.balance||0)+((fete?.25:0)-(j.balance||0))*(1-exp(-dt*8)), plie = (o,x_) => o.rotation.set(entre(o.rotation.x,x_,v),o.rotation.y*(1-v),o.rotation.z*(1-v)); plie(os.cuisseG,-1.5); plie(os.cuisseD,-1.5); plie(os.tibiaG,1.45+a*sin(t9)); plie(os.tibiaD,1.45-a*sin(t9)); }
-      regarder(j); poser(j); tacher(65+i,j.x,j.z+entre(.25,.85,l),entre(1.5,1.25,l),.026); });
+    amis.forEach((j,i)=>{ const os = j.p.os, delai = .13*i, s = horloge-j.joie, fete = (u>tImpact+.12+delai&&u<M.fete+.5+delai)||(s>0&&s<1.6), bondit = j.debout==='saute'||(j.saute&&s<2.2);
+      const q = j.leve>0&&(j.leve>=1||j.bonds>0)?(j.bonds||0)+dt/SAUT:0, enVol = q%1>.05&&q%1<.9, elan_ = j.elan = neuf?0:borne((j.elan||0)+(bondit?dt:-dt)*4); j.bonds = q;    // un saut commence se finit toujours, avant de se rasseoir
+      const haut = (fete&&(j.debout||j.saute&&s<1.6))||(j.leve>=1&&bondit&&enVol); j.leve = neuf?(haut?1:0):borne(j.leve+(haut?dt:-dt)*2.6); const l = doux(0,1,j.leve), leve = j.leve, suivi = u>=M.elan&&u<M.reaction+.6?[posB.x,.8,min(posB.z,-1)]:[lanceur.g.position.x,2.2,lanceur.g.position.z];
+      // Debout, il tape du pied, puis change de jambe : le corps passe sur l'autre
+      j.temps = l>.6?(j.temps||0)+dt/.30:0; const b = j.temps%8, tape = de => { const f = b-de; return f>0&&f<4?abs(sin(PI*f/2))**1.5:0; }, cadre = doux(.6,1,l)*(1-doux(0,1,elan_)), gauche = tape(4)*cadre, droite = tape(0)*cadre;
+      j.appui = neuf?0:(j.appui||0)+(cadre*(b<4?-1:1)-(j.appui||0))*(1-exp(-dt*7)); const p_ = j.appui, X_ = j.x, Z_ = j.z+.8, pied = (c,tape_) => { const d = (c?1:-1)*(ECART+.02), genou = b%4>=2; return { x:X_+d*cos(j.dos), z:Z_-d*sin(j.dos), cap:j.dos+(c?.12:-.12), haut:genou?.13*tape_:0, pointe:(genou?.25:.55)*tape_ }; };
+      j.leve = l; vivre(j,dt,{ x:j.x+.075*p_*l*cos(j.dos), z:j.z+.8*l-.075*p_*l*sin(j.dos), cap:j.dos, geste:fete||leve>.5?'applaudit':'assis', rire:fete, regard:suivi }); j.leve = leve;
+      // Assis, les pieds ne touchent pas le sol : ils se balancent, chacun a son rythme
+      { const h = horloge+i*2.3, v = 1-l, a = j.balance = neuf?0:(j.balance||0)+((fete?1:0)-(j.balance||0))*(1-exp(-dt*6)), calme = 1-a, G_ = calme*(.20*sin(h*2.1)*(.55+.45*sin(h*.37)))+a*.34*sin(h*8.5), D_ = calme*(.17*sin(h*1.63+1.9)*(.55+.45*sin(h*.51+1)))+a*.34*sin(h*8.5+2.5), plie = (o,x_) => o.rotation.set(entre(o.rotation.x,x_,v),o.rotation.y*(1-v),o.rotation.z*(1-v));
+        plie(os.cuisseG,-1.5+.05*a*sin(h*8.5)); plie(os.cuisseD,-1.5+.05*a*sin(h*8.5+2.5)); plie(os.tibiaG,1.40+G_); plie(os.tibiaD,1.40+D_); plie(os.piedG,.05+.24*max(0,sin(h*3.1))*max(0,sin(h*.8))-.4*G_); plie(os.piedD,.05+.24*max(0,sin(h*3.1+1))*max(0,sin(h*.8+3.1))-.4*D_); }
+      os.hanches.position.y = j.bassin-l*(.05+.03*abs(sin(PI*j.temps/2))*cadre); meler(os,l*cadre,{ hanches:[0,.05*p_,.06*p_] }); os.tronc.rotation.z -= .09*p_*l; 
+      const pieds = [pied(0,gauche),pied(1,droite)]; if(q>0){ const [v,plie] = bond(q%1), k = doux(0,.25,q)*l*doux(0,1,elan_); sauter(j,k,v,plie); pieds.forEach((p,c)=>envol(p,v*k,c)); }
+      regarder(j); if(l>0) marcherSur(j,pieds,doux(0,.85,l)); else poser(j); tacher(65+i,j.x,j.z+entre(.25,.85,l),entre(1.5,1.25,l),.026); });
 
     // Les boules font la queue : elle lance celle qu'elle tient, prend la premiere, les autres avancent, et la lancee ressort du meuble en dernier. Rien n'est jamais remis en place
     const n = tours+(brut>=M.place?1:0), rang = k => boules[(((n+k)%4)+4)%4], B = rang(0), tenueB = u<M.prise?B:rang(1), file = z => qB.setFromAxisAngle(DROITE,z/BOULE);
@@ -178,17 +242,12 @@ export async function creer({ T, charger, personnages }){
     quilles.instanceMatrix.needsUpdate = taches.instanceMatrix.needsUpdate = true; neuf = false;
   }
   const HAUTEUR = new T.Vector3(0,1,0);
-  const elan = u => { const k = borne((u-M.elan)/(M.lache-M.elan-.05)); return k*k*(1.6-.6*k); };
   // L'elan : quatre pas, le bras descend, part loin derriere, puis lache la boule au ras du parquet et finit tres haut
   function lancer(os,u,poids){                                         // poids : de 1 a 0 quand la joie prend le dessus
     const k = (u-M.elan)/(M.lache-M.elan), fin = u-M.lache, piste = (pts,v) => { if(v<=pts[0][0]) return pts[0][1]; for(let i=1;i<pts.length;i++) if(v<=pts[i][0]) return entre(pts[i-1][1],pts[i][1],doux(pts[i-1][0],pts[i][0],v)); return pts.at(-1)[1]; };
-    const vifs = [os.hanches,os.tronc,os.cou,os.cuisseG,os.tibiaG,os.piedG,os.cuisseD,os.tibiaD,os.piedD,os.brasG,os.avantG,os.brasD,os.avantD], avant = vifs.map(o=>o.rotation.toArray()), h = os.hanches.position.y;
+    const vifs = [os.hanches,os.tronc,os.cou,os.brasG,os.avantG,os.brasD,os.avantD], avant = vifs.map(o=>o.rotation.toArray()), h = os.hanches.position.y;
     const apres = doux(.35,1.2,fin), reste = 1-apres;
-    // les pas, puis la grande fente glissee : jambe D devant pliee, jambe G croisee derriere
-    const f = borne(k/.80)*2*PI, pas = 1-doux(.66,.88,k), marche = p => ({ c:-.52*sin(p), g:.75*max(0,cos(p))**1.2+.10 }), a = marche(f), b = marche(f+PI), fente = doux(.68,.96,k)*reste;
-    os.cuisseG.rotation.set(a.c*pas+.62*fente,0,.26*fente); os.tibiaG.rotation.x = a.g*pas+.55*fente; os.piedG.rotation.x = -(a.c*.3+a.g*.2)*pas+.55*fente;
-    os.cuisseD.rotation.set(b.c*pas-1.02*fente,0,0); os.tibiaD.rotation.x = b.g*pas+1.22*fente; os.piedD.rotation.x = -(b.c*.3+b.g*.2)*pas-.38*fente;
-    os.hanches.position.y += -.62*fente+.07*abs(sin(f))*pas; os.hanches.rotation.set(.20*fente,0,0);
+    const fente = doux(.68,.96,k)*reste; os.hanches.position.y -= .55*fente; os.hanches.rotation.set(.20*fente,0,0);   // les jambes viennent des pas ; ici, le bassin descend dans la grande fente glissee
     os.tronc.rotation.x = piste([[0,0],[.35,.10],[.75,.42],[1,.40],[1.35,.12],[1.8,0]],k)*(1); os.cou.rotation.x = -os.tronc.rotation.x*.95-.22*fente;
     const br = piste([[0,-.62],[.22,-1.05],[.45,.15],[.72,1.28],[.80,1.32],[1,-.30],[1.16,-1.9],[1.45,-2.0],[1.95,0]],k), co = piste([[0,-1.05],[.22,-.55],[.42,-.05],[1,-.05],[1.2,-.15],[1.6,-.3],[1.95,-.16]],k), libre = doux(.10,.4,k)*reste;
     os.brasG.rotation.set(br-(k>.12&&k<1.6?os.tronc.rotation.x*.5:0),0,entre(.10,-.12,doux(.1,.4,k))-.38*doux(1.02,1.3,k)*reste); os.avantG.rotation.set(co,0,entre(.34,0,doux(.05,.3,k)));
@@ -206,5 +265,5 @@ export async function creer({ T, charger, personnages }){
   const rayon = new T.Raycaster, boite = new T.Box3, coin = new T.Vector3, sous = (x,y) => { rayon.setFromCamera({ x, y },camera); let mieux = null, loin = 1e9; for(const j of amis){ const o = j.g.position; boite.min.set(o.x-.65,o.y,o.z-.5); boite.max.set(o.x+.65,o.y+3.2,o.z+.5); if(rayon.ray.intersectBox(boite,coin)&&coin.distanceTo(camera.position)<loin) loin = coin.distanceTo(camera.position), mieux = j; } return mieux; };
   const toucher = (x,y) => { const j = sous(x,y); if(j){ j.joie = horloge; j.saute = true; } else amis.forEach((a,i)=>{ a.joie = horloge+.1*i; a.saute = false; }); };
   scene.background = new T.Color('#2b221d'); cadrer(16,9); await souffler(); animer(0,0); neuf = true;
-  return { scene, camera, cadrer, animer, caler:() => { neuf = true; }, exposition:1.5, immobile:4.6, toucher, viser:(x,y)=>!!sous(x,y) };
+  return { scene, camera, cadrer, animer, caler:() => { neuf = true; }, exposition:1.5, immobile:5.45, toucher, viser:(x,y)=>!!sous(x,y) };
 }
