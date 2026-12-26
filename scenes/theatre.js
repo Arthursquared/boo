@@ -1,20 +1,22 @@
 // Le theatre : fait vivre les scenes en 3D dans la page, avec le seul moteur du site (celui de boo.js).
 // Chaque scene est un module : creer({ T, charger, personnages, boo }) rend { scene, camera, cadrer(l,h), animer(t,dt), toucher?(x,y), viser?(x,y), exposition?, immobile? }, immobile = le moment montre si on a demande moins d'animations.
-// Elle est chargee a l'approche, calculee seulement quand on la voit, puis copiee dans la toile de sa section.
+// Elle est preparee d'avance, quand la page est calme (preparer), ou a l'approche si on va plus vite ; elle est calculee seulement quand on la voit, puis copiee dans la toile de sa section.
 import * as T from 'three';
 import { chargerPersonnages } from './personnages.js';
-const { min, max, round } = Math;
+import { creerCadence } from '../cadence.js';
+const { min, round } = Math;
+const TROUPE = ['mariniere','chignon','afro','frange','boucles'];      // tout le monde, charge une seule fois pour toutes les scenes
 
 export function creerTheatre(boo){
-  const { rendu, fichier } = boo, scenes = [], taille = new T.Vector2; const troupes = {}, fiches = {};
+  const { rendu, fichier } = boo, scenes = [], taille = new T.Vector2; let troupe;
   const lire = nom => fichier(nom,()=>{}), charger = nom => lire('scenes/'+nom+'.txt');
   // section : l'element qui porte la toile ; module : () => import(...)
-  function monter(section, module, noms){
-    const toile = section.querySelector('canvas'), c = toile.getContext('2d'), s = { vue:false, prete:false, sale:true }; scenes.push(s); let W = 0, H = 0, appelee = false;
+  function monter(section, module){
+    const toile = section.querySelector('canvas'), c = toile.getContext('2d'), s = { vue:false, prete:false, sale:true }; scenes.push(s); let W = 0, H = 0, appel; s.cadence = creerCadence(()=>{},{ de:innerWidth<700?2:1.6, plancher:1 });
     const mesurer = () => { W = toile.clientWidth; H = toile.clientHeight; s.sale = true; if(s.prete&&W&&H) s.piece.cadrer(W,H); };
-    const appeler = async () => { if(appelee) return; appelee = true; try { const p = await (troupes[noms||''] ??= chargerPersonnages(n=>fiches[n] ??= lire('gens/'+n+'.txt'),noms)); s.piece = await (await module()).creer({ T, charger, personnages:p, boo }); W = toile.clientWidth; H = toile.clientHeight; s.piece.cadrer(W,H); rendu.compileAsync&&await Promise.race([rendu.compileAsync(s.piece.scene,s.piece.camera).catch(()=>{}),new Promise(f=>setTimeout(f,5000))]); s.prete = true; } catch(e){ console.warn('Scene absente :',e.message); } };
-    new IntersectionObserver(([e])=>{ if(e.isIntersecting) appeler(); },{ rootMargin:'160% 0px' }).observe(section);
-    new IntersectionObserver(([e])=>{ s.vue = e.isIntersecting; }).observe(section);
+    s.appeler = () => appel ??= (async () => { try { const p = await (troupe ??= chargerPersonnages(n=>lire('gens/'+n+'.txt'),TROUPE)); s.piece = await (await module()).creer({ T, charger, personnages:p, boo }); W = toile.clientWidth||innerWidth; H = toile.clientHeight||innerHeight; s.piece.cadrer(W,H); rendu.compileAsync&&await Promise.race([rendu.compileAsync(s.piece.scene,s.piece.camera).catch(()=>{}),new Promise(f=>setTimeout(f,5000))]); s.prete = true; s.neuve = 2; } catch(e){ console.warn('Scene absente :',e.message); } })();
+    new IntersectionObserver(([e])=>{ if(e.isIntersecting) s.appeler(); },{ rootMargin:'160% 0px' }).observe(section);
+    new IntersectionObserver(([e])=>{ s.vue = e.intersectionRatio>.004; },{ threshold:[0,.005,.02] }).observe(section);
     new ResizeObserver(mesurer).observe(toile);
     section.addEventListener('click',e=>{ if(!s.prete||!s.piece.toucher) return; const b = toile.getBoundingClientRect(); s.piece.toucher((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2); });
     section.addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse'||!s.prete||!s.piece.viser) return; const b = toile.getBoundingClientRect(); section.style.cursor = s.piece.viser((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2)?'pointer':''; });
@@ -30,10 +32,11 @@ export function creerTheatre(boo){
     };
     return s;
   }
-  let finesse = innerWidth<700?2:1.6, lentes = 0, vues = 0;
   const ici = { monter, scenes,
-    // Rend vrai si une image a ete calculee.
-    animer(t,dt,calme){ let fait = false; for(const s of scenes){ if(!s.vue||!s.prete||calme&&!s.sale) continue; s.peindre(calme?s.piece.immobile||4:t/1000,dt,finesse); fait = true; }
-      if(fait&&!calme&&++vues>60){ if(dt>.028) lentes++; if(vues>140){ if(lentes>40) finesse = max(1,finesse*.82); vues = lentes = 0; } } return fait; } };
+    // Fabrique les scenes l'une apres l'autre, bien avant qu'on y arrive. calmer() rend une promesse : la page ne bouge plus
+    async preparer(calmer){ for(const s of scenes){ await calmer(); await s.appeler(); } },
+    // Rend vrai si une image a ete calculee. Une scene neuve est peinte deux fois sans qu'on la voie : la carte graphique recoit tout a ce moment-la, pas quand on arrive
+    animer(t,dt,calme,tranquille=true,ecart=dt*1000){ let fait = false; for(const s of scenes){ if(!s.prete) continue; if(!s.vue){ s.cadence.oublier(); if(s.neuve&&tranquille&&!fait){ s.neuve--; s.peindre(t/1000,.016,s.cadence.finesse); s.sale = true; fait = true; } continue; }
+        if(calme&&!s.sale) continue; s.neuve = 0; s.peindre(calme?s.piece.immobile||4:t/1000,dt,s.cadence.finesse); if(!calme) s.cadence.passer(ecart); fait = true; } return fait; } };
   return ici;
 }

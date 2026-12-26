@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { COQUES, CORDES, tenue } from './gamme.js';
 import { PX, PY, creerEcran, piocher, pret } from './ecran.js';
+import { creerCadence } from './cadence.js';
 import { creerFamille } from './famille.js';
 
 const { PI, sin, cos, abs, min, max, exp, round, hypot, floor } = Math;
@@ -122,7 +123,8 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const rendu = new T.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'high-performance' });
   const nettete = r => { rendu.setPixelRatio(r); rendu.transmissionResolutionScale = min(1,1.4/r); };      // ce qu'on voit a travers le plastique est flou : inutile de le calculer en pleine definition
-  nettete(min(devicePixelRatio||1,innerWidth<700?2.5:2)); rendu.toneMapping = T.NeutralToneMapping; rendu.toneMappingExposure = 1.02;
+  nettete(min(devicePixelRatio||1,2)); rendu.toneMapping = T.NeutralToneMapping; rendu.toneMappingExposure = 1.02;
+  rendu.debug.checkShaderErrors = false;      // demander s'il y a une erreur oblige la page a attendre la carte graphique
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFShadowMap; zone.append(rendu.domElement);
   const monde = new T.Scene, camera = new T.PerspectiveCamera(17,1,50,900); monde.background = new T.Color(fond);
   let octets = 0; const recu = n => surCharge?.(octets += n);
@@ -310,13 +312,13 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   }
   // Le navigateur a repris la carte graphique (memoire, page en arriere-plan) : three renvoie tout, il ne manque que les reflets. La page ne se recharge pas
   rendu.domElement.addEventListener('webglcontextlost',e=>e.preventDefault()); rendu.domElement.addEventListener('webglcontextrestored',()=>{ refleter(); famille.refleter(monde.environment); taille = ''; cadrer(); });
-  let visible = true, cache = false; new IntersectionObserver(([e])=>{ visible = e.isIntersecting; }).observe(zone);
-  let avant = 0, lentes = 0, vues = 0, pair = false;
+  let visible = true, cache = false; new IntersectionObserver(([e])=>{ visible = e.intersectionRatio>.004; },{ threshold:[0,.005,.02] }).observe(zone);      // un bord qui touche a peine ne compte pas : l'aimant pose la page juste a la limite
+  let avant = 0, pair = false; const cadence = creerCadence(r=>{ nettete(r); cadrer(); },{ de:rendu.getPixelRatio(), plancher:min(rendu.getPixelRatio(),1.25) });
   let theatre = null;                  // les scenes de la page (theatre.js) : calculees avant Boo, avec le meme moteur
   const image3D = t => { requestAnimationFrame(image3D); const e = t-avant; avant = t;
-    theatre?.animer(t,min(.05,e/1000),calme);
-    if(famille.animer(min(.04,e/1000),enMouvement?.())) vues = lentes = 0; if(!visible||cache) return;
-    if(e<400&&++vues>40){ if(e>42) lentes++; if(vues>100){ const r = rendu.getPixelRatio(); if(lentes>30&&r>1.5&&!enMouvement?.()){ nettete(max(1.5,r*.85)); cadrer(); } vues = lentes = 0; } }   // telephone lent : un peu moins de pixels, jamais flou (30 images par seconde en economie d'energie, c'est normal)
+    theatre?.animer(t,min(.05,e/1000),calme,!enMouvement?.(),e);
+    if(famille.animer(min(.04,e/1000),enMouvement?.())||!visible||cache) cadence.oublier(); if(!visible||cache) return;
+    if(!enMouvement?.()) cadence.passer(e);
     avancer(t,min(.04,e/1000)); rendu.shadowMap.autoUpdate = pair = !pair; rendu.render(monde,camera); rendu.shadowMap.autoUpdate = true; };      // les ombres une image sur deux : invisible, et un tiers de triangles en moins
   // Les programmes de la carte graphique se fabriquent sans bloquer la page, quand le navigateur le permet
   cadrer(); surEtape?.(.2); if(rendu.compileAsync) await Promise.race([rendu.compileAsync(monde,camera).catch(()=>{}),new Promise(f=>setTimeout(f,6000))]); surEtape?.(.4);

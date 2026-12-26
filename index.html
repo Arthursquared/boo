@@ -276,7 +276,7 @@ br.tel{display:none}
   let attente = 0; const veille = setInterval(()=>{ const c = document.getElementById('charge'); if(!c||c.classList.contains('fini')) return clearInterval(veille); if(document.hidden) return; if(++attente<(dit?4:30)) return; clearInterval(veille); console.warn('Chargement interrompu :',dit||'trop long'); document.documentElement.classList.add('plat'); c.remove(); },1000); }
 history.scrollRestoration = 'manual';      // recharger la page la reprend du debut, au lieu de tomber au milieu du recit
 self.Charge = (() => {
-  const POIDS = {"total": 2776137, "programmes": {"boo.js": 45748, "ecran.js": 8175, "recit.js": 1766, "famille.js": 8108, "gamme.js": 1688, "histoire.js": 5684, "theatre.js": 4397, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
+  const POIDS = {"total": 2780261, "programmes": {"boo.js": 45902, "ecran.js": 8175, "recit.js": 1766, "famille.js": 8108, "gamme.js": 1688, "histoire.js": 5684, "histoire-atelier.js": 2034, "cadence.js": 1206, "theatre.js": 5127, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
   const dedans = document.createElement('div'); dedans.append(...[...boite.children].map(n=>n.cloneNode(true))); jour.append(dedans); jour.ariaHidden = 'true'; boite.append(jour); const chiffres = boite.querySelectorAll('span');
   const avancer = p => { part = Math.max(part,Math.min(1,p)); boite.style.setProperty('--part',part); boite.setAttribute('aria-valuenow',Math.round(part*100)); minuteur ??= setInterval(compter,40); };
   const compter = () => { const but = Math.round(part*100); vu += Math.ceil((but-vu)/6); for(const c of chiffres) c.textContent = vu+'%'; if(vu>=but){ clearInterval(minuteur); minuteur = undefined; } };
@@ -446,7 +446,7 @@ function acheter(coque){ if(coque!==boos[actif].coque) colorer(coque); $('#produ
 
 let colline = null;
 /* Les scenes en 3D : la vallee, le bowling. Le meme moteur que Boo ; sans 3D, l'image de la vallee reste, et le bowling s'efface */
-if(boo!==inerte){ const theatre = creerTheatre(boo); boo.theatre(theatre); colline = theatre.monter($('#monde'),()=>import('./scenes/vallee.js')); theatre.monter($('#bowling'),()=>import('./scenes/bowling.js'),['mariniere','afro','frange','boucles']); window.__theatre = theatre; }
+if(boo!==inerte){ const theatre = creerTheatre(boo); boo.theatre(theatre); colline = theatre.monter($('#monde'),()=>import('./scenes/vallee.js')); theatre.monter($('#bowling'),()=>import('./scenes/bowling.js')); window.__theatre = theatre; }
 
 /* Les gestes du recit */
 let auto = false, pose0 = -9e9, secoue = -9e9, don = 0, appuie = false, donne = false, coups = 0, ouvert = 0, parole = '', attente, n = 0;
@@ -542,8 +542,9 @@ for(const k of ['touchstart','touchend','touchcancel']) addEventListener(k,e=>{ 
 
 // Tout ce qui demande un gros calcul se fait ici, pas pendant qu'on fait defiler
 if(boo!==inerte&&!self.__essai){ poser(); boo.preparer(); Charge.preparer(.6); await new Promise(fini=>{ const suite = () => { const reste = boo.famille.avancer(2); Charge.preparer(.6+.4*(1-reste)); reste?requestAnimationFrame(suite):fini(); }; suite(); }); }
+const calmer = async () => { const t = performance.now(); do await new Promise(f=>setTimeout(f,150)); while(performance.now()-t<6000&&(doigts||performance.now()-dernierGeste<500)); };      // on attend que la page ne bouge plus, sans attendre toujours
 const debut = () => { racine.classList.add('la'); let pause; new ResizeObserver(()=>{ clearTimeout(pause); pause = setTimeout(poser,250); }).observe(toile); defiler(); };
-if(self.__essai){ Charge.abandonner(); debut(); self.__essai({ ...boo, poser }); } else if(boo!==inerte){ boo.demarrer(); debut(); Charge.finir(); }
+if(self.__essai){ Charge.abandonner(); debut(); self.__essai({ ...boo, poser }); } else if(boo!==inerte){ boo.demarrer(); debut(); Charge.finir(); window.__theatre?.preparer(calmer); }
 </script>
 </body>
 </html>
