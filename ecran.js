@@ -2,7 +2,7 @@
 export const PX = 244, PY = 180;
 const { PI, sin, min, max, floor, round, abs } = Math, borne = x => min(1,max(0,x)), doux = (a,b,x) => { x = borne((x-a)/(b-a)); return x*x*(3-2*x); };
 // Les lieux : trois poses par image, l'une sous l'autre (debout, la main a droite, la main a gauche). Changer de personne, c'est changer ces images
-const LIEUX = { collines:'collines-boucles', cafe:'cafe-boucles', rue:'rue-boucles', coin:'coin-boucles', parc:'parc-boucles', vide:'collines-vide', autreRue:'rue-lunettes', autresCollines:'collines-chignon' };
+const LIEUX = { collines:'collines-boucles', cafe:'cafe-boucles', rue:'rue-boucles', coin:'coin-boucles', parc:'parc-boucles', vide:'collines-vide', autreRue:'rue-boucles', autresCollines:'collines-chignon' };
 for(const l in LIEUX) LIEUX[l] = { image:LIEUX[l] };
 const mot = (lieu,dit) => ({ lieu:LIEUX[lieu], dit });
 // Tout ce que Boo dit sur le site, et ou

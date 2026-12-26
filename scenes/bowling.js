@@ -18,8 +18,8 @@ const souffler = () => new Promise(f=>setTimeout(f,30));             // la scene
 const COULEURS = ['#C22A20','#C22A20','#3A5F9E','#E3B02F'];
 // Le premier lance ; les autres ont leur siege (x, z) et regardent vers lui. debout : ce qu'il fait debout quand il s'enflamme, sinon il applaudit assis
 // Qui lance : la personne chargee en plus des quatre du site, s'il y en a une ; sinon « chignon »
-const HABITUES = ['chignon','lunettes','frange','boucles'];
-const JOUEURS = [ {}, { nom:'boucles', x:-5.39, z:-14.05, dos:.22 }, { nom:'frange', x:5.29, z:-14.05, dos:-.24, debout:'saute' }, { nom:'lunettes', x:-3.41, z:-13.55, dos:.20, debout:'applaudit' } ];
+const HABITUES = ['chignon','afro','frange','boucles'];
+const JOUEURS = [ {}, { nom:'boucles', x:-5.39, z:-14.05, dos:.22 }, { nom:'frange', x:5.29, z:-14.05, dos:-.24, debout:'saute' }, { nom:'afro', x:-3.41, z:-13.55, dos:.20, debout:'applaudit' } ];
 // La boucle, en secondes. Elle finit exactement comme elle commence
 const TOUR = 9.6, M = { elan:.35, lache:2.2, reaction:3.3, fete:5.1, quilles:5.7, range:5.8, prise:6.9, avance:7.25, repart:7.6, rentre:7.7, place:9.1 };
 

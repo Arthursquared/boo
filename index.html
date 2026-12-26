@@ -12,7 +12,7 @@
 @font-face{font-family:Instrument;src:url(polices/instrument-sans.woff2) format('woff2');font-weight:400 700;font-display:swap}
 /* --h : la hauteur de l'ecran. Au doigt, la page la fige au depart : les barres du navigateur qui vont et viennent ne deplacent plus rien.
    Une seule idee : la lumiere de la page est ce qu'on donne. Une police, calee a gauche. Trois tailles : --titre, --sous (sous-titres, choix), --lu (texte) */
-:root{--h:100svh;color-scheme:light;--jour:#f4f4f3;--gris:#6b6b69;--filet:1px solid rgb(0 0 0/.16);--m:clamp(20px,2.4vw,40px);--titre:clamp(56px,6.2vw,112px);--sous:clamp(22px,1.9vw,30px);--lu:17px;--bas:calc(var(--m) + env(safe-area-inset-bottom))}
+:root{--h:100svh;color-scheme:light;--jour:#f4f4f3;--gris:#6b6b69;--filet:1px solid rgb(0 0 0/.16);--m:clamp(20px,2.4vw,40px);--g:104px;--titre:clamp(56px,6.2vw,112px);--sous:clamp(22px,1.9vw,30px);--lu:17px;--bas:calc(var(--m) + env(safe-area-inset-bottom))}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:var(--jour);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{background:var(--jour);color:#000;font:400 var(--lu)/1.4 Instrument,"Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.008em;overflow-x:clip}
@@ -28,19 +28,22 @@ svg{display:block}
 .geant{display:block;font-weight:600;font-size:59vw;line-height:.74;letter-spacing:-.075em;margin-left:-.055em;padding-top:.03em;white-space:nowrap}
 
 /* La barre : elle s'efface quand on descend, elle revient des qu'on remonte */
-#barre{position:fixed;z-index:7;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) calc(var(--m) - 12px) 0;pointer-events:none;color:#000;transition:transform .32s cubic-bezier(.2,.7,.2,1),color .2s}
-#barre.sombre{color:#fff}
+#barre{position:fixed;z-index:7;inset:0 0 auto;display:flex;justify-content:flex-end;align-items:center;padding:calc(10px + env(safe-area-inset-top)) calc(var(--m) - 12px) 0;pointer-events:none;color:#000;transition:transform .32s cubic-bezier(.2,.7,.2,1),color .2s}
 #barre.cachee:not(:focus-within){transform:translateY(-110%)}
 #barre>*{pointer-events:auto}
-#ouvrir{width:48px;height:48px;display:grid;place-content:center;gap:7px}
-#ouvrir i{display:block;width:24px;height:2.5px;border-radius:2px;background:currentColor}
-.acheter{height:40px;padding:0 19px;margin-right:12px;border-radius:99px;display:flex;align-items:center;background:#f551c2;color:#000;font-weight:600;letter-spacing:-.02em;text-decoration:none;touch-action:manipulation}
-#menu{position:fixed;z-index:8;inset:0 auto 0 0;width:min(100%,460px);background:var(--jour);padding:calc(10px + env(safe-area-inset-top)) var(--m) var(--bas);display:flex;flex-direction:column;overflow:auto;transform:translateX(-101%);visibility:hidden;transition:transform .34s cubic-bezier(.2,.7,.2,1),visibility 0s .34s}
-#menu.ouvert{transform:none;visibility:visible;transition-delay:0s}
-#menu button{width:48px;height:48px;margin-left:-12px;font-size:38px;line-height:1;font-weight:400}
-#menu a{color:#000;text-decoration:none;font-weight:600;font-size:clamp(38px,3.4vw,52px);line-height:1;letter-spacing:-.045em;padding:11px 0;touch-action:manipulation}
-#menu a:first-of-type{margin-top:auto}
-@media(prefers-reduced-motion:reduce){#barre,#menu{transition:none}}
+.acheter{height:40px;padding:0 19px;margin-right:12px;border-radius:99px;display:flex;align-items:center;text-decoration:none}
+/* La navigation : quatre petites touches qui flottent, a gauche sur ordinateur, sous le pouce sur telephone. Celle ou l'on est a son dessin en noir */
+#nav{--touche:52px;position:fixed;z-index:7;left:22px;top:50%;transform:translateY(-50%);display:grid;gap:9px}
+#nav a{display:flex;align-items:center;width:max-content;height:var(--touche);border-radius:calc(var(--touche)*.34);background:rgb(231 231 229/.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:rgb(0 0 0/.4);text-decoration:none;font-weight:600;font-size:17px;letter-spacing:-.02em;touch-action:manipulation;transition:color .2s,transform .2s cubic-bezier(.2,.7,.2,1)}
+#nav svg{width:var(--touche);height:var(--touche);padding:calc(var(--touche)*.25);fill:currentColor;flex:none;transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+#nav .jour{fill:#e7e7e5}
+#nav span{max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .28s cubic-bezier(.2,.7,.2,1),padding .28s cubic-bezier(.2,.7,.2,1)}
+#nav a[aria-current]{color:#000}
+#nav a[aria-current] svg{transform:scale(1.12)}
+#nav a:active{transform:scale(.94)}
+@media(hover:hover){#nav a:hover{color:#000}#nav a:hover span{max-width:9em;padding-right:18px}}
+#nav a:focus-visible span{max-width:9em;padding-right:18px}
+@media(prefers-reduced-motion:reduce){#barre,#nav *{transition:none}}
 
 /* Le recit */
 /* Boo reste en place, les scenes passent */
@@ -51,12 +54,36 @@ svg{display:block}
 @media(pointer:coarse){#scene,.prise{touch-action:manipulation}}      /* au doigt, tout ce qu'on touche fait defiler */
 #scene canvas{display:block;width:100%;height:100%;opacity:0}
 .la #scene canvas{opacity:1}
-#texte{position:absolute;z-index:2;left:var(--m);bottom:var(--bas);width:44vw;pointer-events:none}
+#texte{position:absolute;z-index:4;left:var(--g);bottom:var(--bas);width:44vw;pointer-events:none}
 #texte h2{font-size:min(6.2vw,var(--h)*0.115)}
 #texte h2.long{font-size:min(4.3vw,var(--h)*0.08);line-height:1}
 #texte h2.nom{font-size:min(8.4vw,var(--h)*.17);line-height:.86;letter-spacing:-.055em;white-space:nowrap}
 #texte p{margin-top:.8em;font-weight:500;font-size:clamp(17px,1.5vw,22px);line-height:1.3;letter-spacing:-.015em}
 #texte p:empty{display:none}
+/* Ce qu'il faut faire : un vrai bouton, qui marche comme Boo. Il se remplit, ou se coche, a mesure du geste */
+.acheter,.consigne{background:#f551c2;color:#000;font-weight:600;letter-spacing:-.02em;touch-action:manipulation}
+.consigne{position:relative;display:inline-flex;align-items:center;gap:.7em;height:clamp(58px,5vw,72px);margin-top:26px;padding:0 1.35em 0 1.1em;border-radius:99px;overflow:hidden;font-size:clamp(21px,1.9vw,28px);white-space:nowrap;cursor:pointer;pointer-events:auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .18s cubic-bezier(.2,.7,.2,1)}
+.consigne[hidden]{display:none}
+.consigne:active{transform:scale(.97)}
+.consigne::before{content:"";position:absolute;inset:0;background:#ffd21f;transform-origin:0 50%;transform:scaleX(var(--fait,0))}
+.consigne>*{position:relative}
+.signe{display:flex;gap:.24em;font-size:.62em}
+.signe i{width:1em;height:1em;border-radius:50%;border:.17em solid}
+.signe i.oui{background:currentColor}
+.consigne[data-geste=donner] .signe i:nth-child(n+2),.consigne[data-geste=presser] .signe i:nth-child(n+2){display:none}
+.consigne[data-geste=secouer] .signe i{border-radius:0;border-width:0 .2em .2em 0;width:.62em;height:.62em;transform:rotate(-45deg)}
+.consigne[data-geste=secouer] .signe i:first-child{transform:rotate(135deg)}
+.consigne[data-geste=secouer] .signe i:nth-child(2){display:none}
+.consigne:is([data-geste=donner],[data-geste=presser]) .signe i{animation:appuyer 1.7s ease-in-out infinite}
+.consigne[data-geste=secouer] .signe{animation:remuer 1.3s ease-in-out infinite}
+.consigne.encore{animation:encore .5s cubic-bezier(.3,.7,.3,1)}
+@keyframes appuyer{0%,55%,100%{background:transparent}25%,40%{background:#000}}
+@keyframes remuer{0%,50%,100%{transform:none}12%,37%{transform:translateX(-.22em)}25%{transform:translateX(.22em)}}
+@keyframes encore{0%,100%{transform:none}20%{transform:translateX(-10px) scale(1.05)}45%{transform:translateX(9px) scale(1.06)}70%{transform:translateX(-5px) scale(1.03)}}
+@media(prefers-reduced-motion:reduce){.consigne,.consigne *{animation:none!important}}
+/* Tant qu'un geste n'est pas fait, la page s'arrete la : ce qui suit existe deja, mais n'est pas encore a portee de defilement */
+main.retenu~#bowling{display:none}
+main.retenu{overflow:clip;height:calc(var(--h)*var(--fin) + 100lvh)}
 .prise{position:absolute;inset:0;z-index:3;cursor:pointer;touch-action:pan-y;display:none}
 .prise.la{display:block}
 #geste{position:absolute;left:50%;bottom:4px;z-index:1;opacity:0;pointer-events:none}
@@ -80,20 +107,22 @@ svg{display:block}
 .vue canvas,.vue picture,.vue img{position:absolute;inset:0;width:100%;height:100%}
 .vue img{object-fit:cover}
 .vue.vivant picture{display:none}
-.vue h2,.vue p{position:absolute;left:var(--m);pointer-events:none}
-#monde{background:linear-gradient(#2566c8,#5d9be6 36%,#8fb9ea 58%)}
-#monde h2{top:calc(var(--m)*.7);font-size:min(11.3vw,var(--h)*.24);line-height:.86;letter-spacing:-.055em;white-space:nowrap}
+.vue h2,.vue p{position:absolute;left:var(--g);pointer-events:none}
+#colline{height:calc(var(--h)*1.9)}
+#monde{position:sticky;top:0;background:linear-gradient(#2566c8,#5d9be6 36%,#8fb9ea 58%)}
+#monde h2{top:calc(var(--m)*.7);font-size:min(10.2vw,var(--h)*.24);line-height:.86;letter-spacing:-.055em;white-space:nowrap}
 #monde p{bottom:var(--bas);max-width:15em;font-weight:600;font-size:var(--sous);line-height:1.12;letter-spacing:-.025em}
 #comment{position:absolute;top:var(--h)}
+#essai{position:absolute;top:calc(var(--h)*(1 + var(--conte)))}
 #bowling{background:#2b221d}
 #bowling h2{z-index:1;top:calc(var(--m)*1.1);font-size:min(6.9vw,var(--h)*.135);line-height:.9;letter-spacing:-.05em}
-#bowling .liens{position:absolute;z-index:1;left:calc(var(--m) + min(6.9vw,var(--h)*.135)*5.7);top:calc(var(--m)*1.1);display:grid;grid-template-columns:auto auto;column-gap:1.4em;justify-content:start;font-weight:600;font-size:clamp(17px,1.35vw,21px);line-height:1.2;letter-spacing:-.02em}
+#bowling .liens{position:absolute;z-index:1;left:calc(var(--g) + min(6.9vw,var(--h)*.135)*5.7);top:calc(var(--m)*1.1);display:grid;grid-template-columns:auto auto;column-gap:1.4em;justify-content:start;font-weight:600;font-size:clamp(17px,1.35vw,21px);line-height:1.2;letter-spacing:-.02em}
 #bowling a{color:inherit;text-decoration:none;padding:.3em 0;touch-action:manipulation}
 @media(hover:hover){#bowling a:hover{text-decoration:underline;text-underline-offset:4px}}
 #bowling .liens p{position:static;grid-column:1/-1;margin-top:.5em;font-weight:400}
 .plat #bowling canvas{display:none}
 /* Deux personnes : le jour pour qui donne, la nuit pour qui recoit */
-.gens{padding:clamp(72px,9vw,150px) var(--m)}
+.gens{padding:clamp(72px,9vw,150px) var(--m) clamp(72px,9vw,150px) var(--g)}
 .gens ol{list-style:none;margin-top:clamp(44px,6vw,96px);display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(20px,2.6vw,44px)}
 .entree{display:grid;grid-template-columns:repeat(4,1fr);column-gap:clamp(20px,2.6vw,44px);align-items:end}
 .entree h2{grid-column:span 2}
@@ -105,7 +134,7 @@ svg{display:block}
 
 #famille{position:relative;height:var(--h);min-height:480px;overflow:hidden}
 #famille canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
-#famille h2{position:relative;z-index:1;padding:var(--m);pointer-events:none}
+#famille h2{position:relative;z-index:1;padding:var(--m) var(--m) var(--m) var(--g);pointer-events:none}
 
 /* L'achat : Boo a gauche, les choix a droite, separes par des filets */
 #produit{display:grid;grid-template-columns:1fr 1fr;background:#fff}
@@ -147,7 +176,7 @@ svg{display:block}
 @media(hover:hover){#panier:hover{background:#000;color:#fff}.vues button:hover,.onglets button:hover{color:#000}}
 
 /* Ce qu'il y a dedans, et les questions */
-.page{padding:clamp(72px,9vw,150px) var(--m)}
+.page{padding:clamp(72px,9vw,150px) var(--m) clamp(72px,9vw,150px) var(--g)}
 .page+.page{padding-top:0;display:grid;grid-template-columns:1fr 1fr;gap:var(--m)}
 .fiche{margin-top:clamp(44px,6vw,96px);display:grid;grid-template-columns:repeat(4,1fr);column-gap:var(--m)}
 .fiche div{border-top:var(--filet);padding:12px 0 40px}
@@ -176,6 +205,10 @@ br.tel{display:none}
 /* Telephone */
 @media(max-aspect-ratio:9/10){
   :root{--titre:min(15vw,72px)}
+  :root{--g:var(--m);--bas:calc(82px + env(safe-area-inset-bottom))}
+  #nav{--touche:50px;left:50%;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);grid-auto-flow:column;gap:8px}
+  #nav span{display:none}
+  .consigne{margin-top:18px}
   #texte{width:auto;right:var(--m)}
   #texte h2{font-size:min(12.4vw,var(--h)*0.072)}
   #texte h2.nom{font-size:min(20.6vw,var(--h)*.125)}
@@ -191,6 +224,7 @@ br.tel{display:none}
   #bowling .liens{left:var(--m);top:calc(38px + min(15.4vw,var(--h)*.084)*1.85);font-size:17px;column-gap:2em}
   #monde h2{top:34px;font-size:min(20.5vw,var(--h)*.125)}
   .gens{padding-block:64px}
+  #bowling .liens{padding-bottom:0}
   .entree{display:block}
   .gens .entree p{margin-top:18px}
   .gens ol{grid-template-columns:1fr;gap:46px;margin-top:36px}
@@ -221,7 +255,7 @@ br.tel{display:none}
   summary{font-size:20px}
 }
 /* Sans 3D : une photo de Boo, et toute la page se lit quand meme */
-.plat #recit{height:auto}
+.plat :is(#recit,#colline){height:auto}
 .plat #histoire{position:relative;top:0}
 .plat :is(.prise,#geste,#famille,.vues){display:none}
 .plat #scene{z-index:1;background:url(boo.webp) center 45%/auto 62% no-repeat}
@@ -242,7 +276,7 @@ br.tel{display:none}
   let attente = 0; const veille = setInterval(()=>{ const c = document.getElementById('charge'); if(!c||c.classList.contains('fini')) return clearInterval(veille); if(document.hidden) return; if(++attente<(dit?4:30)) return; clearInterval(veille); console.warn('Chargement interrompu :',dit||'trop long'); document.documentElement.classList.add('plat'); c.remove(); },1000); }
 history.scrollRestoration = 'manual';      // recharger la page la reprend du debut, au lieu de tomber au milieu du recit
 self.Charge = (() => {
-  const POIDS = {"total": 2773439, "programmes": {"boo.js": 43937, "ecran.js": 8176, "recit.js": 1766, "famille.js": 8108, "gamme.js": 1688, "histoire.js": 4788, "theatre.js": 4397, "personnages.js": 10893, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
+  const POIDS = {"total": 2775241, "programmes": {"boo.js": 45748, "ecran.js": 8175, "recit.js": 1766, "famille.js": 8108, "gamme.js": 1688, "histoire.js": 4788, "theatre.js": 4397, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
   const dedans = document.createElement('div'); dedans.append(...[...boite.children].map(n=>n.cloneNode(true))); jour.append(dedans); jour.ariaHidden = 'true'; boite.append(jour); const chiffres = boite.querySelectorAll('span');
   const avancer = p => { part = Math.max(part,Math.min(1,p)); boite.style.setProperty('--part',part); boite.setAttribute('aria-valuenow',Math.round(part*100)); minuteur ??= setInterval(compter,40); };
   const compter = () => { const but = Math.round(part*100); vu += Math.ceil((but-vu)/6); for(const c of chiffres) c.textContent = vu+'%'; if(vu>=but){ clearInterval(minuteur); minuteur = undefined; } };
@@ -253,17 +287,22 @@ self.Charge = (() => {
     finir(){ avancer(1); setTimeout(()=>{ partir(); boite.classList.add('fini'); },650); } };
 })();
 </script>
-<nav id="barre" aria-label="Main"><button type="button" id="ouvrir" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button><a class="acheter" href="#produit">Buy</a></nav>
-<div id="menu"><button type="button" aria-label="Close">×</button><a href="#comment">How it works</a><a href="#famille">Pick yours</a><a href="#technique">What’s inside</a><a href="#questions">Questions</a></div>
+<nav id="nav" aria-label="Main">
+<a href="#recit" aria-label="Meet Boo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a3.1 3.1 0 0 1 3.1 3.1V5H16a4.6 4.6 0 0 1 4.6 4.6v8.8A4.6 4.6 0 0 1 16 23H8a4.6 4.6 0 0 1-4.6-4.6V9.6A4.6 4.6 0 0 1 8 5h.9V3.9A3.1 3.1 0 0 1 12 .8Zm0 1.8a1.3 1.3 0 0 0-1.3 1.3V5h2.6V3.9A1.3 1.3 0 0 0 12 2.6Z"/><g class="jour"><rect x="6.2" y="8" width="11.6" height="7" rx="1.6"/><circle cx="8.3" cy="18.6" r="1.4"/><circle cx="12" cy="18.6" r="1.4"/></g></svg><span>Meet Boo</span></a>
+<a href="#essai" aria-label="Try it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.4 3.5a2.1 2.1 0 0 1 4.2 0v6.2l5.3 1.1a3.1 3.1 0 0 1 2.4 3.5l-.7 4.6A4.4 4.4 0 0 1 15.3 23h-3.2a4.8 4.8 0 0 1-3.8-1.9L3.6 15a1.9 1.9 0 0 1 2.8-2.5l2 1.9Z"/></svg><span>Try it</span></a>
+<a href="#famille" aria-label="Pick yours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1a4.9 4.9 0 0 1 4.9 4.9V7h1.6a2 2 0 0 1 2 1.8l1 11.8A2.2 2.2 0 0 1 19.300 23H4.700a2.200 2.200 0 0 1-2.200-2.400l1-11.800A2 2 0 0 1 5.500 7h1.600V5.900A4.900 4.900 0 0 1 12 1Zm0 2.100a2.800 2.800 0 0 0-2.800 2.800V7h5.600V5.900A2.800 2.800 0 0 0 12 3.100Z"/></svg><span>Pick yours</span></a>
+<a href="#questions" aria-label="Questions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.200h10a5.200 5.200 0 0 1 5.200 5.200v5.800a5.200 5.200 0 0 1-5.200 5.200h-3.300l-4.500 4a.8.8 0 0 1-1.400-.6v-3.400H7a5.200 5.200 0 0 1-5.200-5.200V7.400A5.200 5.200 0 0 1 7 2.200Z"/><g class="jour"><circle cx="7.500" cy="10.300" r="1.350"/><circle cx="12" cy="10.300" r="1.350"/><circle cx="16.500" cy="10.300" r="1.350"/></g></svg><span>Questions</span></a>
+</nav>
+<div id="barre"><a class="acheter" href="#produit">Buy</a></div>
 <main>
 <section id="recit">
 <div id="plan">
 <div id="scene" role="img" aria-label="Boo, a small translucent object with a screen, two buttons and an aluminium dial, hanging from a cord"></div>
-<div id="texte" aria-live="polite"><h2 class="nom">Meet Boo</h2><p>A little piece of you, to keep.</p></div>
+<div id="texte" aria-live="polite"><h2 class="nom">Meet Boo</h2><p>A little piece of you, to keep.</p><label class="consigne" for="geste" hidden><span class="signe" aria-hidden="true"><i></i><i></i><i></i></span><span class="quoi"></span></label></div>
 <input type="checkbox" id="geste"><label class="prise" for="geste"></label>
 <ul id="reperes" aria-label="What is inside"><li data-couche="reglages" style="--rang:6.6">Dial, buttons</li><li data-couche="avant" style="--rang:5.6">Front shell</li><li data-couche="dalle" style="--rang:4.6">Screen</li><li data-couche="carte" style="--rang:3.6">Main board</li><li data-couche="batterie" style="--rang:2.6">Battery</li><li data-couche="dos" style="--rang:1.6">Back lights</li></ul>
 </div>
-<i id="comment"></i>
+<i id="comment"></i><i id="essai"></i>
 <div id="histoire" data-sombre><div class="fenetre"><canvas role="img" aria-label="At a party, a girl types a message on her phone. One floor down, at night, someone is overwhelmed by their cooking. Boo buzzes on the table, and she is on its screen, saying what she wrote"></canvas>
 <div class="dit"><h2>You miss someone.</h2><p>Write to them from your phone, wherever you are.</p></div>
 <div class="dit"><h2>It goes to their Boo.</h2><p>No chat, no feed, no noise.</p></div>
@@ -271,11 +310,13 @@ self.Charge = (() => {
 <div class="dit"><h2>One shake, and it’s you.</h2><p>The little you says it, in your voice.</p></div>
 </div></div>
 </section>
+<div id="colline">
 <section data-sombre id="monde" class="vue">
 <picture><source media="(max-aspect-ratio:9/10)" srcset="monde-tel.webp" width="900" height="1700"><img src="monde-ordi.webp" width="2160" height="1200" alt="A blue Boo on top of a green hill. Four little people stroll around it" loading="lazy" decoding="async"></picture>
 
 <h2>Someone <br class="tel">lives here.</h2><canvas aria-hidden="true"></canvas><p>Shake Boo, and they have something to tell you.</p>
 </section>
+</div>
 <div id="deux">
 <section class="gens"><div class="entree"><h2>You give it.</h2><p>Boo is a present for your partner. Before you wrap it, you put a little of yourself inside.</p></div><ol>
 <li><img src="etapes/relier.webp" width="720" height="792" alt="A phone next to Boo. The app asks who Boo is for" loading="lazy" decoding="async"><h3>Tap it with your phone</h3><p>Boo arrives empty. The app opens, and asks who it’s for.</p></li>
@@ -403,35 +444,63 @@ $$('.vues button').forEach((b,i)=>{ b.onclick = () => boo.voir(i); });
 { const b = $('#panier span'), texte = b.textContent; let fin; $('#panier').onclick = () => { b.textContent = 'Coming soon'; clearTimeout(fin); fin = setTimeout(()=>{ b.textContent = texte; },2600); }; }
 function acheter(coque){ if(coque!==boos[actif].coque) colorer(coque); $('#produit').scrollIntoView({ behavior:calme?'instant':'smooth' }); }
 
+let colline = null;
 /* Les scenes en 3D : la vallee, le bowling. Le meme moteur que Boo ; sans 3D, l'image de la vallee reste, et le bowling s'efface */
-if(boo!==inerte){ const theatre = creerTheatre(boo); boo.theatre(theatre); theatre.monter($('#monde'),()=>import('./scenes/vallee.js')); theatre.monter($('#bowling'),()=>import('./scenes/bowling.js'),['mariniere','lunettes','frange','boucles']); window.__theatre = theatre; }
+if(boo!==inerte){ const theatre = creerTheatre(boo); boo.theatre(theatre); colline = theatre.monter($('#monde'),()=>import('./scenes/vallee.js')); theatre.monter($('#bowling'),()=>import('./scenes/bowling.js'),['mariniere','afro','frange','boucles']); window.__theatre = theatre; }
 
 /* Les gestes du recit */
-let don = 0, appuie = false, donne = false, coups = 0, ouvert = 0, parole = '', attente, n = 0;
+let auto = false, pose0 = -9e9, secoue = -9e9, don = 0, appuie = false, donne = false, coups = 0, ouvert = 0, parole = '', attente, n = 0;
+// Le bouton sous le titre : le geste, ce qu'il dit, ou il en est (0 a 1), les coups deja donnes
+const CONSIGNES = { donner:()=>donne?null:['donner',appuie?'Keep holding':'Press and hold Boo',don], toquer:()=>coups>=3?null:['toquer',['Knock 3 times','Knock again','One more knock'][coups],0,coups], secouer:()=>parole===LETTRE?['presser','Press Boo',0]:parole?null:['secouer','Shake Boo',0] };
+let consigneDite = ''; const consigner = pret => { const [g='',mot='',fait=0,oui=0] = CONSIGNES[SCENES[n].nom]?.()||[]; consigne.style.setProperty('--fait',fait.toFixed(3)); boo.inviter?.(!pret?'':appuie?'':{ donner:'tenir' }[g]||g); const cle = g+mot; if(cle===consigneDite) return; consigneDite = cle; consigne.hidden = !g; if(g){ consigne.dataset.geste = g; $('.quoi').textContent = mot; $$('.signe i').forEach((e,i)=>e.classList.toggle('oui',i<oui)); } };
 // Pour chaque scene : le titre, puis la ligne dessous
-const PHRASES = { ouverture:()=>['Meet Boo','A little piece of you, to keep.'], donner:()=>donne?['You just moved in.','Your face, your voice, your words.']:appuie?['Keep holding.','A piece of you is going in.']:['Leave a piece of you.','Press and hold Boo.'], offrir:()=>['Now give it away.','Wrap it, and say nothing.'],
-  toquer:()=>coups>=3?(ouvert>.35?['It\u2019s you!']:['']):[['Someone\u2019s in there.','Knock on Boo.'],['Again.','Two more.'],['Once more.','They are coming.']][coups], secouer:()=>parole?[parole]:['Now shake it.','You say something. They never know what.'], ouvrir:()=>['Small outside. Full inside.','It all fits in about 5 cm.'] };
+const PHRASES = { ouverture:()=>['Meet Boo','A little piece of you, to keep.'], donner:()=>donne?['You just moved in.','Your face, your voice, your words.']:['Leave a piece of you.',''], offrir:()=>['Now give it away.','Wrap it, and say nothing.'],
+  toquer:()=>coups>=3?(ouvert>.35?['It\u2019s you!']:['']):[['Someone\u2019s in there.',''],['Again.',''],['Once more.','']][coups], secouer:()=>parole?[parole]:['Now shake it.',''], ouvrir:()=>['Small outside. Full inside.','It all fits in about 5 cm.'] };
+const LETTRE = 'You got something.';
 const GESTES = { donner:'Press and hold to leave a piece of you', toquer:'Knock on the door', secouer:'Shake Boo' }, geste = $('#geste'), prise = $('.prise');
-const toucher = { toquer(){ if(coups<3) boo.toquer(++coups); }, secouer(){ const dit = boo.reveiller(); clearTimeout(attente); parole = dit||'Now press.'; attente = setTimeout(()=>{ parole = ''; },dit?7000:9000); } };
+const toucher = { donner(){ if(performance.now()-pose0>1500&&!donne) appuie = auto = true; }, toquer(){ if(coups<3) boo.toquer(++coups); }, secouer(){ dire(boo.reveiller()); } }; const dire = dit => { clearTimeout(attente); if(dit) passer('secouer'); parole = dit||LETTRE; attente = setTimeout(()=>{ parole = ''; },dit?7000:9000); };
 geste.setAttribute('switch','');      // sur iPhone, seul un vrai interrupteur fait vibrer quand on le touche
-geste.onchange = () => toucher[SCENES[n].nom]?.();
-const lancer = () => { if(SCENES[n].nom==='donner'&&!donne){ appuie = true; navigator.vibrate?.(12); } }, lacher = () => { appuie = false; };
-prise.addEventListener('pointerdown',e=>{ if(e.isPrimary&&!e.button) lancer(); }); for(const k of ['pointerup','pointercancel','pointerleave']) prise.addEventListener(k,lacher);
+geste.onchange = () => { if(performance.now()-secoue<700) return; toucher[SCENES[n].nom]?.(); };
+const lancer = () => { if(SCENES[n].nom==='donner'&&!donne){ appuie = true; navigator.vibrate?.(12); } }, lacher = () => { if(!auto) appuie = false; }, consigne = $('.consigne');
+for(const o of [prise,consigne]){ o.addEventListener('pointerdown',e=>{ if(e.isPrimary&&!e.button){ pose0 = performance.now(); lancer(); } }); for(const k of ['pointerup','pointercancel','pointerleave']) o.addEventListener(k,()=>{ pose0 = performance.now(); lacher(); }); }
+// Le secouer pour de vrai : trois allers et retours, souris enfoncee ou doigt pose. On ecoute sans rien retenir, la page defile toujours
+{ let x = 0, sens = 0, tours = [], tenu = false, fait = false; const poser = v => { fait = false; tenu = SCENES[n].nom==='secouer'; x = v; sens = 0; tours = []; }, bouger = v => { if(!tenu||SCENES[n].nom!=='secouer') return; const dx = v-x, t = performance.now(); if(Math.abs(dx)<4) return; x = v; boo.agiter?.(Math.max(-40,Math.min(40,dx))); const s = Math.sign(dx); if(s!==sens){ sens = s; tours = [...tours,t].filter(v=>t-v<1100); if(tours.length>=4&&t-secoue>1500){ tours = []; secoue = t; fait = true; dire(boo.reveiller(t,true)); } } if(t-secoue<400) secoue = t; };
+  prise.addEventListener('mousedown',e=>poser(e.clientX)); addEventListener('mousemove',e=>bouger(e.clientX)); addEventListener('mouseup',()=>{ if(fait) secoue = performance.now(); tenu = false; });
+  prise.addEventListener('touchstart',e=>poser(e.touches[0].clientX),{ passive:true }); prise.addEventListener('touchmove',e=>bouger(e.touches[0].clientX),{ passive:true }); prise.addEventListener('touchend',()=>{ tenu = false; }); }
 geste.addEventListener('keydown',e=>{ if(e.key===' '&&!e.repeat) lancer(); }); geste.addEventListener('keyup',lacher); addEventListener('blur',lacher);
 plan.addEventListener('contextmenu',e=>e.preventDefault());
 plan.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse') boo.regarder(e.clientX/innerWidth*2-1,e.clientY/innerHeight*2-1); }); plan.addEventListener('pointerleave',()=>boo.regarder(0,0));
 
+/* Les passages : la page ne va pas plus loin tant qu'on n'a pas donne, toque, secoue, puis dit bonjour. Rien n'est bloque : la page est simplement plus courte, on remonte quand on veut,
+   et le menu, l'achat, le clavier ou un appareil sans 3D ouvrent tout d'un coup */
+const main = $('main'), PASSAGES = [], JEU = .1;       // JEU : ce qu'on peut encore pousser une fois arrete, pour sentir que ca resiste
+let libre = calme||boo===inerte||innerHeight<480||!CSS.supports('overflow','clip')||!!location.hash;
+const borne = () => libre||!PASSAGES.length?1/0:PASSAGES[0].l;
+const retenir = () => { const l = borne(); main.classList.toggle('retenu',l<1/0); if(l<1/0) main.style.setProperty('--fin',l+JEU); };
+const passer = nom => { const i = PASSAGES.findIndex(p=>p.nom===nom); if(i>=0){ PASSAGES.splice(i,1); retenir(); } }, liberer = () => { libre = true; retenir(); };
+const arrete = () => borne()<1/0&&scrollY/plan.offsetHeight>borne()-.12;
+let insiste = 0; const insister = () => { const t = performance.now(); if(!arrete()||t-insiste<900||t-arrivee<700||appuie) return; insiste = t; if(PASSAGES[0].nom==='monde') return saluer(); boo.insister(); consigne.classList.remove('encore'); void consigne.offsetWidth; consigne.classList.add('encore'); };
+let arrivee = 0, bonjour = false; const saluer = () => { if(bonjour) return; bonjour = true; colline?.piece?.saluer?.(); $('#monde p').textContent = 'Oh. They saw you.'; setTimeout(()=>passer('monde'),colline?.piece?2600:0); };
+addEventListener('wheel',e=>{ if(e.deltaY>0) insister(); },{ passive:true });
+{ let y = 0; addEventListener('touchstart',e=>{ y = e.touches[0].clientY; },{ passive:true }); addEventListener('touchmove',e=>{ if(y-e.touches[0].clientY>36) insister(); },{ passive:true }); }
+addEventListener('keydown',e=>{ if(!arrete()) return; if(['ArrowDown','PageDown','End'].includes(e.key)||e.key===' '&&e.target!==geste||e.key==='Tab'&&!e.shiftKey&&e.target===geste) liberer(); });
+document.addEventListener('click',e=>{ const a = e.target.closest?.('a[href^="#"]'), but = a&&document.getElementById(a.hash.slice(1)); if(but&&(but.getBoundingClientRect().top+scrollY)/plan.offsetHeight>borne()+.02) liberer(); },true);
+document.addEventListener('focusin',e=>{ if(borne()<1/0&&e.target!==geste&&main.contains(e.target)&&(e.target.getBoundingClientRect().top+scrollY)/plan.offsetHeight>borne()+1) liberer(); });
+
 /* Le defilement est celui du telephone : la page ne le touche jamais. C'est Boo qui est aimante, il glisse d'une scene a la suivante des qu'on a passe la moitie */
 let doigts = 0, avant = -1, avancee = 0, dite = null;
-const FIN = SCENES.length-1, CONTE = 4.35;      // CONTE : la hauteur de l'histoire en ecrans, comme --conte
+const FIN = SCENES.length-1, CONTE = 4.35, MONDE = CONTE+FIN+1;      // CONTE : la hauteur de l'histoire en ecrans, comme --conte
+PASSAGES.push(...['donner','toquer','secouer'].map(nom=>({ nom, l:CONTE+SCENES.findIndex(s=>s.nom===nom) })),{ nom:'monde', l:MONDE+.4 }); retenir();
 const histoire = creerHistoire($('#histoire'),{ nombre:104, calme, temps:[{ image:12, vie:[7,13,5,true] },{ image:32 },{ image:57, vie:[57,68,12] },{ image:103 }], textes:[[0,22],[27,45],[52,74],[90,103]] });
 const scenique = (y,h) => y<h?0:Math.max(1,y/h-CONTE);      // l'histoire cache Boo : il change de scene dessous
-function defiler(dt){
+function defiler(dt,reel=dt){
   const couvert = histoire.animer(dt||.016); if(boo===inerte) return; boo.cacher?.(couvert); plan.classList.toggle('couvert',couvert); const y = scrollY, h = plan.offsetHeight, lu = Math.min(FIN,scenique(y,h)), but = Math.round(lu)+(lu-Math.round(lu))*.3, change = demenager(y,h)||couvert, bouge = y!==avant;
   const hier = avancee; avancee = dt&&!calme&&!change&&Math.abs(but-avancee)>.0005?avancee+(but-avancee)*(1-Math.exp(-dt*7)):but; const p = avancee, v = Math.round(p);
-  if(v!==n){ n = v; const nom = SCENES[n].nom, oui = !!GESTES[nom]; prise.classList.toggle('la',oui); geste.disabled = !oui; geste.ariaLabel = GESTES[nom]||''; if(nom!=='donner'){ appuie = false; if(n<1) don = 0, donne = false; } if(nom!=='toquer') coups = 0, boo.toquer(0); if(nom!=='secouer') parole = '', clearTimeout(attente); }
-  if(dt){ if(n===1&&!donne){ don = Math.min(1,Math.max(0,don+(appuie?dt/2.8:-dt*.8))); if(don>=1) donne = true, appuie = false; } ouvert = Math.min(1,Math.max(0,ouvert+(coups>=3?dt/1.3:p<3?-dt*2:0))); boo.absorber(n===1?don:0,appuie||donne&&n===1,dt); }
+  if(v!==n){ n = v; arrivee = performance.now(); const nom = SCENES[n].nom, oui = !!GESTES[nom]; prise.classList.toggle('la',oui); geste.disabled = !oui; geste.ariaLabel = GESTES[nom]||''; if(nom!=='donner'){ appuie = false; if(n<1) don = 0, donne = false; } if(nom!=='toquer') coups = 0, boo.toquer(0); if(nom!=='secouer') parole = '', clearTimeout(attente); }
+  if(dt){ if(n===1&&!donne){ don = Math.min(1,Math.max(0,don+(appuie?reel/2:-dt*.8))); if(don>=1) donne = true, appuie = auto = false, passer('donner'); } ouvert = Math.min(1,Math.max(0,ouvert+(coups>=3?dt/1.3:p<3?-dt*2:0))); boo.absorber(n===1?don:0,appuie||donne&&n===1,dt); }
+  if(n===3&&coups>=3&&ouvert>.6) passer('toquer'); consigner(!surProduit&&!couvert&&Math.abs(p-n)<.2);
   if(!surProduit){ const q = p>.004?pose(p,large()):null; if(q){ if(donne&&p<2) q.nuit = Math.max(q.nuit,doux((p-.5)/.35)); if(donne&&p<=1.5) q.plein = 1; if(p>2.5&&p<3.5) q.nuit *= 1-doux(ouvert); if(coups>=3) q.ecran = 'revelation'; } if(q||bouge||hier!==p) boo.raconter(q,bouge?(y-Math.max(0,avant))*.005:0); }
+  { const m = y/h-MONDE; if(m>-1&&m<2){ colline?.piece?.approcher?.(doux(m/.8)); if(m>.12&&borne()===MONDE+.4) saluer(); } }
   avant = y; const x = PHRASES[SCENES[n].nom](), cle = x.join('|'); if(cle!==dite){ dite = cle; const [t,l=''] = x, h = $('#texte h2'); h.textContent = t; h.classList.toggle('nom',!n); h.classList.toggle('long',!!parole&&t.length>24); $('#texte p').textContent = l; }
   $('#texte').style.opacity = Math.min(1,Math.max(0,(.46-Math.abs(p-n))*5));      // le texte s'efface entre deux scenes, avec le doigt
   const nuit = !surProduit&&boo.nuit()>.4; if(nuit!==plan.classList.contains('nuit')){ plan.classList.toggle('nuit',nuit); document.body.style.background = racine.style.background = nuit?'#000':''; $('meta[name=theme-color]').content = nuit?'#000000':'#f4f4f3'; }
@@ -447,7 +516,7 @@ afficher();
 const noms = Object.fromEntries($$('#reperes li').map(l=>[l.dataset.couche,l]));
 let image = 0;
 function rythme(t){
-  requestAnimationFrame(rythme); const dt = Math.min(.05,Math.max(.001,(t-image)/1000)); image = t; defiler(dt); if(boo===inerte) return; 
+  requestAnimationFrame(rythme); const dt = Math.min(.05,Math.max(.001,(t-image)/1000)), reel = Math.min(.5,Math.max(.001,(t-image)/1000)); image = t; defiler(dt,reel); if(boo===inerte) return; 
   const montre = !surProduit&&!!SCENES[n].ouvert&&boo.ouverture()>.85; $('#reperes').classList.toggle('ici',montre); if(montre) for(const [k,x,y] of boo.reperes()){ noms[k].style.setProperty('--x',x+'px'); noms[k].style.setProperty('--y',y+'px'); }
 }
 requestAnimationFrame(rythme);
@@ -456,21 +525,19 @@ addEventListener('scroll',()=>{ dernierGeste = performance.now(); },{ passive:tr
 /* L'aimant : a la souris et au pave tactile, une petite poussee suffit, la page finit seule son chemin jusqu'au temps fort suivant.
    Elle ne part que quand on ne pousse plus, et un nouveau geste l'arrete aussitot : on n'est jamais coince. Au doigt, on ne touche pas au defilement, seule la scene est aimantee */
 if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!calme){
-  const TEMPS = [0,1,2,3,4,...SCENES.slice(1).map((_,i)=>CONTE+1+i),CONTE+FIN+1], POUSSEE = .05; let repos = 0, seul = false, minuteur, tenu = false;
+  const TEMPS = [0,1,2,3,4,...SCENES.slice(1).map((_,i)=>CONTE+1+i),MONDE], POUSSEE = .05; let repos = 0, seul = false, minuteur, tenu = false;
   const finir = () => { const h = plan.offsetHeight, l = scrollY/h; if(tenu||l>TEMPS.at(-1)-.02){ repos = l; seul = false; return; }
-    const sens = Math.sign(l-repos), i = TEMPS.findLastIndex(t=>t<=l+.004), a = TEMPS[i], b = TEMPS[i+1]??a; if(l-a<.008||seul){ if(l-a<.008){ repos = a; seul = false; return; } }
+    const sens = Math.sign(l-repos), i = TEMPS.findLastIndex(t=>t<=l+.004), a = TEMPS[i], b = Math.min(TEMPS[i+1]??a,Math.max(a,borne())); if(l-a<.008||seul){ if(l-a<.008){ repos = a; seul = false; return; } }
     const but = sens>=0?(l-a>POUSSEE?b:a):(b-l>POUSSEE?a:b); seul = true; repos = but; scrollTo({ top:Math.round(but*h), behavior:'smooth' }); };
   const attendre = () => { clearTimeout(minuteur); minuteur = setTimeout(finir,110); };
   addEventListener('scroll',attendre,{ passive:true }); addEventListener('wheel',()=>{ if(seul){ seul = false; repos = scrollY/plan.offsetHeight; } attendre(); },{ passive:true });
   addEventListener('mousedown',()=>{ tenu = true; }); addEventListener('mouseup',()=>{ tenu = false; attendre(); });
 }
 
-/* La barre et le menu */
-{ const barre = $('#barre'), menu = $('#menu'), sombres = $$('[data-sombre]'); let hier = 0;
-  const teinter = () => { barre.classList.toggle('sombre',sombres.some(s=>{ const b = s.getBoundingClientRect(); return b.top<34&&b.bottom>34; })||plan.classList.contains('nuit')&&plan.getBoundingClientRect().bottom>34); };
-  addEventListener('scroll',()=>{ const y = Math.max(0,scrollY); if(Math.abs(y-hier)>6||y<40){ barre.classList.toggle('cachee',y>hier&&y>=40); hier = y; } teinter(); },{ passive:true }); new MutationObserver(teinter).observe(plan,{ attributeFilter:['class'] });
-  const ouvrir = oui => { menu.classList.toggle('ouvert',oui); $('#ouvrir').ariaExpanded = oui; (oui?menu.querySelector('button'):$('#ouvrir')).focus({ preventScroll:true }); };
-  $('#ouvrir').onclick = () => ouvrir(true); menu.addEventListener('click',e=>{ if(e.target!==menu) ouvrir(false); }); addEventListener('keydown',e=>{ if(e.key==='Escape'&&menu.classList.contains('ouvert')) ouvrir(false); }); document.addEventListener('pointerdown',e=>{ if(menu.classList.contains('ouvert')&&!menu.contains(e.target)) ouvrir(false); }); }
+/* La barre et la navigation */
+{ const barre = $('#barre'), touches = $$('#nav a'), DEBUTS = ['#recit','#essai','#famille','#questions'].map($); let hier = 0, ici = -1;
+  const situer = () => { const m = innerHeight*.5; let i = 0; DEBUTS.forEach((e,k)=>{ if(e.getBoundingClientRect().top<=m) i = k; }); if(i!==ici){ ici = i; touches.forEach((t,k)=>k===i?t.setAttribute('aria-current','true'):t.removeAttribute('aria-current')); } };
+  addEventListener('scroll',()=>{ const y = Math.max(0,scrollY); if(Math.abs(y-hier)>6||y<40){ barre.classList.toggle('cachee',y>hier&&y>=40); hier = y; } situer(); },{ passive:true }); situer(); }
 for(const k of ['touchstart','touchend','touchcancel']) addEventListener(k,e=>{ doigts = e.touches.length; dernierGeste = performance.now(); },{ passive:true });
 
 // Tout ce qui demande un gros calcul se fait ici, pas pendant qu'on fait defiler

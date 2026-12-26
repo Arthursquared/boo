@@ -1,5 +1,5 @@
 // Les quatre personnages, en 3D legere, prets a vivre. Fabriques par sources/personnages/export.py, a partir de personnages-boo, jamais redessines ici.
-//   const gens = await chargerPersonnages(charger, ['chignon','lunettes','frange','boucles']);   charger(nom) rend un ArrayBuffer deja decompresse
+//   const gens = await chargerPersonnages(charger, ['chignon','afro','frange','boucles']);   charger(nom) rend un ArrayBuffer deja decompresse
 //   const p = gens.creer('chignon'); scene.add(p.objet);
 //   gens.creer('frange',{ haut:'#5E8C6A', bas:'#D9C7A8' })     la meme personne, habillee autrement ; un dernier « true » : trois fois plus legere, pour le fond ou le telephone
 //   p.faire('course'); p.vivre(t, dt);          le geste change en douceur ; vivre se rappelle a chaque image
@@ -9,7 +9,7 @@
 // Tourner un os autour de x : vers l'arriere si positif (cuisse, bras), le genou se plie en positif, le coude en negatif.
 import * as T from 'three';
 const { sin, cos, abs, max, min, PI, exp } = Math;
-export const NOMS = ['chignon','lunettes','frange','boucles'];
+export const NOMS = ['chignon','afro','frange','boucles'];
 export const TAILLE = 6.3;
 
 /* ---------- La matiere : une seule pour tout le monde. Couleur, brillance et ombre de contact sont rangees dans les sommets. ---------- */

@@ -12,11 +12,11 @@ const onde = (x,z,h) => h*sin(x*.045+1)*cos(z*.05+.4);
 // Les lieux. boo : [x, z, hauteur, cap]. gens : qui, geste, [x, z], cap. Chaque cadre : ordinateur, puis telephone (oeil, point vise, champ)
 export const LIEUX = {
   pre:{ relief:(x,z)=>bosse(x,z,-78,-120,60,48,20)+bosse(x,z,84,-135,64,50,24)+bosse(x,z,0,-250,150,60,17)+bosse(x,z,8,-46,34,26,3.2)+onde(x,z,.5), boo:[9,-44,11.5,-.2],
-    gens:[['chignon','coucou',[-13,-22],.25],['frange','assis',[21,-30],-.5],['boucles','danse',[-3,-38],.3],['lunettes','marche',[-31,-50],1.25]],
+    gens:[['chignon','coucou',[-13,-22],.25],['frange','assis',[21,-30],-.5],['boucles','danse',[-3,-38],.3],['afro','marche',[-31,-50],1.25]],
     arbres:[[-41,-46,1.15],[-54,-74,1.2],[43,-52,1.2],[60,-84,1.25]], ordi:[[0,11,86],[0,13.5,-10],24], tel:[[3,13,96],[4,17,-10],27], telGens:[[-4,-15],[15,-27],[0,-38],[-10,-54]], telArbres:[[-15,-80,1.1],[25,-86,1.15]] },
   // « La colline ». tours : la promenade de chaque marcheur, une boucle tranquille [centre x, centre z, rayon x, rayon z, depart]
   colline:{ relief:(x,z)=>bosse(x,z,14,-70,62,46,25)+bosse(x,z,-130,-190,90,60,14)+bosse(x,z,150,-200,80,60,18)+onde(x,z,.3), boo:[14,-68,12,-.12],
-    gens:[['chignon','coucou',[1,-64],.1],['boucles','marche',[-12,-52],1.35],['lunettes','marche',[-25,-46],1.35],['frange','assis',[33,-54],-.35]], tours:{ boucles:[-13,-53,8.5,3.5,4.1], lunettes:[-29,-45,8.5,4,5.2] }, telTours:{ boucles:[3,-42,4,2.4,4.1], lunettes:[13,-34,7.5,3.2,4.4] },
+    gens:[['chignon','coucou',[1,-64],.1],['boucles','marche',[-12,-52],1.35],['afro','marche',[-25,-46],1.35],['frange','assis',[33,-54],-.35]], tours:{ boucles:[-13,-53,8.5,3.5,4.1], afro:[-29,-45,8.5,4,5.2] }, telTours:{ boucles:[3,-42,4,2.4,4.1], afro:[13,-34,7.5,3.2,4.4] },
     arbres:[[-43,-62,1.25],[-61,-88,1.3],[61,-72,1.3]], ordi:[[0,12,92],[0,18.5,-20],24], tel:[[12,14,104],[13,24,-20],27], telGens:[[4,-60],[1,-44],[13,-34],[27,-50]], telArbres:[[-9,-88,1.1],[37,-94,1.2]] },
   banc:{ relief:(x,z)=>bosse(x,z,-60,-95,50,40,13)+bosse(x,z,62,-120,60,44,17)+onde(x,z,.35), banc:true, gens:[['boucles','assis',[-1.9,0],.1]],
     arbres:[[-17,-34,1.05],[19,-46,1.2]], ordi:[[0,6.4,33],[0,6.3,0],25], tel:[[0,5.6,31],[0,5.0,0],21], telArbres:[[-15,-36,1],[17,-48,1.15]] },
@@ -87,16 +87,21 @@ export async function creer({ T, personnages, boo }, LIEU = LIEUX.colline){
     for(const x of [-3.9,3.9]){ piece(.22,1.5,.22,x,.72,.7,fer); piece(.22,3.9,.22,x,1.9,-1.15,fer,-.1); piece(.22,.18,2.2,x,1.36,-.15,fer); } }
   soleil.target.position.set(bx*.5,0,bz*.7); soleil.position.add(soleil.target.position); Object.assign(soleil.shadow.camera,LIEU.banc?{ left:-34,right:34,top:26,bottom:-20,near:10,far:230 }:{ left:-75,right:75,top:46,bottom:-46,near:10,far:230 }); soleil.shadow.mapSize.set(petit?2048:4096,2048);
 
-  const oeil = new T.Vector3, vise = new T.Vector3, rayon = new T.Raycaster, boite = new T.Box3, coin = new T.Vector3; let maintenant = 0;
+  const oeil = new T.Vector3, vise = new T.Vector3, rayon = new T.Raycaster, boite = new T.Box3, coin = new T.Vector3; let maintenant = 0, fete = -99, but = 0, pres = 0;
   const secouer = t => { choc = t; phrase = t; geant.piocher(); };
   const sous = (x,y) => { rayon.setFromCamera({ x, y },camera); let mieux = null, loin = 1e9; for(const g of gens){ boite.min.set(-1.6,0,-1.6).add(g.p.objet.position); boite.max.set(1.6,6.6,1.6).add(g.p.objet.position); if(rayon.ray.intersectBox(boite,coin)){ const d = coin.distanceTo(camera.position); if(d<loin) loin = d, mieux = g; } }
     if(!mieux&&geant){ boite.min.set(bx-bh*.45,socle.position.y,bz-2); boite.max.set(bx+bh*.45,socle.position.y+bh,bz+2); if(rayon.ray.intersectBox(boite,coin)) mieux = 'boo'; } return mieux; };
-  return { scene, camera, gens, exposition:1.0, viser:(x,y)=>!!sous(x,y), toucher(x,y){ const q = sous(x,y); if(q==='boo') secouer(maintenant); else if(q&&q.geste!=='marche') q.joie = maintenant; },
+  return { scene, camera, gens, exposition:1.0,
+    // Boo tremble, et les quatre se tournent vers nous pour dire bonjour. approcher : 0 a 1, la camera s'avance avec le defilement
+    saluer(){ if(maintenant-fete<5) return; fete = maintenant; if(geant) secouer(maintenant); }, approcher(k){ but = min(1,max(0,k)); },
+     viser:(x,y)=>!!sous(x,y), toucher(x,y){ const q = sous(x,y); if(q==='boo') secouer(maintenant); else if(q&&q.geste!=='marche') q.joie = maintenant; },
     cadrer(l,h){ const [oe,vi,champ] = LIEU[petit?'tel':'ordi']; camera.aspect = l/h; camera.fov = champ; oeil.set(...oe); vise.set(...vi); camera.position.copy(oeil); camera.lookAt(vise); camera.updateProjectionMatrix(); },
-    animer(t,dt){ maintenant = t; temps.value = t; camera.position.set(oeil.x+(LIEU.banc?.25:1.2)*sin(t*.13),oeil.y+(LIEU.banc?.1:.4)*sin(t*.19),oeil.z); camera.lookAt(vise);
+    animer(t,dt){ maintenant = t; temps.value = t; pres += (but-pres)*(1-exp(-dt*3.2)); const f = pres*(petit?.16:.20), salut = LIEU.banc?0:doux(.15,.7,t-fete)*(1-doux(3.4,4.4,t-fete));
+      camera.position.set(oeil.x+(bx-oeil.x)*f+(LIEU.banc?.25:1.2)*sin(t*.13),oeil.y+(vise.y-oeil.y)*f*.5+(LIEU.banc?.1:.4)*sin(t*.19),oeil.z+(bz-oeil.z)*f); camera.lookAt(vise.x+(bx-vise.x)*f,vise.y,vise.z);
       if(geant){ if(!phrase) phrase = t; if(t-phrase>8.5){ phrase = t; geant.piocher(); } geant.peindre('vallee',t-phrase); const k = t-choc; socle.rotation.set(0,cap+.02*sin(t*.6),k<1.2?sin(k*30)*exp(-4*k)*.06:0); }
       for(const g of gens){ const o = g.p.objet;
-        if(g.geste==='marche'){ const tour = g.tour; g.u += dt*4.6/hypot(tour[2]*sin(g.u),tour[3]*cos(g.u)); o.position.set(tour[0]+tour[2]*cos(g.u),0,tour[1]+tour[3]*sin(g.u)); o.position.y = relief(o.position.x,o.position.z); o.rotation.y = atan2(-tour[2]*sin(g.u),tour[3]*cos(g.u)); }
-        else if(g.geste!=='assis') g.p.faire(t-g.joie<2.4?'coucou':g.geste==='coucou'&&t%9>3.2?'repos':g.geste);
+        if(g.geste==='marche'){ const tour = g.tour; g.u += dt*(1-salut)*4.6/hypot(tour[2]*sin(g.u),tour[3]*cos(g.u)); o.position.set(tour[0]+tour[2]*cos(g.u),0,tour[1]+tour[3]*sin(g.u)); o.position.y = relief(o.position.x,o.position.z); const cap = atan2(-tour[2]*sin(g.u),tour[3]*cos(g.u)), nous = atan2(camera.position.x-o.position.x,camera.position.z-o.position.z); o.rotation.y = cap+atan2(sin(nous-cap),cos(nous-cap))*salut; g.p.faire(salut>.35?'coucou':'marche').visage({ rire:salut>.35 }); }
+        else if(g.geste!=='assis') g.p.faire(t-g.joie<2.4||salut>.35?'coucou':g.geste==='coucou'&&t%9>3.2?'repos':g.geste);
+        else g.p.visage({ rire:salut>.35 });
         g.p.vivre(t,dt); } } };
 }

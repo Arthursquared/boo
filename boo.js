@@ -281,6 +281,16 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const contact = texture(image(128,128,c=>{ c.setTransform(1,0,0,.72,64,64); const g = c.createRadialGradient(0,0,18,0,0,52); g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(.5,'rgba(0,0,0,.5)'); g.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(-64,-90,128,180); }));
   const famille = creerFamille({ rendu, nettete, lampe, modele, habiller:(o,nom)=>habiller(o,MF,tenue(nom)), teinte:nom=>COQUES[nom].coque, animerEcran:(rang,t,actif)=>{ ecran.peindre(cf,actif&&!calme?['marche','coeur','voix'][rang%3]:['marche','coeur','voix'][rang%3],actif&&!calme?t:9); dalleF.needsUpdate = true; }, environnement:monde.environment, rotation:monde.environmentRotation, fond, contact, calme });
 
+  /* Boo montre lui-meme le geste qu'on attend : le bouton s'allume et s'enfonce, ou tout l'objet s'agite. geste : tenir, toquer, secouer, presser ou rien */
+  const demo = { geste:'', debut:0, coup:-1, agite:0, lueur:0, fort:1, tenu:false }, TOURS = { tenir:2.6, toquer:2.8, secouer:2.6, presser:1.7 };
+  function montrerGeste(t){
+    const g = demo.geste, bouton = touches[1], p = (t-demo.debut)/1000%(TOURS[g]||1), n = floor((t-demo.debut)/1000/(TOURS[g]||1)); if(n!==demo.tour){ demo.tour = n; demo.coup = -1; if(n>0) demo.fort = 1; }
+    bouton.userData.enfonce = demo.tenu||g==='tenir'&&p>.7&&p<1.9||g==='presser'&&p>.6&&p<.95?1:0;
+    if(g==='toquer'){ const c = p<.4?-1:p<.68?0:p<.96?1:2; if(c>demo.coup){ demo.coup = c; bouton.userData.v = -30; m.vz += (c%2?-.34:.34)*demo.fort; } }
+    demo.agite = g==='secouer'&&p>0&&p<1.1?sin(p*27)*exp(-2.6*p)*.62*demo.fort:0;
+    demo.lueur += ((demo.tenu?1:g&&g!=='secouer'?.34+.30*sin(p/TOURS[g]*2*PI-1.2):0)-demo.lueur)*.12; const mat = bouton.material; if(demo.lueur>.004||mat.emissiveIntensity){ if(!mat.userData.pret){ mat.userData.pret = true; mat.emissive.copy(mat.color); } mat.emissiveIntensity = demo.lueur>.004?demo.lueur*(.7+.5*nuit):0; }
+  }
+
   /* Mouvement */
   const vouloirRecul = () => premiere.voulue||second.voulu&&second.attache.voulue?1:0;
   function avancer(t,dt){
@@ -290,10 +300,11 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
       const [raideur,frein] = guide?[46,12]:[9,4.6]; m.vy += (-raideur*(m.y-m.cible)-frein*m.vy)*dt; m.y += m.vy*dt; m.vx += (-14*(m.x-(guide?guide.penche:.1))-6*m.vx)*dt; m.x += m.vx*dt;
     }
     m.vz += (-32*m.z-2.6*m.vz-m.vy*.35)*dt; m.z = borne(m.z+m.vz*dt,-.5,.5);
-    const c = (t-m.choc)/1000, k = calme||c>1.1?0:sin(c*34)*exp(-4.2*c), s = calme?0:t/1000;
+    const c = (t-m.choc)/1000, k = (calme||c>1.1?0:sin(c*34)*exp(-4.2*c))+demo.agite, s = calme?0:t/1000;
     const a = -ECART*second.k; tour.rotation.y = m.y-.44+.78*second.k+(calme?0:.17*sin(s*.62))+(guide?regard.x*.2:0); pivot.rotation.set(m.x*.55+.02*sin(s*.8)+(guide?regard.y*.07:0),0,m.z*.5+.018*sin(s*.95)+k*.13); if(effort>0||nuit!==(guide?.nuit||0)) veiller(); pivot.position.x = a+m.z*9+(calme?0:.7*sin(s*.7)); boo.rotation.y = k*.1; tendre(brins,pivot,a,s,k*1.6,attacher(premiere,boo,corde,dt,()=>{ m.vz -= 1.2; navigator.vibrate?.(25); })); accompagner(s,dt);
     if(vitrine){ const but = vouloirRecul(); if(recul!==but){ recul = calme||abs(but-recul)<.002?but:recul+(but-recul)*(1-exp(-dt*7)); cadrer(); } }
-    for(const o of touches){ const u = o.userData; u.v += (-420*(o.position.z-u.z)-30*u.v)*dt; o.position.z = max(o.position.z+u.v*dt,u.z-.8); }
+    if(!calme) montrerGeste(t);
+    for(const o of touches){ const u = o.userData; u.v += (-420*(o.position.z-u.z+(u.enfonce||0)*.72)-30*u.v)*dt; o.position.z = max(o.position.z+u.v*dt,u.z-.8); }
     if(axe.userData.v){ axe.rotation.z -= axe.userData.v*dt; axe.userData.v *= exp(-3*dt); if(axe.userData.v<.05) axe.userData.v = 0; }
     animerEcran(t); ouvrir(guide?guide.ouvert:0); allumer(guide?.dos&&!calme?(t-guideDos)/22:1e3);
   }
@@ -317,6 +328,10 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   return { famille, finirFamille, exemplaire, fichier, cacher(oui){ cache = oui; }, theatre(t){ theatre = t; }, reveiller, T, m, M, P, monde, camera, rendu, avancer, soleil,
     // rang : 0 pour le premier Boo, 1 pour le deuxieme
     habiller(choix,rang=0){ habiller(rang?second.objet:boo,rang?M2:M,choix); (rang?second.corde:corde).material = M.robe(choix).corde; },
+    // Le geste que Boo montre en attendant ; insister : on a voulu passer sans le faire, il recommence tout de suite, plus fort
+    inviter(geste){ if(geste===demo.geste) return; demo.geste = geste; demo.debut = performance.now()+350; demo.fort = 1; }, insister(){ if(calme) return; demo.debut = performance.now(); demo.tour = 0; demo.coup = -1; demo.fort = 1.7; rebond.v += .7; },
+    // On le secoue vraiment : il suit la main
+    agiter(dx){ m.vz = borne(m.vz+dx*.02,-5,5); m.vy = borne(m.vy+dx*.03,-5,5); },
     balancer(rang=0){ if(calme) return; const b = rang?second:m; b.vz += .9; b.vy += 1.6; },
     // Un ou deux Boos dans la vitrine
     doubler(oui){ second.voulu = oui; },
@@ -328,7 +343,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     nuit:()=>nuit, nuitBouge:()=>nuit!==(guide?.nuit||0)||effort>0||rebond.x!==0||rebond.v!==0,
     // Rester appuye : donne va de 0 a 1, appuie dit si le doigt est pose
     // Une fois tout donne, la lumiere revient lentement, avec l'onde
-    absorber(donne,appuie,dt=.016){ if(donne>=1&&apport<1){ if(!calme) m.vz += 1.1, choquer(1.5,ESSENCE); navigator.vibrate?.([40,60,90]); } apport = donne; effort += ((appuie?.4+donne*.6:0)-effort)*(1-exp(-dt*(donne>=1?3.4:11))); if(effort<.01) effort = 0; },
+    absorber(donne,appuie,dt=.016){ demo.tenu = appuie&&donne<1; if(donne>=1&&apport<1){ if(!calme) m.vz += 1.1, choquer(1.5,ESSENCE); navigator.vibrate?.([40,60,90]); } apport = donne; effort += ((appuie?.4+donne*.6:0)-effort)*(1-exp(-dt*(donne>=1?3.4:11))); if(effort<.01) effort = 0; },
     // Il se tourne un peu vers la souris ou le doigt, de -1 a 1
     regarder(x,y){ regard.vx = x; regard.vy = y; },
     // Toquer a la porte ; au troisieme coup, elle s'ouvre
