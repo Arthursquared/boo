@@ -47,7 +47,7 @@ svg{display:block}
 
 /* Le recit */
 /* Boo reste en place, les scenes passent */
-#recit{--conte:4.35;position:relative;height:calc(var(--h)*(6 + var(--conte)))}
+#recit{--conte:4.35;position:relative;height:calc(var(--h)*(7 + var(--conte)))}
 #plan{position:sticky;top:0;height:var(--h);min-height:480px;overflow:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #plan.nuit{color:#fff}
 #scene{position:absolute;inset:0;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}
@@ -56,7 +56,6 @@ svg{display:block}
 .la #scene canvas{opacity:1}
 #texte{position:absolute;z-index:4;left:var(--g);bottom:var(--bas);width:44vw;pointer-events:none}
 #texte h2{font-size:min(6.2vw,var(--h)*0.115)}
-#texte h2.long{font-size:min(4.3vw,var(--h)*0.08);line-height:1}
 #texte h2.nom{font-size:min(8.4vw,var(--h)*.17);line-height:.86;letter-spacing:-.055em;white-space:nowrap}
 #texte p{margin-top:.8em;font-weight:500;font-size:clamp(17px,1.5vw,22px);line-height:1.3;letter-spacing:-.015em}
 #texte p:empty{display:none}
@@ -93,7 +92,13 @@ main.retenu{overflow:clip;height:calc(var(--h)*var(--fin) + 100lvh)}
 #reperes li{position:absolute;left:0;top:0;height:calc(20px*var(--rang));display:flex;align-items:end;padding-left:7px;border-left:1px solid;white-space:nowrap;font-weight:500;font-size:15px;line-height:.8;transform:translate(var(--x),var(--y))}
 
 /* L'histoire : elle monte par-dessus Boo, reste en place pendant qu'on la fait defiler, puis s'en va par le haut. Les phrases sont a droite, en bas sur telephone */
-#histoire{position:absolute;z-index:4;left:0;right:0;top:var(--h);height:calc(var(--h)*var(--conte));color:#fff;touch-action:manipulation}
+/* Les messages ordinaires : un mur de bulles toutes pareilles, et un Boo au milieu. Il monte par-dessus Boo, comme l'histoire qui le suit */
+#ennui{position:absolute;z-index:4;left:0;right:0;top:var(--h);height:var(--h);min-height:480px;overflow:hidden;background:var(--jour);opacity:.999;touch-action:manipulation}
+#ennui h2{position:absolute;z-index:1;left:var(--g);top:calc(var(--m)*.9);font-size:min(9vw,var(--h)*.2);line-height:.88;letter-spacing:-.055em}
+#ennui img{position:absolute;left:50%;top:57.5%;width:max(112vw,var(--h)*1.88);height:auto;transform:translate(-54.5%,-50%);-webkit-mask:linear-gradient(transparent,#000 3%,#000 97%,transparent);mask:linear-gradient(transparent,#000 3%,#000 97%,transparent)}
+:is(#ennui,#ensemble) p{position:absolute;z-index:1;left:var(--g);bottom:var(--bas);max-width:21em;font-weight:600;font-size:var(--sous);line-height:1.16;letter-spacing:-.025em;text-wrap:pretty}
+#ennui p{max-width:27em}
+#histoire{position:absolute;z-index:4;left:0;right:0;top:calc(var(--h)*2);height:calc(var(--h)*var(--conte));color:#fff;touch-action:manipulation}
 #histoire .fenetre{position:sticky;top:0;height:var(--h);min-height:480px;overflow:clip;background:#10141f;opacity:.999}      /* pas tout a fait opaque : sinon Chrome decoupe mal la toile de Boo, cachee en partie dessous */
 #histoire canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #histoire .fenetre::after{content:"";position:absolute;inset:0;background:linear-gradient(to left,rgb(9 11 20/.74),rgb(9 11 20/.6) 30%,transparent 56%)}
@@ -112,8 +117,8 @@ main.retenu{overflow:clip;height:calc(var(--h)*var(--fin) + 100lvh)}
 #monde{position:sticky;top:0;background:linear-gradient(#2566c8,#5d9be6 36%,#8fb9ea 58%)}
 #monde h2{top:calc(var(--m)*.7);font-size:min(10.2vw,var(--h)*.24);line-height:.86;letter-spacing:-.055em;white-space:nowrap}
 #monde p{bottom:var(--bas);max-width:15em;font-weight:600;font-size:var(--sous);line-height:1.12;letter-spacing:-.025em}
-#comment{position:absolute;top:var(--h)}
-#essai{position:absolute;top:calc(var(--h)*(1 + var(--conte)))}
+#comment{position:absolute;top:calc(var(--h)*2)}
+#essai{position:absolute;top:calc(var(--h)*(2 + var(--conte)))}
 #bowling{background:#2b221d}
 #bowling h2{z-index:1;top:calc(var(--m)*1.1);font-size:min(6.9vw,var(--h)*.135);line-height:.9;letter-spacing:-.05em}
 #bowling .liens{position:absolute;z-index:1;left:calc(var(--g) + min(6.9vw,var(--h)*.135)*5.7);top:calc(var(--m)*1.1);display:grid;grid-template-columns:auto auto;column-gap:1.4em;justify-content:start;font-weight:600;font-size:clamp(17px,1.35vw,21px);line-height:1.2;letter-spacing:-.02em}
@@ -131,6 +136,28 @@ main.retenu{overflow:clip;height:calc(var(--h)*var(--fin) + 100lvh)}
 .gens p{margin-top:.5em;color:var(--gris);text-wrap:pretty}
 .gens.nuit{background:#000;color:#fff}
 .gens.nuit p{color:#a3a3a0}
+
+/* Sa petite vie, a essayer : les choix a gauche, le vrai Boo a droite */
+#vie{display:grid;grid-template-columns:1fr 1fr;height:var(--h);min-height:620px;padding-left:var(--g)}
+#vie .dire{align-self:center;padding-block:var(--m)}
+#vie h2{font-size:min(6.2vw,var(--h)*.125);max-width:8em}
+#vie [role=tablist]{display:grid;justify-items:start;margin-top:clamp(28px,var(--h)*.06,64px)}
+#vie [role=tab]{padding:.16em 0;text-align:left;font-weight:600;font-size:clamp(25px,2.3vw,38px);line-height:1.12;letter-spacing:-.035em;color:rgb(0 0 0/.36);transition:color .16s}
+#vie [aria-selected=true]{color:#000}
+#vie [role=tab]+p{display:none;max-width:25em;padding:.1em 0 .7em;color:var(--gris);text-wrap:pretty}
+#vie [aria-selected=true]+p{display:block}
+@media(hover:hover){#vie [role=tab]:hover{color:#000}}
+.objet{position:relative;min-width:0}
+.objet canvas{position:absolute;inset:0 0 96px;width:100%;height:calc(100% - 96px);touch-action:manipulation}
+.actes{position:absolute;left:0;right:0;bottom:var(--m);height:58px;display:flex;justify-content:center;align-items:center;gap:10px;font-weight:600;font-size:clamp(20px,1.6vw,24px);letter-spacing:-.02em}
+.touche{height:58px;padding:0 1.25em;border-radius:99px;background:#f551c2;color:#000;white-space:nowrap;transition:transform .18s cubic-bezier(.2,.7,.2,1)}
+.touche.jaune{background:#ffd21c}
+.touche:active{transform:scale(.96)}
+/* Quand le vrai est la */
+#ensemble{background:#1c2a22}
+#ensemble::after{content:"";position:absolute;inset:0;background:linear-gradient(to right,rgb(10 14 14/.82),rgb(10 14 14/.62) 30%,transparent 58%)}
+#ensemble h2{z-index:1;top:calc(var(--m)*.9);width:36vw;font-size:min(6.2vw,var(--h)*.125)}
+#ensemble p{max-width:min(21em,36vw)}
 
 #famille{position:relative;height:var(--h);min-height:480px;overflow:hidden}
 #famille canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
@@ -213,13 +240,27 @@ br.tel{display:none}
   #texte h2{font-size:min(12.4vw,var(--h)*0.072)}
   #texte h2.nom{font-size:min(20.6vw,var(--h)*.125)}
   #texte p{font-size:18px}
-  #texte h2.long{font-size:min(8.6vw,var(--h)*0.05)}
   #reperes li{height:calc(12.5px*var(--rang));font-size:12.5px;padding-left:5px}
   br.tel{display:inline}
   #histoire .fenetre::after{background:linear-gradient(to top,rgb(9 11 20/.86),rgb(9 11 20/.66) 22%,transparent 46%)}
   .dit{left:var(--m);top:auto;bottom:var(--bas);transform:none}
   .dit h2{font-size:min(12.4vw,var(--h)*.072)}
   .dit p{font-size:18px}
+  #ennui h2{top:max(30px,var(--h)*.045);font-size:min(17vw,var(--h)*.105)}
+  #ennui img{top:48%;width:max(112vw,var(--h)*.56);transform:translate(-50%,-50%)}
+  :is(#ennui,#ensemble) p{right:var(--m);max-width:none!important;font-size:min(20px,var(--h)*.027)}
+  #vie{display:flex;flex-direction:column;height:auto;min-height:0;padding:48px var(--m) 24px}
+  #vie .dire{display:contents}
+  #vie h2{max-width:none;font-size:min(11.3vw,var(--h)*.07)}
+  .objet{height:calc(var(--h)*.37 + 74px);margin:12px calc(var(--m)*-1) 0}
+  .objet canvas{inset:0 0 74px;height:calc(100% - 74px)}
+  .actes{bottom:4px}
+  #vie [role=tablist]{margin-top:20px;order:3}
+  #vie [role=tab]{min-height:40px;font-size:26px}
+  #vie [role=tab]+p{padding-bottom:.6em}
+  #ensemble::after{background:linear-gradient(to top,rgb(10 14 14/.92),rgb(10 14 14/.76) 26%,transparent 50%)}
+  #ensemble img{object-position:12% 50%}
+  #ensemble h2{top:auto;bottom:calc(var(--bas) + min(20px,var(--h)*.027)*1.16*4 + 18px);right:var(--m);width:auto;font-size:min(12.4vw,var(--h)*.072)}
   #bowling h2{top:28px;font-size:min(15.4vw,var(--h)*.084)}
   #bowling .liens{left:var(--m);top:calc(38px + min(15.4vw,var(--h)*.084)*1.85);font-size:17px;column-gap:2em}
   #monde h2{top:34px;font-size:min(20.5vw,var(--h)*.125)}
@@ -257,7 +298,11 @@ br.tel{display:none}
 /* Sans 3D : une photo de Boo, et toute la page se lit quand meme */
 .plat :is(#recit,#colline){height:auto}
 .plat #histoire{position:relative;top:0}
-.plat :is(.prise,#geste,#famille,.vues){display:none}
+.plat :is(.prise,#geste,#famille,.vues,.objet){display:none}
+.plat #ennui{position:relative;top:0}
+.plat #vie{display:block;height:auto}
+.plat #vie [role=tab]{color:#000;cursor:auto}
+.plat #vie [role=tab]+p{display:block}
 .plat #scene{z-index:1;background:url(boo.webp) center 45%/auto 62% no-repeat}
 .plat .vitrine{background:var(--jour) url(boo.webp) center/auto 80% no-repeat}
 </style>
@@ -276,7 +321,7 @@ br.tel{display:none}
   let attente = 0; const veille = setInterval(()=>{ const c = document.getElementById('charge'); if(!c||c.classList.contains('fini')) return clearInterval(veille); if(document.hidden) return; if(++attente<(dit?4:30)) return; clearInterval(veille); console.warn('Chargement interrompu :',dit||'trop long'); document.documentElement.classList.add('plat'); c.remove(); },1000); }
 history.scrollRestoration = 'manual';      // recharger la page la reprend du debut, au lieu de tomber au milieu du recit
 self.Charge = (() => {
-  const POIDS = {"total": 2780261, "programmes": {"boo.js": 45902, "ecran.js": 8175, "recit.js": 1766, "famille.js": 8108, "gamme.js": 1688, "histoire.js": 5684, "histoire-atelier.js": 2034, "cadence.js": 1206, "theatre.js": 5127, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
+  const POIDS = {"total": 2782832, "programmes": {"boo.js": 46131, "ecran.js": 10185, "recit.js": 2267, "famille.js": 7939, "gamme.js": 1688, "histoire.js": 5684, "histoire-atelier.js": 2034, "cadence.js": 1206, "theatre.js": 5127, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
   const dedans = document.createElement('div'); dedans.append(...[...boite.children].map(n=>n.cloneNode(true))); jour.append(dedans); jour.ariaHidden = 'true'; boite.append(jour); const chiffres = boite.querySelectorAll('span');
   const avancer = p => { part = Math.max(part,Math.min(1,p)); boite.style.setProperty('--part',part); boite.setAttribute('aria-valuenow',Math.round(part*100)); minuteur ??= setInterval(compter,40); };
   const compter = () => { const but = Math.round(part*100); vu += Math.ceil((but-vu)/6); for(const c of chiffres) c.textContent = vu+'%'; if(vu>=but){ clearInterval(minuteur); minuteur = undefined; } };
@@ -303,6 +348,8 @@ self.Charge = (() => {
 <ul id="reperes" aria-label="What is inside"><li data-couche="reglages" style="--rang:6.6">Dial, buttons</li><li data-couche="avant" style="--rang:5.6">Front shell</li><li data-couche="dalle" style="--rang:4.6">Screen</li><li data-couche="carte" style="--rang:3.6">Main board</li><li data-couche="batterie" style="--rang:2.6">Battery</li><li data-couche="dos" style="--rang:1.6">Back lights</li></ul>
 </div>
 <i id="comment"></i><i id="essai"></i>
+<div id="ennui"><h2>Messages <br>got boring.</h2><picture><source media="(max-aspect-ratio:9/10)" srcset="ennui-tel.webp" width="1200" height="998"><img src="ennui-ordi.webp" width="2400" height="655" alt="A wall of grey message bubbles that all say ok. In the middle, one small blue Boo, with somebody waving on its screen"></picture>
+<p>You get a hundred a day, and keep none. There was a time when a letter could make your whole week. Boo brings that little rush back.</p></div>
 <div id="histoire" data-sombre><div class="fenetre"><canvas role="img" aria-label="At a party, a girl types a message on her phone. One floor down, at night, someone is overwhelmed by their cooking. Boo buzzes on the table, and she is on its screen, saying what she wrote"></canvas>
 <div class="dit"><h2>You miss someone.</h2><p>Write to them from your phone, wherever you are.</p></div>
 <div class="dit"><h2>It goes to their Boo.</h2><p>No chat, no feed, no noise.</p></div>
@@ -331,6 +378,19 @@ self.Charge = (() => {
 <li><img src="etapes/encore.webp" width="720" height="792" alt="A message typed on a phone, and the same message on Boo" loading="lazy" decoding="async"><h3>You keep writing</h3><p>They hold their phone to it, once. From then on, you write, Boo buzzes, they shake.</p></li>
 </ol></section>
 </div>
+<section id="vie">
+<div class="dire"><h2>Make technology fun again.</h2><div role="tablist" aria-label="Life with Boo">
+<button type="button" role="tab" data-moment="repas" aria-selected="true">Feed them.</button><p>They get hungry too. Turn the dial, and pick their lunch.</p>
+<button type="button" role="tab" data-moment="question" aria-selected="false">Go places together.</button><p>The roof tonight, the beach on Sunday, Japan for a few days. They ask, you answer.</p>
+<button type="button" role="tab" data-moment="paquet" aria-selected="false">Open today’s present.</button><p>There is a new one every day. Clothes, mostly, and a whole wardrobe to collect.</p>
+<button type="button" role="tab" data-moment="journee" aria-selected="false">Or let them be.</button><p>Coffee in the morning, friends at night: they live at your partner’s pace. Nothing to keep alive. They are just happy when you read their messages and drop by.</p>
+</div></div>
+<div class="objet"><canvas role="img" aria-label="A blue Boo you can try: its screen, its two buttons and its dial work"></canvas><div class="actes" aria-live="polite"></div></div>
+</section>
+<section data-sombre id="ensemble" class="vue">
+<picture><source media="(max-aspect-ratio:9/10)" srcset="ensemble-tel.webp" width="900" height="1598"><img src="ensemble-ordi.webp" width="1720" height="968" alt="At night in the kitchen, she is home. They look at each other. On the counter, on the screen of Boo, the little her is asleep" loading="lazy" decoding="async"></picture>
+<h2>Together? Boo falls asleep.</h2><p>It feels when your real half is close ° and goes to bed. The rest of the evening is for the two of you.</p>
+</section>
 <section id="famille" aria-label="All the colors">
 <h2>Pick yours.</h2>
 <canvas role="img" aria-label="Three Boos, clear, green and blue, standing together"></canvas>
@@ -358,6 +418,7 @@ self.Charge = (() => {
 <div><dt>Charging</dt><dd>USB-C</dd></div>
 <div><dt>Phone °</dt><dd>NFC and Bluetooth, Wi-Fi as a backup</dd></div>
 <div><dt>Touch °</dt><dd>A soft buzz when there is something new from you</dd></div>
+<div><dt>Together °</dt><dd>Falls asleep when your partner is close</dd></div>
 <div><dt>Battery °</dt><dd>A full day</dd></div>
 <div><dt>Size °</dt><dd>About 5 cm</dd></div>
 </dl><p class="note">° What we are aiming for. Boo is still being built, so these can change.</p>
@@ -367,6 +428,8 @@ self.Charge = (() => {
 <div>
 <details><summary class="sous">What does Boo say?</summary><p>Things that sound like you, made from what you told it. Your partner only finds out by shaking it.</p></details>
 <details><summary class="sous">Who is on the screen?</summary><p>You, the one who gave it. You cannot die in there. At worst you look a bit tired.</p></details>
+<details><summary class="sous">Do I have to look after it all day?</summary><p>No. The little you eats, works, sees friends and sleeps without anyone. Your partner can feed you, take you out, or just drop by to read a message.</p></details>
+<details><summary class="sous">Does it replace talking to each other?</summary><p>No. It is for when you are apart. When you are together, we want Boo to fall asleep.</p></details>
 <details><summary class="sous">Does my partner need a phone?</summary><p>No. Once you are in there, Boo works alone. They only link a phone to keep getting new messages.</p></details>
 <details><summary class="sous">Can I add messages after giving it?</summary><p>Yes, once your partner has linked their phone. You send them from the app.</p></details>
 <details><summary class="sous">Can they see the messages before?</summary><p>No. Nothing gives them away.</p></details>
@@ -390,7 +453,7 @@ import { SCENES, pose, doux } from './recit.js';
 import { creerHistoire } from './histoire.js';
 import { creerTheatre } from './scenes/theatre.js';
 import { COQUES, CORDES, PRIX, total, tenue } from './gamme.js';
-const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], racine = document.documentElement, plan = $('#plan'), scene = $('#scene'), vitrine = $('.vitrine'), toile = $('#famille canvas'), deux = $('#deux');
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], racine = document.documentElement, plan = $('#plan'), scene = $('#scene'), vitrine = $('.vitrine'), toile = $('#famille canvas');
 const large = () => innerWidth>innerHeight*.9, calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const logo = new Image; logo.src = 'boo-noir.svg';      // pour l'ecran de Boo et les lumieres de son dos
 let surProduit = false, dernierGeste = 0;
@@ -446,7 +509,7 @@ function acheter(coque){ if(coque!==boos[actif].coque) colorer(coque); $('#produ
 
 let colline = null;
 /* Les scenes en 3D : la vallee, le bowling. Le meme moteur que Boo ; sans 3D, l'image de la vallee reste, et le bowling s'efface */
-if(boo!==inerte){ const theatre = creerTheatre(boo); boo.theatre(theatre); colline = theatre.monter($('#monde'),()=>import('./scenes/vallee.js')); theatre.monter($('#bowling'),()=>import('./scenes/bowling.js')); window.__theatre = theatre; }
+if(boo!==inerte){ const theatre = creerTheatre(boo); boo.theatre(theatre); colline = theatre.monter($('#monde'),()=>import('./scenes/vallee.js')); theatre.monter($('#vie'),async()=>(await import('./scenes/vie.js')).creerVie($('#vie'))); theatre.monter($('#bowling'),()=>import('./scenes/bowling.js')); window.__theatre = theatre; }
 
 /* Les gestes du recit */
 let auto = false, pose0 = -9e9, secoue = -9e9, don = 0, appuie = false, donne = false, coups = 0, ouvert = 0, parole = '', attente, n = 0;
@@ -455,10 +518,10 @@ const CONSIGNES = { donner:()=>donne?null:['donner',appuie?'Keep holding':'Press
 let consigneDite = ''; const consigner = pret => { const [g='',mot='',fait=0,oui=0] = CONSIGNES[SCENES[n].nom]?.()||[]; consigne.style.setProperty('--fait',fait.toFixed(3)); boo.inviter?.(!pret?'':appuie?'':{ donner:'tenir' }[g]||g); const cle = g+mot; if(cle===consigneDite) return; consigneDite = cle; consigne.hidden = !g; if(g){ consigne.dataset.geste = g; $('.quoi').textContent = mot; $$('.signe i').forEach((e,i)=>e.classList.toggle('oui',i<oui)); } };
 // Pour chaque scene : le titre, puis la ligne dessous
 const PHRASES = { ouverture:()=>['Meet Boo','A little piece of you, to keep.'], donner:()=>donne?['You just moved in.','Your face, your voice, your words.']:['Leave a piece of you.',''], offrir:()=>['Now give it away.','Wrap it, and say nothing.'],
-  toquer:()=>coups>=3?(ouvert>.35?['It\u2019s you!']:['']):[['Someone\u2019s in there.',''],['Again.',''],['Once more.','']][coups], secouer:()=>parole?[parole]:['Now shake it.',''], ouvrir:()=>['Small outside. Full inside.','It all fits in about 5 cm.'] };
-const LETTRE = 'You got something.';
+  toquer:()=>coups>=3?(ouvert>.35?['It\u2019s you!']:['']):[['Someone\u2019s in there.',''],['Again.',''],['Once more.','']][coups], secouer:()=>parole===LETTRE?[LETTRE,'']:parole?['That\u2019s them, talking.','Your partner wrote it on their phone. Their little self just said it out loud.']:lus?['Shake it again.','You never know what\u2019s coming.']:['Now shake it.',''], ouvrir:()=>['Small outside. Full inside.','It all fits in about 5 cm.'] };
+const LETTRE = 'They just wrote to you.'; let lus = 0;      // lus : combien de messages le visiteur a ecoutes
 const GESTES = { donner:'Press and hold to leave a piece of you', toquer:'Knock on the door', secouer:'Shake Boo' }, geste = $('#geste'), prise = $('.prise');
-const toucher = { donner(){ if(performance.now()-pose0>1500&&!donne) appuie = auto = true; }, toquer(){ if(coups<3) boo.toquer(++coups); }, secouer(){ dire(boo.reveiller()); } }; const dire = dit => { clearTimeout(attente); if(dit) passer('secouer'); parole = dit||LETTRE; attente = setTimeout(()=>{ parole = ''; },dit?7000:9000); };
+const toucher = { donner(){ if(performance.now()-pose0>1500&&!donne) appuie = auto = true; }, toquer(){ if(coups<3) boo.toquer(++coups); }, secouer(){ dire(boo.reveiller()); } }; const dire = dit => { clearTimeout(attente); if(dit) passer('secouer'), lus++; parole = dit||LETTRE; attente = setTimeout(()=>{ parole = ''; },dit?8000:9000); };
 geste.setAttribute('switch','');      // sur iPhone, seul un vrai interrupteur fait vibrer quand on le touche
 geste.onchange = () => { if(performance.now()-secoue<700) return; toucher[SCENES[n].nom]?.(); };
 const lancer = () => { if(SCENES[n].nom==='donner'&&!donne){ appuie = true; navigator.vibrate?.(12); } }, lacher = () => { if(!auto) appuie = false; }, consigne = $('.consigne');
@@ -488,27 +551,29 @@ document.addEventListener('click',e=>{ const a = e.target.closest?.('a[href^="#"
 document.addEventListener('focusin',e=>{ if(borne()<1/0&&e.target!==geste&&main.contains(e.target)&&(e.target.getBoundingClientRect().top+scrollY)/plan.offsetHeight>borne()+1) liberer(); });
 
 /* Le defilement est celui du telephone : la page ne le touche jamais. C'est Boo qui est aimante, il glisse d'une scene a la suivante des qu'on a passe la moitie */
+// Au telephone, ou commence le texte du recit : deux lignes de titre, et le bouton
+let solVu = '', solOu = 1; const solTexte = h => { const cle = innerWidth+'x'+h; if(cle!==solVu){ solVu = cle; const s = getComputedStyle($('#texte')); solOu = 1-(parseFloat(s.bottom)+76+2*.94*Math.min(innerWidth*.124,h*.072)+8)/h; } return solOu; };
 let doigts = 0, avant = -1, avancee = 0, dite = null;
-const FIN = SCENES.length-1, CONTE = 4.35, MONDE = CONTE+FIN+1;      // CONTE : la hauteur de l'histoire en ecrans, comme --conte
+const FIN = SCENES.length-1, CONTE = 1+4.35, MONDE = CONTE+FIN+1;      // CONTE : la hauteur des messages ordinaires, puis de l'histoire (--conte), en ecrans
 PASSAGES.push(...['donner','toquer','secouer'].map(nom=>({ nom, l:CONTE+SCENES.findIndex(s=>s.nom===nom) })),{ nom:'monde', l:MONDE+.4 }); retenir();
 const histoire = creerHistoire($('#histoire'),{ nombre:104, calme, temps:[{ image:12, vie:[7,13,5,true] },{ image:32 },{ image:57, vie:[57,68,12] },{ image:103 }], textes:[[0,22],[27,45],[52,74],[90,103]] });
 const scenique = (y,h) => y<h?0:Math.max(1,y/h-CONTE);      // l'histoire cache Boo : il change de scene dessous
 function defiler(dt,reel=dt){
-  const couvert = histoire.animer(dt||.016); if(boo===inerte) return; boo.cacher?.(couvert); plan.classList.toggle('couvert',couvert); const y = scrollY, h = plan.offsetHeight, lu = Math.min(FIN,scenique(y,h)), but = Math.round(lu)+(lu-Math.round(lu))*.3, change = demenager(y,h)||couvert, bouge = y!==avant;
+  const y = scrollY, h = plan.offsetHeight, couvert = histoire.animer(dt||.016)||y>=h&&y<h*2; if(boo===inerte) return; boo.cacher?.(couvert); plan.classList.toggle('couvert',couvert); const lu = Math.min(FIN,scenique(y,h)), but = Math.round(lu)+(lu-Math.round(lu))*.3, change = demenager(y,h)||couvert, bouge = y!==avant;
   const hier = avancee; avancee = dt&&!calme&&!change&&Math.abs(but-avancee)>.0005?avancee+(but-avancee)*(1-Math.exp(-dt*7)):but; const p = avancee, v = Math.round(p);
   if(v!==n){ n = v; arrivee = performance.now(); const nom = SCENES[n].nom, oui = !!GESTES[nom]; prise.classList.toggle('la',oui); geste.disabled = !oui; geste.ariaLabel = GESTES[nom]||''; if(nom!=='donner'){ appuie = false; if(n<1) don = 0, donne = false; } if(nom!=='toquer') coups = 0, boo.toquer(0); if(nom!=='secouer') parole = '', clearTimeout(attente); }
   if(dt){ if(n===1&&!donne){ don = Math.min(1,Math.max(0,don+(appuie?reel/2:-dt*.8))); if(don>=1) donne = true, appuie = auto = false, passer('donner'); } ouvert = Math.min(1,Math.max(0,ouvert+(coups>=3?dt/1.3:p<3?-dt*2:0))); boo.absorber(n===1?don:0,appuie||donne&&n===1,dt); }
   if(n===3&&coups>=3&&ouvert>.6) passer('toquer'); consigner(!surProduit&&!couvert&&Math.abs(p-n)<.2);
-  if(!surProduit){ const q = p>.004?pose(p,large()):null; if(q){ if(donne&&p<2) q.nuit = Math.max(q.nuit,doux((p-.5)/.35)); if(donne&&p<=1.5) q.plein = 1; if(p>2.5&&p<3.5) q.nuit *= 1-doux(ouvert); if(coups>=3) q.ecran = 'revelation'; } if(q||bouge||hier!==p) boo.raconter(q,bouge?(y-Math.max(0,avant))*.005:0); }
+  if(!surProduit){ const q = p>.004?pose(p,large(),solTexte(h),boo.hauteurVue?.()):null; if(q){ if(donne&&p<2) q.nuit = Math.max(q.nuit,doux((p-.5)/.35)); if(donne&&p<=1.5) q.plein = 1; if(p>2.5&&p<3.5) q.nuit *= 1-doux(ouvert); if(coups>=3) q.ecran = 'revelation'; } if(q||bouge||hier!==p) boo.raconter(q,bouge?(y-Math.max(0,avant))*.005:0); }
   { const m = y/h-MONDE; if(m>-1&&m<2){ colline?.piece?.approcher?.(doux(m/.8)); if(m>.12&&borne()===MONDE+.4) saluer(); } }
-  avant = y; const x = PHRASES[SCENES[n].nom](), cle = x.join('|'); if(cle!==dite){ dite = cle; const [t,l=''] = x, h = $('#texte h2'); h.textContent = t; h.classList.toggle('nom',!n); h.classList.toggle('long',!!parole&&t.length>24); $('#texte p').textContent = l; }
+  avant = y; const x = PHRASES[SCENES[n].nom](), cle = x.join('|'); if(cle!==dite){ dite = cle; const [t,l=''] = x, h = $('#texte h2'); h.textContent = t; h.classList.toggle('nom',!n); $('#texte p').textContent = l; }
   $('#texte').style.opacity = Math.min(1,Math.max(0,(.46-Math.abs(p-n))*5));      // le texte s'efface entre deux scenes, avec le doigt
   const nuit = !surProduit&&boo.nuit()>.4; if(nuit!==plan.classList.contains('nuit')){ plan.classList.toggle('nuit',nuit); document.body.style.background = racine.style.background = nuit?'#000':''; $('meta[name=theme-color]').content = nuit?'#000000':'#f4f4f3'; }
 }
 // Une fois l'achat passe, Boo reprend sa grande toile : c'est elle qui calcule la scene du pied de page.
 // Changer Boo de place coute une image : on le fait quand la page est immobile, ou juste avant qu'on le voie
 function demenager(y,h){
-  const d = deux.offsetTop, f = $('#produit').offsetTop, fin = $('#technique').offsetTop, pause = !doigts&&performance.now()-dernierGeste>180, achat = y<d+h*.4||y>fin+h*.25?false:y>fin?(pause?false:surProduit):y>f-h*1.4?true:pause?y>(d+f)/2:surProduit; if(achat===surProduit) return false;
+  const d = $('#ensemble').offsetTop, f = $('#produit').offsetTop, fin = $('#technique').offsetTop, pause = !doigts&&performance.now()-dernierGeste>180, achat = y<d+h*.4||y>fin+h*.25?false:y>fin?(pause?false:surProduit):y>f-h*1.4?true:pause?y>(d+f)/2:surProduit; if(achat===surProduit) return false;
   surProduit = achat; (achat?vitrine:plan).prepend(scene); boo.exposer(achat); return true;
 }
 afficher();
@@ -525,7 +590,7 @@ addEventListener('scroll',()=>{ dernierGeste = performance.now(); },{ passive:tr
 /* L'aimant : a la souris et au pave tactile, une petite poussee suffit, la page finit seule son chemin jusqu'au temps fort suivant.
    Elle ne part que quand on ne pousse plus, et un nouveau geste l'arrete aussitot : on n'est jamais coince. Au doigt, on ne touche pas au defilement, seule la scene est aimantee */
 if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!calme){
-  const TEMPS = [0,1,2,3,4,...SCENES.slice(1).map((_,i)=>CONTE+1+i),MONDE], POUSSEE = .05; let repos = 0, seul = false, minuteur, tenu = false;
+  const TEMPS = [0,1,2,3,4,5,...SCENES.slice(1).map((_,i)=>CONTE+1+i),MONDE], POUSSEE = .05; let repos = 0, seul = false, minuteur, tenu = false;
   const finir = () => { const h = plan.offsetHeight, l = scrollY/h; if(tenu||l>TEMPS.at(-1)-.02){ repos = l; seul = false; return; }
     const sens = Math.sign(l-repos), i = TEMPS.findLastIndex(t=>t<=l+.004), a = TEMPS[i], b = Math.min(TEMPS[i+1]??a,Math.max(a,borne())); if(l-a<.008||seul){ if(l-a<.008){ repos = a; seul = false; return; } }
     const but = sens>=0?(l-a>POUSSEE?b:a):(b-l>POUSSEE?a:b); seul = true; repos = but; scrollTo({ top:Math.round(but*h), behavior:'smooth' }); };

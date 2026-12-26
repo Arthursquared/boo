@@ -268,13 +268,13 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   }
 
   /* Cadrage : l'objet tient dans l'espace que la page lui donne */
-  let taille = '';
+  let taille = '', vueMm = 150;
   function cadrer(){
     const W = zone.clientWidth, H = zone.clientHeight; if(!W||!H) return; const { haut, bas } = cadre(second.k,recul), k = Math.tan(camera.fov*PI/360)*2/H;      // k : millimetres par pixel, a un millimetre de distance
     const D = (HAUT-BAS)/(bas-haut)/k, milieu = (HAUT+BAS)/2, decale = round(H/2-(haut+bas)/2);
     camera.aspect = W/H; camera.position.set(0,milieu,D+9); camera.lookAt(0,milieu,0); camera.near = D-150; camera.far = D+200; 
     // Le recit peut s'approcher d'un point de l'objet : on agrandit une partie de l'image, sans changer la perspective
-    const mmpx = k*camera.position.z, base = { zoom:1, x:0, y:milieu, tx:.5, ty:(haut+bas)/2/H }, v = guide?guide.vue(base):base; v.zoom *= 1+.05*effort+rebond.x*.55; const ox = W/2+v.x/mmpx-v.tx*W/v.zoom, oy = H/2-(v.y-milieu)/mmpx-v.ty*H/v.zoom;
+    const mmpx = k*camera.position.z; vueMm = mmpx*H; const base = { zoom:1, x:0, y:milieu, tx:.5, ty:(haut+bas)/2/H }, v = guide?guide.vue(base):base; v.zoom *= 1+.05*effort+rebond.x*.55; const ox = W/2+v.x/mmpx-v.tx*W/v.zoom, oy = H/2-(v.y-milieu)/mmpx-v.ty*H/v.zoom;
     camera.setViewOffset(W,H,ox,oy,W/v.zoom,H/v.zoom); const r = rendu.getPixelRatio(), dim = [W,H,r].join(); if(dim!==taille){ taille = dim; rendu.setSize(W,H,false); }
     plafond = milieu+(H/2-oy+30)*mmpx; 
   }
@@ -326,7 +326,8 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   const finirFamille = () => { while(famille.occupee) famille.animer(0); rendu.render(monde,camera); };
   // Un Boo de plus, pour les scenes : le meme objet, les memes matieres, avec son propre ecran
   const exemplaire = coque => { const p = image(ECRAN.px,ECRAN.py,()=>{}), c = p.getContext('2d'), d = texture(p), objet = modele.clone(); let quoi = piocher(), vu = -1; habiller(objet,{ ...M, verre:M.ecran(d) },tenue(coque)); objet.traverse(o=>{ if(o.name.startsWith('attache_')) o.visible = false; });
-    return { objet, piocher(){ quoi = piocher(); vu = -1; return quoi.dit; }, peindre(nom,t,info){ if(t<vu||t-vu>.04){ vu = t; ecran.peindre(c,nom,max(0,t),info||quoi); d.needsUpdate = true; } } }; };
+    return { objet, piocher(){ quoi = piocher(); vu = -1; return quoi.dit; }, peindre(nom,t,info){ if(t<vu||t-vu>.04){ vu = t; ecran.peindre(c,nom,max(0,t),info||quoi); d.needsUpdate = true; } },
+      direct(f){ c.setTransform(1,0,0,1,0,0); c.globalAlpha = 1; f(c); d.needsUpdate = true; } }; };
   return { famille, finirFamille, exemplaire, fichier, cacher(oui){ cache = oui; }, theatre(t){ theatre = t; }, reveiller, T, m, M, P, monde, camera, rendu, avancer, soleil,
     // rang : 0 pour le premier Boo, 1 pour le deuxieme
     habiller(choix,rang=0){ habiller(rang?second.objet:boo,rang?M2:M,choix); (rang?second.corde:corde).material = M.robe(choix).corde; },
@@ -342,6 +343,8 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     // Suit le defilement de l'accueil : une pose du recit, ou rien sur le premier ecran. La molette tourne avec la page
     raconter(pose, cran=0){ if(!vitrine){ if(pose&&!guide){ const tours = round(m.y/(2*PI))*2*PI; m.y -= tours; m.cible -= tours; } else if(!pose&&guide){ deFace(); prochain = performance.now()+6000; } if(pose?.dos&&!guide?.dos) guideDos = performance.now()+350; guide = pose; zone.classList.toggle('recit',!!pose); if(performance.now()>tenuJusqu) jouer(pose?.ecran||'film'); veiller(); cadrer(); } axe.rotation.z -= cran; },
     exposer(oui){ vitrine = oui; second.k = oui&&second.voulu?1:0; second.v = 0; montrer(second.k>0); recul = oui?vouloirRecul():1; for(const [a,o,c] of [[premiere,boo,corde],[second.attache,second.objet,second.corde]]){ a.k = !oui||a.voulue?1:0; a.v = 0; lever(o,(1-a.k)*LEVEE,a.k>0); c.visible = a.k>0&&(a===premiere||second.k>0); } guide = null; tenuJusqu = 0; eclairer(0); zone.classList.remove('recit'); jouer('film'); m.vy = 0; if(oui){ m.y = calme?0:-2.4; m.vz = calme?0:1.4; versVue(0,0); } else deFace(); prochain = performance.now()+6000; cadrer(); rendu.render(monde,camera); },
+    // Les millimetres que montre l'ecran de haut en bas, sans agrandir
+    hauteurVue:()=>vueMm,
     nuit:()=>nuit, nuitBouge:()=>nuit!==(guide?.nuit||0)||effort>0||rebond.x!==0||rebond.v!==0,
     // Rester appuye : donne va de 0 a 1, appuie dit si le doigt est pose
     // Une fois tout donne, la lumiere revient lentement, avec l'onde
