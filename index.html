@@ -95,7 +95,7 @@ main.retenu{overflow:clip;height:calc(var(--h)*var(--fin) + 100lvh)}
 /* L'histoire : elle monte par-dessus Boo, reste en place pendant qu'on la fait defiler, puis s'en va par le haut. Les phrases sont a droite, en bas sur telephone */
 #histoire{position:absolute;z-index:4;left:0;right:0;top:var(--h);height:calc(var(--h)*var(--conte));color:#fff;touch-action:manipulation}
 #histoire .fenetre{position:sticky;top:0;height:var(--h);min-height:480px;overflow:clip;background:#10141f;opacity:.999}      /* pas tout a fait opaque : sinon Chrome decoupe mal la toile de Boo, cachee en partie dessous */
-#histoire canvas{position:absolute;inset:0;width:100%;height:100%}
+#histoire canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #histoire .fenetre::after{content:"";position:absolute;inset:0;background:linear-gradient(to left,rgb(9 11 20/.74),rgb(9 11 20/.6) 30%,transparent 56%)}
 #plan.couvert>*{visibility:hidden}
 .dit{position:absolute;z-index:1;left:61vw;right:var(--m);top:50%;transform:translateY(-50%);opacity:0;pointer-events:none}
@@ -276,7 +276,7 @@ br.tel{display:none}
   let attente = 0; const veille = setInterval(()=>{ const c = document.getElementById('charge'); if(!c||c.classList.contains('fini')) return clearInterval(veille); if(document.hidden) return; if(++attente<(dit?4:30)) return; clearInterval(veille); console.warn('Chargement interrompu :',dit||'trop long'); document.documentElement.classList.add('plat'); c.remove(); },1000); }
 history.scrollRestoration = 'manual';      // recharger la page la reprend du debut, au lieu de tomber au milieu du recit
 self.Charge = (() => {
-  const POIDS = {"total": 2775241, "programmes": {"boo.js": 45748, "ecran.js": 8175, "recit.js": 1766, "famille.js": 8108, "gamme.js": 1688, "histoire.js": 4788, "theatre.js": 4397, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
+  const POIDS = {"total": 2776137, "programmes": {"boo.js": 45748, "ecran.js": 8175, "recit.js": 1766, "famille.js": 8108, "gamme.js": 1688, "histoire.js": 5684, "theatre.js": 4397, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
   const dedans = document.createElement('div'); dedans.append(...[...boite.children].map(n=>n.cloneNode(true))); jour.append(dedans); jour.ariaHidden = 'true'; boite.append(jour); const chiffres = boite.querySelectorAll('span');
   const avancer = p => { part = Math.max(part,Math.min(1,p)); boite.style.setProperty('--part',part); boite.setAttribute('aria-valuenow',Math.round(part*100)); minuteur ??= setInterval(compter,40); };
   const compter = () => { const but = Math.round(part*100); vu += Math.ceil((but-vu)/6); for(const c of chiffres) c.textContent = vu+'%'; if(vu>=but){ clearInterval(minuteur); minuteur = undefined; } };
