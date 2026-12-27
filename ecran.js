@@ -7,7 +7,7 @@ const LIEUX = { maison:salut(), vide:suite(1), chezelle:salut(), seuil:salut(), 
 for(const l in LIEUX) LIEUX[l].nom = l;
 const mot = (lieu,dit) => ({ lieu:LIEUX[lieu], dit });
 // Tout ce que Boo dit sur le site, et ou
-const MOTS = [
+const COUPLE = [
   mot('cafe','I got two coffees. Yours is getting cold.'),
   mot('laverie','I washed your hoodie. It\u2019s mine now.'),
   mot('plage','I saved you a seat. It has your name on it.'),
@@ -20,12 +20,27 @@ const MOTS = [
   mot('matin','Good morning. Drink some water. Love, me.'),
   mot('cinema','I miss your terrible singing.'),
   mot('skate','I fell. Everybody saw. I\u2019m fine.'),
+], SOLO = [      // quand on joue pour soi : les petites phrases de phrases/phrases.json
+  mot('cafe','They spelled my name wrong. I\u2019m Bob now.'),
+  mot('laverie','Fourteen socks went in. Thirteen came out.'),
+  mot('plage','My feet left a trail. It leads right here.'),
+  mot('frites','I only came for the fries.'),
+  mot('toit','I named that star. It\u2019s called Gary.'),
+  mot('japon','Guess who made it to Japan.'),
+  mot('bowling','STRIKE! Did you see? Tell me you saw.'),
+  mot('foret','I have a plan. It has bread in it.'),
+  mot('chat','I found a cat. Can we keep him?'),
+  mot('matin','Five more minutes. Maybe six.'),
+  mot('cinema','The movie hasn\u2019t started. The popcorn is finished.'),
+  mot('skate','Kickflip! Nobody clapped. I clapped.'),
 ];
+export const pourSoi = () => document.documentElement.dataset.pour==='me', MOTS = () => pourSoi()?SOLO:COUPLE;
 // La famille : trois Boos, trois personnes, trois mondes
-const BONJOUR = mot('maison','Hey, you. Miss me?'), AUTRES = { marche:mot('rue','I\u2019m right outside.'), coeur:mot('ponton','I can\u2019t sleep. Talk to me.'), voix:mot('plage','I saved you a seat. It has your name on it.') };
+const BONJOUR = { couple:mot('maison','Hey, you. Miss me?'), solo:mot('maison','Hey, me.') }, AUTRES = { marche:mot('rue','I\u2019m right outside.'), coeur:mot('ponton','I can\u2019t sleep. Talk to me.'), voix:mot('plage','I saved you a seat. It has your name on it.') };
+const AUTRES_SOLO = { marche:mot('rue','New day. I haven\u2019t dropped anything yet.'), coeur:mot('ponton','I caught a fish! It was a leaf.'), voix:mot('plage','My feet left a trail. It leads right here.') }, autres = () => pourSoi()?AUTRES_SOLO:AUTRES;
 const FETE = mot('fete','Tonight would have been better with you here. I\u00a0miss\u00a0you.');      // le message de l'histoire
 // Une de ses journees, quand on la laisse vivre
-export const JOURNEE = { duree:5.4, L:[['matin','8:10. Up. Sort of.'],['cafe','9:30. Coffee.'],['foret','11:00. Working, more or less.'],['chat','17:45. Met someone.'],['bowling','20:00. Bowling with friends.'],['toit','23:20. Thinking about you.']] };
+export const JOURNEE = { duree:5.4, L:[['matin','8:10. Up. Sort of.'],['cafe','9:30. Coffee.'],['foret','11:00. Working, more or less.'],['chat','17:45. Met someone.'],['bowling','20:00. Bowling with friends.'],['toit','23:20. Thinking about you.','23:20. Looking for your star.']] };
 const toile = (l,h) => Object.assign(document.createElement('canvas'),{ width:l, height:h }), POLICE = '500 15px Geist, sans-serif';
 const ouvrir = async lieu => { const r = await fetch(new URL(`./ecrans/${lieu.nom}.webp`,import.meta.url)); if(!r.ok) throw Error(r.status); const im = await createImageBitmap(await r.blob()); lieu.n = Math.floor(im.height/PY);
   // Le verre de la bulle : le lieu, reduit puis agrandi, donc flou, sans filtre de canvas (Safari)
@@ -34,7 +49,7 @@ const ouvrir = async lieu => { const r = await fetch(new URL(`./ecrans/${lieu.no
 const GARDES = 4, TOUJOURS = new Set([LIEUX.maison,LIEUX.vide,LIEUX.rue,LIEUX.ponton]), GARDER = new Set([...TOUJOURS,LIEUX.chezelle,LIEUX.seuil]);
 const charger = lieu => { lieu.vu = performance.now(); if(!lieu.la&&!lieu.vient) lieu.vient = ouvrir(lieu).catch(()=>{}).then(()=>{ lieu.vient = null; lieu.la ||= -1; const L = Object.values(LIEUX).filter(l=>l.im&&!GARDER.has(l)).sort((a,b)=>b.vu-a.vu); for(const l of L.slice(GARDES)) if(l!==lieu&&performance.now()-l.vu>3000){ l.im.close(); l.im = null; l.la = 0; } }); return lieu.vient; };
 // Un mot au hasard, jamais deux fois de suite le meme ; le suivant est deja choisi, pour que son lieu soit pret
-const tirer = sauf => { let m; do m = MOTS[floor(Math.random()*MOTS.length)]; while(m===sauf); charger(m.lieu); return m; };
+const tirer = sauf => { let m; do m = MOTS()[floor(Math.random()*MOTS().length)]; while(m===sauf); charger(m.lieu); return m; };
 let suivant = null; export const piocher = () => { const m = suivant||tirer(); suivant = tirer(m); return m; };
 // Sans une image, l'ecran reste noir a cet endroit : jamais une raison d'arreter la page
 export const pret = Promise.all([...TOUJOURS,LIEUX.plage].map(charger).concat(new FontFace('Geist',`url(${new URL('./polices/geist.woff2',import.meta.url)})`,{ weight:'100 900' }).load().then(f=>document.fonts.add(f)).catch(()=>{})));
@@ -66,17 +81,17 @@ export function creerEcran(logo){
     porte(c,t,{ coups, depuis }){ charger(LIEUX.seuil); rai(c,.035+.02*coups+(depuis<.25?.05*sin(depuis/.25*PI):0)); },
     // La porte se leve : elle est la, tout pres, chez elle, et tout est installe
     revelation(c,t){ const k = .09+.91*doux(.15,1.25,t), y = PY*(1-k); c.save(); c.beginPath(); c.rect(0,y,PX,PY); c.clip(); lieu(c,LIEUX.seuil,t); c.globalAlpha = 1-doux(.5,1.4,t); c.fillStyle = 'rgb(255,232,190)'; c.fillRect(0,y,PX,PY); c.restore(); },
-    bonjour(c,t){ parler(c,BONJOUR,t,1.2); },
+    bonjour(c,t){ parler(c,BONJOUR[pourSoi()?'solo':'couple'],t,1.2); },
     // Au repos : le nom, puis un lieu apres l'autre
-    film(c,t){ const k = floor(t/11), m = MOTS[k%MOTS.length]; t %= 11; if(t>7) charger(MOTS[(k+1)%MOTS.length].lieu); if(t<3.4) return SCENES.logo(c); t -= 3.4; const f = doux(0,.7,t)*(1-doux(7,7.5,t)); lieu(c,m.lieu,t,f); if(f>=1) bulle(c,m,t-1); },
+    film(c,t){ const L = MOTS(), k = floor(t/11), m = L[k%L.length]; t %= 11; if(t>7) charger(L[(k+1)%L.length].lieu); if(t<3.4) return SCENES.logo(c); t -= 3.4; const f = doux(0,.7,t)*(1-doux(7,7.5,t)); lieu(c,m.lieu,t,f); if(f>=1) bulle(c,m,t-1); },
     // Le grand decor de la page : toujours quelqu'un, jamais le nom
-    monde(c,t){ const m = MOTS[(floor(t/7)+4)%MOTS.length]; t %= 7; const f = doux(0,.5,t)*(1-doux(6.6,7,t)); lieu(c,m.lieu,t,f); if(f>=1) bulle(c,m,t-.7); },
+    monde(c,t){ const L = MOTS(), m = L[(floor(t/7)+4)%L.length]; t %= 7; const f = doux(0,.5,t)*(1-doux(6.6,7,t)); lieu(c,m.lieu,t,f); if(f>=1) bulle(c,m,t-.7); },
     vallee(c,t,mot){ lieu(c,mot.lieu,t,doux(0,.35,t)*(1-doux(8.1,8.5,t))); if(t>.35&&t<8.1) bulle(c,mot,t-.7); },
     journee(c,t){ const { duree:d, L } = JOURNEE, i = floor(t/d), u = t-i*d, l = LIEUX[L[i%L.length][0]]; if(u>d-3) charger(LIEUX[L[(i+1)%L.length][0]]); if(u<.6&&i) lieu(c,LIEUX[L[(i-1)%L.length][0]],u+d); lieu(c,l,u,i?doux(0,.6,u):1); },
-    autre(c,t){ t %= 9; const f = doux(0,.6,t)*(1-doux(8.5,9,t)); lieu(c,AUTRES.marche.lieu,t,f); if(f>=1) bulle(c,AUTRES.marche,t-1); },
+    autre(c,t){ t %= 9; const f = doux(0,.6,t)*(1-doux(8.5,9,t)); lieu(c,autres().marche.lieu,t,f); if(f>=1) bulle(c,autres().marche,t-1); },
     // Le message arrive : le nom, puis elle
     fete(c,t){ charger(FETE.lieu); if(t<1.1) SCENES.logo(c); lieu(c,FETE.lieu,t,doux(1.1,1.6,t)); bulle(c,FETE,t-2); },
-    marche(c,t){ parler(c,AUTRES.marche,t); }, coeur(c,t){ parler(c,AUTRES.coeur,t); }, voix(c,t){ parler(c,AUTRES.voix,t); },
+    marche(c,t){ parler(c,autres().marche,t); }, coeur(c,t){ parler(c,autres().coeur,t); }, voix(c,t){ parler(c,autres().voix,t); },
   };
   return { peindre(c,scene,t,info){ c.globalAlpha = 1; noir(c); SCENES[scene](c,t,info); } };
 }

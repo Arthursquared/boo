@@ -11,6 +11,7 @@
 // etat : { moment, phase, attend, phrase, choix, muet }. attend : 'secousse', 'jaune', 'reponse' (jaune oui, rose non), 'molette', 'choix' (molette puis jaune) ou null.
 // Apres une phrase (phase 'fini'), attend vaut 'encore' : jaune la rejoue, une secousse en donne une autre, rose range le rappel.
 // Pour un dessin plus net, agrandir le contexte avant d'appeler peindre : ctx.setTransform(2, 0, 0, 2, 0, 0).
+import { pourSoi } from './ecran.js';
 export const PX = 244, PY = 180, MOMENTS = ['message', 'question', 'repas', 'paquet'];
 
 const JAUNE = '#FFD21C', ROSE = '#F551C2', TAU = Math.PI * 2, U = PX / 502, HAUT = PY / U; // les textes gardent les mesures de la demo : 502 points de large
@@ -20,6 +21,8 @@ const toile = (l, h) => Object.assign(document.createElement('canvas'), { width:
 
 // Ce qu'elle dit et ce qu'on lui propose : des phrases inventees
 const PHRASES = ['I made two coffees again. Yours is the one with too much milk and a tiny kiss.', 'I just told a stranger about your laugh. They want to meet you now.', 'The waiter asked if I was waiting for someone. I said yes, always you.'];
+// Pour soi, personne n'ecrit : la secousse donne tout de suite une petite phrase, et la bouche reste fermee (regles C9 et D4). Phrases de phrases/phrases.json
+const PENSEES = ['I\u2019m drinking tea. Very elegant. Look at my finger.', 'They spelled my name wrong. I\u2019m Bob now.', 'Shall we stay for one more? I\u2019m already sitting.'];
 const QUESTION = 'Shall I look for your star?', REPONSES = { oui: ['Found it! It just winked.', 4.4], non: ['Let\u2019s look at all of them, then.', 2.6] }; // la phrase, et quand elle vient dans le film
 const PLATS = [{ cle: 'frites', nom: 'French fries', dit: 'I only came for the fries.' }, { cle: 'burger', nom: 'Burger', dit: 'It\u2019s bigger than my head. I accept.' }, { cle: 'milkshake', nom: 'Strawberry milkshake', dit: 'Two straws. Just in case.' }];
 const PAQUETS = [{ cle: 'moities', nom: 'Two halves tee' }, { cle: 'mohair', nom: 'Fuzzy stripes' }];
@@ -41,7 +44,7 @@ function parole(texte) {
 export async function creerVraiEcran({ base, police = 'Geist, sans-serif' } = {}) {
   const adresse = (f) => new URL(f, base || new URL('./images/', import.meta.url)), M = await (await fetch(adresse('moments.json'))).json();
   const IM = {}, enCours = {}, scene = toile(PX, PY), s = scene.getContext('2d'), avant = toile(PX, PY), flou1 = toile(126, 90), flou2 = toile(63, 45);
-  let moment = null, phase = '', depuis = 0, T = 0, fondu = -9, secousse = -9, nPhrase = 0, nPaquet = 0, dit = '', coupe = 0, reponse = '', plat = 0, vu = 0, muet = false, cloche = -9, rejouable = false, refuse = false;
+  const SOLO = pourSoi(), DITS = SOLO ? PENSEES : PHRASES; let moment = null, phase = '', depuis = 0, T = 0, fondu = -9, secousse = -9, nPhrase = 0, nPaquet = 0, dit = '', coupe = 0, reponse = '', plat = 0, vu = 0, muet = false, cloche = -9, rejouable = false, refuse = false;
 
   // ---- Les images
   const charger = (n) => IM[n] ? Promise.resolve() : enCours[n] = enCours[n] || (async () => { const i = new Image(); i.src = adresse(n + '.webp'); await i.decode(); if (enCours[n]) IM[n] = i; })().finally(() => { delete enCours[n]; });
@@ -56,7 +59,7 @@ export async function creerVraiEcran({ base, police = 'Geist, sans-serif' } = {}
   // elle se tourne, parle, puis retourne a ses affaires
   const VOIX = 1, tour = (lieu) => M[lieu].tourne.n / 12;
   function parler(lieu, d) { const p = parole(dit), fin = coupe || VOIX + p.duree + 1.6, a = tour(lieu), n = M[lieu].parle.n; fond(lieu);
-    if (d < a) image(lieu, 'tourne', d * 12); else if (d < fin) { const k = (d - a) * 12 % n; image(lieu, 'parle', k); levres(lieu, k, +(p.bouche[floor((d - VOIX) * 24)] || 0)); } else image(lieu, 'tourne', (a - (d - fin)) * 12); return d > fin + a; }
+    if (d < a) image(lieu, 'tourne', d * 12); else if (d < fin) { const k = (d - a) * 12 % n; image(lieu, 'parle', k); if (!SOLO) levres(lieu, k, +(p.bouche[floor((d - VOIX) * 24)] || 0)); } else image(lieu, 'tourne', (a - (d - fin)) * 12); return d > fin + a; }
 
   // ---- Le verre, la bulle et les pastilles, comme dans la demo
   const embuer = () => { const a = flou1.getContext('2d'), b = flou2.getContext('2d'); a.imageSmoothingQuality = b.imageSmoothingQuality = 'high'; a.drawImage(scene, 0, 0, 126, 90); for (let i = 0; i < 3; i++) { b.drawImage(flou1, 0, 0, 63, 45); a.drawImage(flou2, 0, 0, 126, 90); } };
@@ -98,8 +101,9 @@ export async function creerVraiEcran({ base, police = 'Geist, sans-serif' } = {}
     if (moment === 'paquet') { if (phase === 'fini') { nPaquet = (nPaquet + 1) % PAQUETS.length; aller('attente'); return true; } if (!IM['paquet-' + PAQUETS[nPaquet].cle]) return false; }
     secousse = T; aller('secoue', false); return true; }
   const passer = () => { coupe = max(tour(moment === 'message' ? 'cafe' : 'toit'), T - depuis); return true; }; // la phrase s'arrete la, elle retourne a la scene
+  const dire = () => { dit = DITS[nPhrase++ % DITS.length]; coupe = 0; rejouable = true; aller('parle'); return true; };
   function jaune() {
-    if (phase === 'recu') { dit = PHRASES[nPhrase++ % PHRASES.length]; coupe = 0; rejouable = true; aller('parle'); return true; }
+    if (phase === 'recu') return dire();
     if ((phase === 'parle' || phase === 'demande') && !coupe && T - depuis > .6) return passer();
     if (moment === 'message' && rejouable && ['fini', 'attente'].includes(phase)) { coupe = 0; aller('parle'); return true; } // reecouter
     if (phase === 'choix') return repondre('oui'); if (phase === 'menu') { const p = PLATS[plat]; if (!IM['table-' + p.cle]) return false; dit = p.dit; aller('mange', false); return true; } return false; }
@@ -126,7 +130,7 @@ export async function creerVraiEcran({ base, police = 'Geist, sans-serif' } = {}
   }
   function peindre(c, t) {
     T = t; if (!moment) { c.fillStyle = '#000'; c.fillRect(0, 0, PX, PY); return; }
-    if (phase === 'secoue' && T - depuis > (moment === 'paquet' ? .7 : 1)) aller(moment === 'paquet' ? 'ouvre' : 'recu', false);
+    if (phase === 'secoue' && T - depuis > (moment === 'paquet' ? .7 : 1)) { if (moment === 'message' && SOLO) dire(); else aller(moment === 'paquet' ? 'ouvre' : 'recu', false); }
     let d = T - depuis; s.setTransform(1, 0, 0, 1, 0, 0); s.globalAlpha = 1; s.fillStyle = '#000'; s.fillRect(0, 0, PX, PY);
     const q = T - secousse, f = phase === 'secoue' ? 1 - passe(q, .55, .8) : 0, r = moment === 'paquet' && phase === 'attente' ? max(0, 1 - (d % 2.6) / .6) * .35 : 0, g = max(f, r); // elle balance le decor, tout doucement ; le paquet remue de temps en temps
     if (g > .01) { s.translate(PX / 2 + sin(T * 23) * 4.4 * g, PY / 2); s.rotate(sin(T * 27) * .016 * g); s.scale(1 + .06 * g, 1 + .06 * g); s.translate(-PX / 2, -PY / 2); }

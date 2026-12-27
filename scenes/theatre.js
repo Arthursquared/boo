@@ -1,5 +1,5 @@
 // Le theatre : fait vivre les scenes en 3D dans la page, avec le seul moteur du site (celui de boo.js).
-// Chaque scene est un module : creer({ T, charger, personnages, boo }) rend { scene, camera, cadrer(l,h), animer(t,dt), toucher?(x,y), viser?(x,y), exposition?, immobile? }, immobile = le moment montre si on a demande moins d'animations.
+// Chaque scene est un module : creer({ T, charger, personnages, boo }) rend { scene, camera, cadrer(l,h), animer(t,dt), toucher?(x,y), viser?(x,y), exposition?, immobile?, repetition? }, immobile = le moment montre si on a demande moins d'animations ; repetition = les endroits (forcer) a peindre une fois d'avance, pour que rien ne se fabrique en route.
 // Elle est preparee d'avance, quand la page est calme (preparer), ou a l'approche si on va plus vite ; elle est calculee seulement quand on la voit, puis copiee dans la toile de sa section.
 import * as T from 'three';
 import { chargerPersonnages } from './personnages.js';
@@ -19,7 +19,7 @@ export function creerTheatre(boo){
     const toile = section.querySelector('canvas'), c = toile.getContext('2d'), s = { vue:false, prete:false, sale:true }; scenes[premiere?'unshift':'push'](s); let W = 0, H = 0, appel; s.cadence = creerCadence(()=>{},{ de:innerWidth<700?2:net, plancher:1 });
     const dimensions = () => { if(!points){ W = toile.clientWidth; H = toile.clientHeight; return; } W = Math.ceil(section.clientWidth/points)*points; H = Math.ceil(section.clientHeight/points)*points; toile.style.width = W+'px'; toile.style.height = H+'px'; section.style.setProperty('--point',points+'px'); };
     const mesurer = () => { dimensions(); s.sale = true; if(s.prete&&W&&H) s.piece.cadrer(W,H); };
-    s.appeler = () => appel ??= (async () => { try { const p = gens&&await (troupe ??= chargerPersonnages(n=>lire('gens/'+n+'.txt'),TROUPE)); s.piece = await (await module()).creer({ T, charger, personnages:p, boo }); dimensions(); W ||= innerWidth; H ||= innerHeight; s.piece.cadrer(W,H); rendu.compileAsync&&await Promise.race([rendu.compileAsync(s.piece.scene,s.piece.camera).catch(()=>{}),new Promise(f=>setTimeout(f,5000))]); s.prete = true; s.neuve = 2; } catch(e){ console.warn('Scene absente :',e.message); } })();
+    s.appeler = () => appel ??= (async () => { try { const p = gens&&await (troupe ??= chargerPersonnages(n=>lire('gens/'+n+'.txt'),TROUPE)); s.piece = await (await module()).creer({ T, charger, personnages:p, boo }); dimensions(); W ||= innerWidth; H ||= innerHeight; s.piece.cadrer(W,H); rendu.compileAsync&&await Promise.race([rendu.compileAsync(s.piece.scene,s.piece.camera).catch(()=>{}),new Promise(f=>setTimeout(f,5000))]); s.prete = true; s.neuve = s.piece.repetition?.length||2; s.quandPrete?.(); } catch(e){ console.warn('Scene absente :',e.message); } })();
     new IntersectionObserver(([e])=>{ if(e.isIntersecting) s.appeler(); },{ rootMargin:'160% 0px' }).observe(section);
     new IntersectionObserver(([e])=>{ s.vue = e.intersectionRatio>.004; },{ threshold:[0,.005,.02] }).observe(section);
     new ResizeObserver(mesurer).observe(points?section:toile);
@@ -42,7 +42,7 @@ export function creerTheatre(boo){
     async preparer(calmer){ for(const s of scenes){ await calmer(); await s.appeler(); } },
     // Rend vrai si une image a ete calculee. Une scene neuve est peinte deux fois sans qu'on la voie : la carte graphique recoit tout a ce moment-la, pas quand on arrive
     animer(t,dt,calme,tranquille=true,ecart=dt*1000){ let fait = false; for(const s of scenes){ if(!s.prete) continue; if(!s.vue||s.dort){ s.cadence.oublier();      // dort : on passe devant sans la voir
-         if(s.neuve&&tranquille&&!fait){ s.neuve--; s.peindre(t/1000,.016,s.cadence.finesse); s.sale = true; fait = true; } continue; }
+         if(s.neuve&&tranquille&&!fait){ const R = s.piece.repetition; if(R) s.piece.forcer(R[R.length-s.neuve]); s.neuve--; s.peindre(t/1000,.016,s.cadence.finesse); s.sale = true; fait = true; } continue; }
         if(calme&&!s.sale) continue; s.neuve = 0; s.peindre(calme?s.piece.immobile||4:t/1000,dt,s.cadence.finesse); if(!calme) s.cadence.passer(ecart); fait = true; } return fait; } };
   return ici;
 }

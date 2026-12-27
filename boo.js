@@ -218,7 +218,9 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   await pret; const ecran = creerEcran(mots); ecran.peindre(cx,'logo',0); dalle.needsUpdate = true;
   let eveil = -9e9, scene = 'film', debut = 0, dernier = 0, tenuJusqu = 0;      // une scene lancee par un geste reste a l'ecran un moment, quoi que dise le recit
   let apport = 0, effort = 0, coups = 0, coup = -9e9;      // ce que le visiteur a donne en restant appuye ; a quel point il appuie ; combien de fois il a toque
-  const jouer = (nom,t=performance.now(),duree=0) => { if(duree) tenuJusqu = t+duree; if(nom!==scene){ scene = nom; debut = t; dernier = 0; } };
+  const jouer = (nom,t=performance.now(),duree=0) => { if(duree) tenuJusqu = t+duree; if(nom!==scene){ quittee.clearRect(0,0,PX,PY); quittee.drawImage(cx.canvas,0,0,PX,PY); scene = nom; debut = t; dernier = 0; } };
+  // L'ecran passe d'une scene a l'autre en fondu, jamais d'un coup
+  const quittee = Object.assign(document.createElement('canvas'),{ width:PX, height:PY }).getContext('2d'), FONDU = 420, fondre = t => { const k = 1-(t-debut)/FONDU; if(k<=0||k>1||calme) return; cx.save(); cx.globalAlpha = k; cx.drawImage(quittee.canvas,0,0,PX,PY); cx.restore(); };
   // Un message arrive : ce sont les vrais ecrans, ceux de la demonstration. Il attend une secousse, puis le bouton de gauche ; celui de droite le redit
   let vrai = null, vraiVient = null, surMessage = null, coque0 = choix.coque;
   const attendre = () => vraiVient ||= creerVraiEcran({ base:new URL('./vrais-ecrans/',import.meta.url) }).then(async v=>{ v.boutons = COQUES[coque0].boutons; await v.montrer('message'); v.quand = e=>surMessage?.(e); vrai = v; surMessage?.(v.etat); }).catch(()=>{ vraiVient = null; });
@@ -227,8 +229,8 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     if(calme&&!(scene==='message'&&vrai)){ if(t-dernier>200){ dernier = t; ecran.peindre(cx,t-eveil<3000?'bonjour':'logo',4); dalle.needsUpdate = true; } return; }
     if(t-dernier<40) return; dernier = t;      // 25 images par seconde suffisent a un petit ecran
     if(second.k>0){ ecran.peindre(cx2,'autre',max(0,t-debut)/1000); dalle2.needsUpdate = true; }
-    if(scene==='message'){ if(vrai) vrai.peindre(cx,t/1000); else ecran.peindre(cx,'bonjour',9); dalle.needsUpdate = true; return; }
-    ecran.peindre(cx,scene,max(0,t-debut)/1000,scene==='maison'?max(apport,guide?.plein||0):scene==='porte'?{ coups, depuis:(t-coup)/1000 }:0); dalle.needsUpdate = true;
+    if(scene==='message'){ if(vrai) vrai.peindre(cx,t/1000); else ecran.peindre(cx,'bonjour',9); fondre(t); dalle.needsUpdate = true; return; }
+    ecran.peindre(cx,scene,max(0,t-debut)/1000,scene==='maison'?max(apport,guide?.plein||0):scene==='porte'?{ coups, depuis:(t-coup)/1000 }:0); fondre(t); dalle.needsUpdate = true;
   }
 
   /* Geste */

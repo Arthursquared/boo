@@ -1,5 +1,5 @@
 // L'histoire, en vraie 3D et d'un seul mouvement : la soiree ou elle ecrit son message, la descente devant la tranche du plancher, la cuisine ou il est deborde, puis l'ecran de son Boo.
-// Quatre moments : 0 elle ecrit, 1 la cuisine, 2 Boo vibre, 3 on le secoue et elle parle. aller(n) suffit, la camera fait le trajet et peut changer d'avis en route.
+// Quatre moments : 0 elle ecrit, 1 la cuisine, 2 Boo vibre, 3 on le secoue et elle parle. aller(n) suffit, n pouvant etre entre deux moments : la camera suit, en douceur, sans jamais aller plus vite que TRAJETS.
 // La lumiere est calculee d'avance (vrai3d/cuire.py) et posee sur les formes : une image par lot, soiree-0 (elle), -1 (la piece et ses amis), -2 (le plancher), cuisine-0 (lui et l'ilot), -1 (la piece). Boo, lui, est le vrai, eclaire en direct.
 // Le flou d'objectif : la piece est d'abord peinte a part, sans ce qui est au premier plan, puis chaque point va y lire une couleur plus ou moins etalee selon sa distance.
 const { sin, exp, PI, min, max, tan, atan, pow } = Math;
@@ -13,7 +13,7 @@ const VUES = {
   soiree:{ oeil:[0,-5.2,2.22+ETAGE], cible:[0,0,2.15+ETAGE], focale:[56,46], decalage:[.24,.10] },
   piece:{ oeil:[-1.1,-6.4,2.65], cible:[-.05,.9,1.98], focale:[45,34], decalage:[.20,.16] },
   boo:{ oeil:[-1.33,-2.25,1.645], cible:[-.97,-.30,1.305], focale:[84,56], decalage:[.20,.16] } };
-const TRAJETS = [2.9,1.9,.7], DOUX = 6.5;             // secondes entre deux moments, puis la vivacite du depart et de l'arrivee
+const TRAJETS = [.95,.8,.5], DOUX = 13;               // secondes au moins entre deux moments, puis la vivacite avec laquelle elle suit le defilement
 const COU = [.02,.95,1.98], EPAULE = [-.36,.97,1.72], CREPE = [-1.0,.45,2.52], NUQUE = [0,.05,1.95], BOUCHE = [0,-.62,2.08];
 
 const POINT = `
@@ -92,8 +92,8 @@ export async function creer({ T, charger, boo }){
     if(bas){ U.net.value = Math.hypot(oeil.x-BOO[0],oeil.y-BOO[1],oeil.z-BOO[2]-.2); U.ouverture.value = .042*lisse(.12,1,k); U.portee.value = 2.2; } else { U.net.value = 4.75; U.ouverture.value = .030*(1-lisse(.45,.9,k)); U.portee.value = 0; }
     soiree.groupe.visible = u<.8; cuisine.groupe.visible = tourne.visible = u>.2; };
 
-  return { scene, camera, exposition:1, immobile:3,
-    aller(n){ but = n; if(n<3) dit = -9; }, get place(){ return u; }, forcer(n){ but = r = u = v = n; },
+  return { scene, camera, exposition:1, immobile:3, repetition:[.5,2.5,0],
+    aller(n){ but = n; if(n<2.5) dit = -9; }, get place(){ return u; }, forcer(n){ but = r = u = v = n; },
     cadrer(l,h){ L = l; H = h; tel = l>h*.9?0:1; camera.aspect = l/h; flou.setSize(...(l>h?[1024,Math.round(1024*h/l)]:[Math.round(1024*l/h),1024])); U.taille.value.set(flou.width,flou.height); placer(); },
     animer(t,dt){ maintenant = t; const pas = min(dt,.05), hate = max(1,Math.abs(but-r)), ici = min(TRAJETS.length-1,Math.floor(r-(but<r?1e-6:0)));
       r += min(pas*hate/TRAJETS[ici],max(-pas*hate/TRAJETS[ici],but-r));      // plus vite si l'on a deja demande plus loin
@@ -103,10 +103,10 @@ export async function creer({ T, charger, boo }){
       // Il est deborde : la tete suit la crepe, le bras secoue la poele, la crepe saute et retombe
       const p = t*2*PI/2.4, saut = max(0,sin(p)); autour(M.tete.value,COU,.025*sin(p+.6),.03*sin(t*1.3),.045*sin(p*.5)+.02*sin(t*.9)); autour(M.bras.value,EPAULE,0,.035*sin(p-.7),.012*sin(p)); autour(M.crepe.value,CREPE,.16*sin(p-.3),.14*sin(p*.5),.10*sin(p*.5+1.),0,0,.20*saut-.12);
       // Boo vibre quand le message arrive
-      const pres = u>1.72; if(pres&&recu<0) recu = t; if(!pres&&u<1.5) recu = -9; if(pres&&but===3&&dit<0) dit = t; const e = recu<0?-1:t-recu, k = e%2.6, buzz = dit<0&&e>0&&k<1?(sin(k*PI/.5)>-.2?1:0)*(1-k):0, d = dit<0?-1:t-dit, secoue = d>=0&&d<1?sin(d*PI*7)*(1-d)*(1-d):0;
+      const pres = u>1.72; if(pres&&recu<0) recu = t; if(!pres&&u<1.5) recu = -9; if(pres&&but>2.9&&dit<0) dit = t; const e = recu<0?-1:t-recu, k = e%2.6, buzz = dit<0&&e>0&&k<1?(sin(k*PI/.5)>-.2?1:0)*(1-k):0, d = dit<0?-1:t-dit, secoue = d>=0&&d<1?sin(d*PI*7)*(1-d)*(1-d):0;
       tourne.rotation.z = TOURNE*PI/180+.022*sin(t*95)*buzz; tourne.position.x = BOO[0]+.0035*sin(t*113)*buzz+.03*secoue; tourne.rotation.y = .16*secoue;
       if(d>=.7) b.peindre('fete',1.1+d-.7); else if(e>=0) b.peindre('fete',min(1,e)); else b.direct(c=>{ c.fillStyle = '#000'; c.fillRect(0,0,244,180); }); },
     // Avant l'image : la piece sans Boo, pour le flou
     avant(rendu){ if(!neuves){ neuves = 1; for(const m of formes) rendu.initTexture(m.material.uniforms.lumiere.value); } if(U.ouverture.value<1e-4) return;
-      const c = rendu.getRenderTarget(), haut = u<1, devant = haut?soiree.formes[0]:tourne; devant.visible = false; for(const m of formes) m.material = m.userData.nette; rendu.setRenderTarget(flou); rendu.setClearColor(0,0); rendu.clear(); rendu.render(scene,camera); rendu.setRenderTarget(c); for(const m of formes) m.material = m.userData.floue; devant.visible = haut||u>.2; U.piece.value = flou.texture; } };
+      const c = rendu.getRenderTarget(), elle = soiree.formes[0], la = tourne.visible; elle.visible = u>=1; tourne.visible = false; for(const m of formes) m.material = m.userData.nette; rendu.setRenderTarget(flou); rendu.setClearColor(0,0); rendu.clear(); rendu.render(scene,camera); rendu.setRenderTarget(c); for(const m of formes) m.material = m.userData.floue; elle.visible = true; tourne.visible = la; U.piece.value = flou.texture; } };
 }
