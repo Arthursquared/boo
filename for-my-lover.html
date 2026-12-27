@@ -33,16 +33,18 @@ mark.jaune{background:var(--jaune)}
 svg{display:block}
 [hidden]{display:none!important}
 
-/* Le nom en tres grand, au chargement et en bas de page */
-.geant{display:block;font-weight:600;font-size:59vw;line-height:.74;letter-spacing:-.075em;margin-left:-.055em;padding-top:.03em;white-space:nowrap}
+/* Le signe en tres grand, au chargement */
+.geant{display:block;position:absolute;left:50%;top:46%;width:min(62vw,var(--h)*.62);aspect-ratio:412.8/398.4;transform:translate(-50%,-50%);fill:currentColor}
 
 /* La barre : elle s'efface quand on descend, elle revient des qu'on remonte */
 #barre{position:fixed;z-index:7;inset:0 0 auto;display:flex;justify-content:flex-end;align-items:center;padding:calc(10px + var(--sh)) calc(var(--m) - 12px) 0;pointer-events:none;color:#000;transition:transform .32s cubic-bezier(.2,.7,.2,1),color .2s}
 #barre.cachee:not(:focus-within){transform:translateY(-110%)}
 #barre>*{pointer-events:auto}
+#logo{margin-right:auto;padding:8px 12px;color:inherit}
+#logo svg{width:37px;height:36px;fill:currentColor}
 #barre.loin .pour{visibility:hidden}      /* plus bas, il passerait sur les titres : le choix reste en haut de page et dans le pied */
 /* Pour qui : la question, sur l'accueil, avec les deux boutons de Boo ; puis le meme choix en haut de page, a changer d'un geste */
-.pour{position:absolute;left:var(--m);display:flex;height:40px;padding:3px;border-radius:99px;background:rgb(231 231 229/.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-weight:600;font-size:16px;letter-spacing:-.02em}
+.pour{position:absolute;left:calc(var(--m) + 54px);display:flex;height:40px;padding:3px;border-radius:99px;background:rgb(231 231 229/.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-weight:600;font-size:16px;letter-spacing:-.02em}
 .pour a{display:flex;align-items:center;padding:0 14px;border-radius:99px;color:rgb(0 0 0/.5);text-decoration:none;white-space:nowrap;touch-action:manipulation}
 .pour a[aria-current]{background:#fff;color:#000}
 @media(hover:hover){.pour a:hover{color:#000}}
@@ -51,7 +53,7 @@ svg{display:block}
 .choisir a+a{background:var(--rose)}
 .choisir a:active{transform:scale(.96)}
 /* Tant qu'on n'a pas repondu, la page est ce seul ecran */
-html:not([data-pour]) :is(#nav,#barre,main~footer){display:none}
+html:not([data-pour]) :is(#nav,#barre>:not(#logo),main~footer){display:none}
 @media(min-aspect-ratio:9/10){#texte h2{font-size:min(5.5vw,104px)}html #texte h2.nom{font-size:min(6.5vw,var(--h)*.15)}#ensemble.porter h2{width:26vw;max-width:5.5em;font-size:min(5.2vw,var(--h)*.11)}#ensemble.porter p{max-width:23vw}}
 @media(min-aspect-ratio:9/10) and (max-aspect-ratio:7/5){#ensemble.porter h2{width:auto;max-width:none;white-space:nowrap;font-size:8.6vw}}     /* fenetre presque carree : la place est au-dessus des tetes */      /* un vrai vide entre le texte et l'image */
 html:not([data-pour]) #texte p{font-weight:600;font-size:var(--sous)}
@@ -265,11 +267,10 @@ summary::after{content:'+';font-weight:400}
 [open] summary::after{content:'\2212'}
 details p{max-width:34em;padding:0 2.5em 26px 0;color:var(--gris)}
 
-/* Le chargement : le nom de Boo, blanc dans le noir, a sa place definitive. Le jour monte du bas a mesure que Boo arrive */
+/* Le chargement : le signe, blanc dans le noir. Le jour monte du bas a mesure que Boo arrive */
 #charge{--part:.02;position:fixed;inset:0;z-index:9;overflow:hidden;background:#000;color:var(--jour);touch-action:none;transition:opacity .35s,visibility 0s .35s}
 /* Deux calques : la nuit dessous, le jour dessus. Celui du jour monte, son contenu descend d'autant et reste donc en place */
 #charge :is(.jour,.jour>div){position:absolute;inset:0;transition:transform .6s linear;will-change:transform}
-#charge .geant{line-height:.8}
 #charge .jour{overflow:hidden;background:var(--jour);color:#000;transform:translateY(calc((1 - var(--part))*100%))}
 #charge .jour>div{transform:translateY(calc((var(--part) - 1)*100%))}
 #charge p{position:absolute;left:var(--m);right:var(--m);bottom:var(--bas);display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
@@ -371,12 +372,13 @@ br.tel{display:none}
 .plat #scene{z-index:1;background:url(boo.webp) center 45%/auto 62% no-repeat}
 .plat .vitrine{background:var(--jour) url(boo.webp) center/auto 80% no-repeat}
 </style>
-<script type="importmap">{"imports":{"./boo.js":"./boo.js?v=67a12f96","./ecran.js":"./ecran.js?v=8fd79b0b","./vrai-ecran.js":"./vrai-ecran.js?v=c4d10bc5","./recit.js":"./recit.js?v=bb3ea291","./defilement.js":"./defilement.js?v=00b1fc83","./famille.js":"./famille.js?v=861ca8e3","./bulles.js":"./bulles.js?v=65271e1d","./gamme.js":"./gamme.js?v=e371d1c0","./cadence.js":"./cadence.js?v=6a12164a","./histoire.js":"./histoire.js?v=7ec58b4a","./scenes/theatre.js":"./scenes/theatre.js?v=348ec039","./scenes/personnages.js":"./scenes/personnages.js?v=000f31d0","./scenes/histoire.js":"./scenes/histoire.js?v=db5534e0","./scenes/vie.js":"./scenes/vie.js?v=fc65fbc4","./scenes/bowling.js":"./scenes/bowling.js?v=2e530f0d","three":"./three/three.module.min.js","three/addons/":"./three/"}}</script>
-<link rel="preload" as="font" type="font/woff2" crossorigin href="polices/instrument-sans.woff2"><link rel="modulepreload" href="three/three.module.min.js"><link rel="modulepreload" href="three/three.core.min.js"><link rel="modulepreload" href="boo.js?v=67a12f96"><link rel="modulepreload" href="famille.js?v=861ca8e3"><link rel="modulepreload" href="bulles.js?v=65271e1d"><link rel="modulepreload" href="gamme.js?v=e371d1c0"><link rel="modulepreload" href="recit.js?v=bb3ea291"><link rel="modulepreload" href="ecran.js?v=8fd79b0b">
+<script type="importmap">{"imports":{"./boo.js":"./boo.js?v=e3d64bfd","./ecran.js":"./ecran.js?v=8fd79b0b","./vrai-ecran.js":"./vrai-ecran.js?v=c4d10bc5","./recit.js":"./recit.js?v=bb3ea291","./defilement.js":"./defilement.js?v=00b1fc83","./famille.js":"./famille.js?v=861ca8e3","./bulles.js":"./bulles.js?v=65271e1d","./gamme.js":"./gamme.js?v=e371d1c0","./cadence.js":"./cadence.js?v=6a12164a","./histoire.js":"./histoire.js?v=7ec58b4a","./scenes/theatre.js":"./scenes/theatre.js?v=348ec039","./scenes/personnages.js":"./scenes/personnages.js?v=000f31d0","./scenes/histoire.js":"./scenes/histoire.js?v=db5534e0","./scenes/vie.js":"./scenes/vie.js?v=fc65fbc4","./scenes/bowling.js":"./scenes/bowling.js?v=2e530f0d","three":"./three/three.module.min.js","three/addons/":"./three/"}}</script>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="polices/instrument-sans.woff2"><link rel="modulepreload" href="three/three.module.min.js"><link rel="modulepreload" href="three/three.core.min.js"><link rel="modulepreload" href="boo.js?v=e3d64bfd"><link rel="modulepreload" href="famille.js?v=861ca8e3"><link rel="modulepreload" href="bulles.js?v=65271e1d"><link rel="modulepreload" href="gamme.js?v=e371d1c0"><link rel="modulepreload" href="recit.js?v=bb3ea291"><link rel="modulepreload" href="ecran.js?v=8fd79b0b">
 <link rel="preload" as="fetch" crossorigin href="boo.glb.txt"><link rel="preload" as="fetch" crossorigin href="studio.hdr.txt">
 </head>
 <body>
-<div id="charge" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><b class="geant">Boo</b><p class="sous">Boo is waking up <span>2%</span></p></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="signe" viewBox="0 0 412.8 398.4"><path d="M211.2 0C248.304 0 278.4 30.096 278.4 67.2V81.6C278.4 97.488 291.312 110.4 307.2 110.4H362.4C390.24 110.4 412.8 132.96 412.8 160.8V170.4C412.8 198.24 390.24 220.8 362.4 220.8H349.968C328.176 220.8 312.144 241.2 317.328 262.32L335.952 339.072C343.296 369.264 320.448 398.4 289.344 398.4H285.36C264.624 398.4 246.816 383.664 242.928 363.264L234.864 321.024C232.272 307.44 220.416 297.6 206.544 297.6H206.256C192.384 297.6 180.528 307.44 177.936 321.024L169.872 363.264C165.984 383.664 148.176 398.4 127.44 398.4H123.456C92.352 398.4 69.504 369.264 76.848 339.072L95.472 262.32C100.656 241.2 84.624 220.8 62.832 220.8H50.4C22.56 220.8 0 198.24 0 170.4V160.8C0 132.96 22.56 110.4 50.4 110.4H105.6C121.488 110.4 134.4 97.488 134.4 81.6V67.2C134.4 30.096 164.496 0 201.6 0H211.2Z"/></symbol></svg>
+<div id="charge" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><svg class="geant" aria-hidden="true"><use href="#signe"/></svg><p class="sous">Boo is waking up <span>2%</span></p></div>
 <i id="jauge" style="position:absolute;visibility:hidden;pointer-events:none;height:100svh"></i>
 <script>
 // Le chargement commence avec la page, sans attendre la 3D. Il compte de vrais octets : les programmes a mesure qu'ils arrivent, puis le modele ; la preparation de l'image fait le reste
@@ -386,7 +388,7 @@ br.tel{display:none}
   let attente = 0; const veille = setInterval(()=>{ const c = document.getElementById('charge'); if(!c||c.classList.contains('fini')) return clearInterval(veille); if(document.hidden) return; if(++attente<(dit?4:30)) return; clearInterval(veille); console.warn('Chargement interrompu :',dit||'trop long'); document.documentElement.classList.add('plat'); c.remove(); },1000); }
 history.scrollRestoration = 'manual';      // recharger la page la reprend du debut, au lieu de tomber au milieu du recit
 self.Charge = (() => {
-  const POIDS = {"total": 2797230, "programmes": {"boo.js": 48412, "ecran.js": 10587, "recit.js": 2828, "defilement.js": 5925, "famille.js": 8644, "bulles.js": 8351, "gamme.js": 1688, "histoire.js": 2844, "cadence.js": 1206, "theatre.js": 6174, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
+  const POIDS = {"total": 2797210, "programmes": {"boo.js": 48392, "ecran.js": 10587, "recit.js": 2828, "defilement.js": 5925, "famille.js": 8644, "bulles.js": 8351, "gamme.js": 1688, "histoire.js": 2844, "cadence.js": 1206, "theatre.js": 6174, "personnages.js": 10885, "three.core.min.js": 381124, "three.module.min.js": 338908, "HDRLoader.js": 12456, "GLTFLoader.js": 114739, "BufferGeometryUtils.js": 35539}}, FICHIERS = .8, boite = document.getElementById('charge'), jour = Object.assign(document.createElement('div'),{ className:'jour' }), teinte = document.querySelector('meta[name=theme-color]'), recus = {}; let part = .02, vu = 2, minuteur;
   const dedans = document.createElement('div'); dedans.append(...[...boite.children].map(n=>n.cloneNode(true))); jour.append(dedans); jour.ariaHidden = 'true'; boite.append(jour); const chiffres = boite.querySelectorAll('span');
   const avancer = p => { part = Math.max(part,Math.min(1,p)); boite.style.setProperty('--part',part); boite.setAttribute('aria-valuenow',Math.round(part*100)); minuteur ??= setInterval(compter,40); };
   const compter = () => { const but = Math.round(part*100); vu += Math.ceil((but-vu)/6); for(const c of chiffres) c.textContent = vu+'%'; if(vu>=but){ clearInterval(minuteur); minuteur = undefined; } };
@@ -403,7 +405,7 @@ self.Charge = (() => {
 <a href="#famille" aria-label="Pick yours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1a4.9 4.9 0 0 1 4.9 4.9V7h1.6a2 2 0 0 1 2 1.8l1 11.8A2.2 2.2 0 0 1 19.300 23H4.700a2.200 2.200 0 0 1-2.200-2.400l1-11.800A2 2 0 0 1 5.500 7h1.600V5.900A4.900 4.900 0 0 1 12 1Zm0 2.100a2.800 2.800 0 0 0-2.800 2.800V7h5.600V5.900A2.800 2.800 0 0 0 12 3.100Z"/></svg><span>Pick yours</span></a>
 <a href="#questions" aria-label="Questions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.200h10a5.200 5.200 0 0 1 5.200 5.200v5.800a5.200 5.200 0 0 1-5.200 5.200h-3.300l-4.500 4a.8.8 0 0 1-1.400-.6v-3.400H7a5.200 5.200 0 0 1-5.200-5.200V7.400A5.200 5.200 0 0 1 7 2.200Z"/><g class="jour"><circle cx="7.500" cy="10.300" r="1.350"/><circle cx="12" cy="10.300" r="1.350"/><circle cx="16.500" cy="10.300" r="1.350"/></g></svg><span>Questions</span></a>
 </nav>
-<div id="barre"><div class="pour" role="group" aria-label="Who is it for?"><a href="for-my-lover.html" aria-current="page">For my lover</a><a href="for-me.html">For me</a></div><a class="acheter" href="#produit">Buy</a></div>
+<div id="barre"><a id="logo" href="./" aria-label="Little Half, home"><svg aria-hidden="true"><use href="#signe"/></svg></a><div class="pour" role="group" aria-label="Who is it for?"><a href="for-my-lover.html" aria-current="page">For my lover</a><a href="for-me.html">For me</a></div><a class="acheter" href="#produit">Buy</a></div>
 <main>
 <section id="recit">
 <div id="plan">
@@ -473,7 +475,7 @@ self.Charge = (() => {
 <div><dt>Motion</dt><dd>A sensor that knows a nudge from a real shake</dd></div>
 <div><dt>Sound</dt><dd>A speaker, for your voice</dd></div>
 <div><dt>Microphone</dt><dd>Hears how loud, from a whisper to a shout</dd></div>
-<div><dt>Back</dt><dd>53 white lights that spell boo</dd></div>
+<div><dt>Back</dt><dd>44 white lights in the shape of a little someone</dd></div>
 <div><dt>Processor</dt><dd>Dual core, 240 MHz. Works with no signal</dd></div>
 <div><dt>Charging</dt><dd>USB-C</dd></div>
 <div><dt>Phone °</dt><dd>NFC and Bluetooth, Wi-Fi as a backup</dd></div>
@@ -503,7 +505,7 @@ self.Charge = (() => {
 </section>
 </main>
 <footer data-sombre id="bowling" class="vue"><h2>One of them <br>is you.</h2><canvas aria-hidden="true"></canvas>
-<div class="liens"><a href="#comment">How it works</a><a href="#famille">Pick yours</a><a href="#technique">What’s inside</a><a href="#questions">Questions</a><a href="#recit">Back to top</a><a href="for-me.html">Boo for me</a><p>Boo by Little Half <span class="version">V41</span></p></div>
+<div class="liens"><a href="#comment">How it works</a><a href="#famille">Pick yours</a><a href="#technique">What’s inside</a><a href="#questions">Questions</a><a href="#recit">Back to top</a><a href="for-me.html">Boo for me</a><p>Boo by Little Half <span class="version">V42</span></p></div>
 </footer>
 <noscript><style>#charge{display:none}</style></noscript>
 <script>addEventListener('error',e=>{ if(e.target.tagName==='SCRIPT'){ document.documentElement.classList.add('plat'); Charge.abandonner(); } },true);</script>
@@ -517,7 +519,7 @@ import { creerDefilement } from './defilement.js';
 import { COQUES, CORDES, PRIX, total, tenue } from './gamme.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], racine = document.documentElement, plan = $('#plan'), scene = $('#scene'), vitrine = $('.vitrine'), toile = $('#famille canvas');
 const large = () => innerWidth>innerHeight*.9, calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const logo = new Image; logo.src = 'boo-noir.svg';      // pour l'ecran de Boo et les lumieres de son dos
+const logo = new Image; logo.src = 'logo.svg';      // pour l'ecran de Boo et les lumieres de son dos
 let surProduit = false, dernierGeste = 0;
 
 /* La place de Boo : sous le grand nom, ou au milieu de la vitrine */
@@ -527,7 +529,7 @@ const cadre = (paire=0,recul=1) => { const o = scene.getBoundingClientRect(); if
   const H = plan.clientHeight, haut = H*(large()?.13:.085); return { haut, bas:large()?H*.87:haut+Math.min(o.width*1.02,H*.58) }; };
 
 const inerte = new Proxy(()=>inerte,{ get:()=>inerte, apply:()=>inerte });      // tient lieu de Boo quand il n'y a pas de 3D
-const boo = await creerBoo(scene,{ surCharge:Charge.modele, surEtape:Charge.preparer, logo, leds:["10000000000000000000", "10000000000000000000", "10000000000000000000", "11111000111100011110", "10000101000010100001", "10000101000010100001", "10000101000010100001", "10000101000010100001", "11111000111100011110"], fond:'#f4f4f3', choix:tenue('blue'), cadre, surPrise:(rang,oui)=>{ if(oui&&surProduit) prendre(rang); }, enMouvement:()=>doigts>0||performance.now()-dernierGeste<180, surVue:montrerVue }).catch(e=>{ racine.classList.add('plat'); Charge.abandonner(); console.warn('Boo sans 3D :',e.message); }) || inerte;
+const boo = await creerBoo(scene,{ surCharge:Charge.modele, surEtape:Charge.preparer, logo, leds:{"unite": "mm, origine au centre du signe, y vers le haut", "largeur": 20.0, "points": [[0.0, 9.3], [1.61, 8.96], [2.78, 7.8], [3.14, 6.2], [3.51, 4.62], [4.97, 3.95], [6.64, 3.95], [8.29, 3.82], [9.47, 2.71], [9.62, 1.07], [8.77, -0.31], [7.19, -0.7], [5.64, -1.19], [4.98, -2.67], [5.31, -4.29], [5.71, -5.91], [5.98, -7.54], [5.16, -8.94], [3.57, -9.28], [2.27, -8.35], [1.89, -6.73], [1.43, -5.15], [0.0, -4.42], [-1.43, -5.15], [-1.89, -6.73], [-2.27, -8.35], [-3.57, -9.28], [-5.16, -8.94], [-5.98, -7.54], [-5.71, -5.91], [-5.31, -4.29], [-4.98, -2.67], [-5.64, -1.19], [-7.19, -0.7], [-8.77, -0.31], [-9.62, 1.07], [-9.47, 2.71], [-8.29, 3.82], [-6.64, 3.95], [-4.97, 3.95], [-3.51, 4.62], [-3.14, 6.2], [-2.78, 7.8], [-1.61, 8.96]]}, fond:'#f4f4f3', choix:tenue('blue'), cadre, surPrise:(rang,oui)=>{ if(oui&&surProduit) prendre(rang); }, enMouvement:()=>doigts>0||performance.now()-dernierGeste<180, surVue:montrerVue }).catch(e=>{ racine.classList.add('plat'); Charge.abandonner(); console.warn('Boo sans 3D :',e.message); }) || inerte;
 
 /* La famille : coque, position a l'ecran (0 a 1), angle */
 const PLANS = {

@@ -16,7 +16,7 @@ const borne = T.MathUtils.clamp;
 /* ---------- Reglages ---------- */
 const ENCRE = '#000000';
 const ECRAN = { px:PX, py:PY, x:0, y:8.6, l:32.04, h:24.04 };
-const LEDS = { pas:1.5, y:-13.4, z:-7.9 };
+const LEDS = { y:1.3, z:-7.9, cote:22, fin:22 };      // le signe, au centre du dos. cote : le carre qui le contient, en mm ; fin : pixels de texture par mm
 // Les trois vues de la page produit, en radians : face, cote de la prise, dos
 export const VUES = [0,-1.13,PI];
 const HAUT = 58.8, BAS = -25.5;          // du haut du mousqueton au bas de la coque, en millimetres
@@ -37,7 +37,7 @@ const POSITION = [['#include <common>','varying vec3 vO,vNo;'],['#include <begin
 /* ---------- Matieres ---------- */
 // La lumiere que l'ecran diffuse dans la coque : une couleur, partagee par toutes les coques
 const LUEUR = { value:new T.Color(0,0,0) };
-function matieres(leds, nl, nh, dalle){
+function matieres(leds, dalle){
   const std = o => new T.MeshStandardMaterial({ vertexColors:true, ...o });
   const plastique = c => new T.MeshPhysicalMaterial({ vertexColors:true, color:c, roughness:.42, clearcoat:.25, clearcoatRoughness:.35 });
   // Coque : plastique teinte dans la masse, satine, qui laisse passer la lumiere
@@ -97,7 +97,7 @@ function matieres(leds, nl, nh, dalle){
   greffer(M.circuit, POSITION, [['#include <common>','varying vec3 vO,vNo;'],['#include <color_fragment>',`{ vec2 p=vO.xy; float a=0.; for(int i=0;i<3;i++){ vec2 q=i==0?p:i==1?vec2(p.x+p.y,p.x-p.y)*.7071:p.yx+7.3; float l=abs(fract(q.x/1.25)-.5)*1.25; float z=step(.42,fract(sin(floor(q.x/1.25)*12.7+floor(q.y/7.)*4.1+float(i)*9.)*437.5)); a=max(a,(1.-smoothstep(.12,.2,l))*z*(i==1?step(0.,sin(p.x*.4)*sin(p.y*.5)):.8)); }
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.70,.88),a*.55); }`]]);
   // Le dos : meme coque, avec la lumiere nette de chaque LED a fleur de plastique
-  const dos = c => { const d = coque(c), base = d.onBeforeCompile; d.onBeforeCompile = s => { base(s); s.uniforms.mot = { value:leds }; s.fragmentShader = s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D mot;').replace('#include <emissivemap_fragment>',`if(vNo.z<-.9){ vec2 l=vec2(-vO.x,vO.y-(${LEDS.y}))/vec2(${(nl*LEDS.pas).toFixed(2)},${(nh*LEDS.pas).toFixed(2)})+.5; if(all(greaterThan(l,vec2(0.)))&&all(lessThan(l,vec2(1.)))) totalEmissiveRadiance+=vec3(1.7)*smoothstep(.55,1.,texture2D(mot,l).g); }`); }; d.customProgramCacheKey = ()=>'dos'; return d; };
+  const dos = c => { const d = coque(c), base = d.onBeforeCompile; d.onBeforeCompile = s => { base(s); s.uniforms.mot = { value:leds }; s.fragmentShader = s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D mot;').replace('#include <emissivemap_fragment>',`if(vNo.z<-.9){ vec2 l=vec2(-vO.x,vO.y-(${LEDS.y}))/${LEDS.cote.toFixed(2)}+.5; if(all(greaterThan(l,vec2(0.)))&&all(lessThan(l,vec2(1.)))) totalEmissiveRadiance+=vec3(1.7)*smoothstep(.55,1.,texture2D(mot,l).g); }`); }; d.customProgramCacheKey = ()=>'dos'; return d; };
   // Une matiere par couleur, fabriquee a la premiere demande puis gardee
   const garde = {}, une = (cle,f) => garde[cle] ??= f();
   M.robe = ({ coque:q, corde:l }) => { const c = COQUES[q], [a,b] = c.boutons, f = CORDES[l]; return {
@@ -141,20 +141,19 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   // Le logo d'une seule couleur (sans filtre de canvas : Safari ne les connait pas)
   const teinter = (l,h,couleur) => image(round(l),round(h),c=>{ c.drawImage(logo,0,0,c.canvas.width,c.canvas.height); c.globalCompositeOperation = 'source-in'; c.fillStyle = couleur; c.fillRect(0,0,1e4,1e4); });
 
-  const nl = leds[0].length, nh = leds.length;
-  // Les 53 LED du dos. « allumees » : combien brillent, dans l'ordre de lecture
-  const points = []; for(let x=0;x<nl;x++) for(let y=0;y<nh;y++) if(leds[y][x]==='1') points.push([x*32+16,y*32+16]);
-  const plaque = image(nl*32,nh*32,()=>{}), cp = plaque.getContext('2d'), mot = texture(plaque); let allumees = -1;
-  function allumer(n){ n = min(points.length,max(0,floor(n))); if(n===allumees) return; allumees = n; cp.fillStyle = '#000'; cp.fillRect(0,0,nl*32,nh*32);
+  // Les LED du dos, dans l'ordre du contour. « allumees » : combien brillent
+  const NL = LEDS.cote*LEDS.fin, points = leds.points.map(([x,y])=>[NL/2+x*LEDS.fin,NL/2-y*LEDS.fin]);
+  const plaque = image(NL,NL,()=>{}), cp = plaque.getContext('2d'), mot = texture(plaque); let allumees = -1;
+  function allumer(n){ n = min(points.length,max(0,floor(n))); if(n===allumees) return; allumees = n; cp.fillStyle = '#000'; cp.fillRect(0,0,NL,NL);
     points.forEach(([x,y],i)=>{ const oui = i<n; if(oui){ const g = cp.createRadialGradient(x,y,5,x,y,16); g.addColorStop(0,'#7d93a8'); g.addColorStop(1,'#000'); cp.fillStyle = g; cp.fillRect(x-16,y-16,32,32); } cp.fillStyle = oui?'#fff':'#3a3f45'; cp.beginPath(); cp.roundRect(x-8,y-8,16,16,3); cp.fill(); }); mot.needsUpdate = true; }
   allumer(1e3);
-  const pix = image(ECRAN.px,ECRAN.py,()=>{}), cx = pix.getContext('2d'), dalle = texture(pix), M = matieres(mot,nl,nh,dalle);
+  const pix = image(ECRAN.px,ECRAN.py,()=>{}), cx = pix.getContext('2d'), dalle = texture(pix), M = matieres(mot,dalle);
   const pixF = image(ECRAN.px,ECRAN.py,()=>{}), cf = pixF.getContext('2d'), dalleF = texture(pixF), MF = { ...M, verre:M.ecran(dalleF) };      // la famille a son propre ecran
 
   const pivot = new T.Group, tour = new T.Group, boo = gltf.scene; monde.add(pivot); pivot.add(tour); tour.add(boo); pivot.position.y = HAUT; tour.position.y = -HAUT;
   const P = {}; let plaqueLeds;
   boo.traverse(o=>{ if(!o.isMesh) return; deplier(o.geometry); P[o.name] = o; const dedans = o.name.startsWith('dedans_')||o.name==='paroi'; o.castShadow = o.receiveShadow = !dedans; if(o.name==='paroi') o.renderOrder = 5; });
-  { const m = new T.Mesh(new T.PlaneGeometry(nl*LEDS.pas,nh*LEDS.pas),M.leds); m.position.set(0,LEDS.y,LEDS.z); m.rotation.y = PI; m.renderOrder = 4; boo.add(m); plaqueLeds = m; }
+  { const m = new T.Mesh(new T.PlaneGeometry(LEDS.cote,LEDS.cote),M.leds); m.position.set(0,LEDS.y,LEDS.z); m.rotation.y = PI; m.renderOrder = 4; boo.add(m); plaqueLeds = m; }
   habiller(boo,M,choix); const modele = boo.clone();      // le modele sert a la famille
   // Molette : elle tourne autour de son axe
   const axe = new T.Group; axe.position.set(14.2,-16.9,0); boo.add(axe); for(const n of ['molette_flanc','molette_face']) axe.attach(P[n]);
@@ -214,7 +213,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
 
   /* Ecran */
   // Le logo en points : chacun est franchement allume ou eteint, pas de contour baveux
-  const F = 4, lm = round(PX*.66)*F, hm = lm*logo.naturalHeight/logo.naturalWidth, grand = image(PX*F,PY*F,g=>{ if(logo.naturalWidth) g.drawImage(teinter(lm,hm,'#fff'),round((PX*F-lm)/2/F)*F,round((PY*F-hm)/2/F)*F); }).getContext('2d').getImageData(0,0,PX*F,PY*F).data;
+  const F = 4, hm = round(PY*.6)*F, lm = hm*logo.naturalWidth/logo.naturalHeight, grand = image(PX*F,PY*F,g=>{ if(logo.naturalWidth) g.drawImage(teinter(lm,hm,'#fff'),round((PX*F-lm)/2/F)*F,round((PY*F-hm)/2/F)*F); }).getContext('2d').getImageData(0,0,PX*F,PY*F).data;
   const mots = Uint8Array.from({ length:PX*PY },(_,k)=>{ let v = 0; for(let j=0;j<F;j++) for(let i=0;i<F;i++) v += grand[(((k/PX|0)*F+j)*PX*F+(k%PX)*F+i)*4+3]; return v/(255*F*F)>.5?1:0; });
   await pret; const ecran = creerEcran(mots); ecran.peindre(cx,'logo',0); dalle.needsUpdate = true;
   let eveil = -9e9, scene = 'film', debut = 0, dernier = 0, tenuJusqu = 0;      // une scene lancee par un geste reste a l'ecran un moment, quoi que dise le recit

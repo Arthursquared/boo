@@ -8,5 +8,6 @@ Le site de Boo, une page statique servie par GitHub Pages : https://arthursquare
 - `histoire/` : les images de l'histoire, en paquets, au format ordinateur et téléphone ; `etapes/` : les visuels de « You give it » et « They get it »
 - `gens/` : les personnages en 3D légère ; `scenes/` : la colline, le bowling et le Boo à essayer (`vie.js`)
 - `ecrans/` : les petits lieux des écrans ; `vrais-ecrans/` : les images du vrai jeu ; `ombres.webp`, `ennui-*.webp`, `ensemble-*.webp` : les images calculées
+- `logo.svg`, `icone.svg` : le logo, et le logo dans son carré pour l’onglet
 - `boo.webp` : l'image de secours, si la 3D ne démarre pas
 - `three/`, `polices/` : bibliothèque 3D et police libres, avec leurs licences
