@@ -70,6 +70,9 @@ export async function creer({ T, charger, boo }){
     const m = new T.Mesh(g,matiere(true)); m.frustumCulled = false; m.userData = { floue:m.material, nette:matiere(false) }; groupe.add(m); return m; }); return { groupe, formes }; };
   const soiree = await poser('soiree',[0,1,2]), cuisine = await poser('cuisine',[0,1]), formes = [...soiree.formes,...cuisine.formes]; soiree.groupe.position.z = ETAGE;
 
+  // Le chewing-gum : son milieu et son rayon, lus dans la forme de celle qui ecrit (les points qui gonflent, bouge.y)
+  const boule = new T.Box3; { const g = soiree.formes[0].geometry, p = g.attributes.position, q = g.attributes.bouge, v = new T.Vector3; for(let i=0;i<p.count;i++) if(q.getY(i)>.9) boule.expandByPoint(v.fromBufferAttribute(p,i)); }
+
   /* ---------- Boo ---------- */
   const b = boo.exemplaire('blue'), socle = new T.Group; b.objet.position.y = 25.2; socle.add(b.objet); socle.scale.setScalar(HAUTEUR/50.9); socle.rotation.set(PI/2,0,0); const tourne = new T.Group; tourne.rotation.z = TOURNE*PI/180; tourne.position.set(...BOO); tourne.add(socle); monde.add(tourne);
   scene.environment = boo.monde.environment; scene.environmentRotation.copy(boo.monde.environmentRotation); scene.environmentIntensity = .34;
@@ -92,7 +95,10 @@ export async function creer({ T, charger, boo }){
     if(bas){ U.net.value = Math.hypot(oeil.x-BOO[0],oeil.y-BOO[1],oeil.z-BOO[2]-.2); U.ouverture.value = .042*lisse(.12,1,k); U.portee.value = 2.2; } else { U.net.value = 4.75; U.ouverture.value = .030*(1-lisse(.45,.9,k)); U.portee.value = 0; }
     soiree.groupe.visible = u<.8; cuisine.groupe.visible = tourne.visible = u>.2; };
 
-  return { scene, camera, exposition:1, immobile:3, repetition:[.5,2.5,0],
+  // Ou on le voit, de 0 a 1 dans l'image : x, y, et son rayon en hauteurs d'image
+  const G = new T.Vector3, G2 = new T.Vector3, gomme = () => { if(boule.isEmpty()) return null; for(const c of [camera,monde,soiree.groupe]) c.updateWorldMatrix(true,false); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); const m = M.gomme.value, z = boule.max.z-boule.min.z; boule.getCenter(G); G2.copy(G).z += z/2;
+    for(const q of [G,G2]) soiree.groupe.localToWorld(q.applyMatrix4(m)).project(camera); return [(G.x+1)/2,(1-G.y)/2,(G2.y-G.y)/2]; };
+  return { scene, camera, gomme, exposition:1, immobile:3, repetition:[.5,2.5,0],
     aller(n){ but = n; if(n<2.5) dit = -9; }, get place(){ return u; }, forcer(n){ but = r = u = v = n; },
     cadrer(l,h){ L = l; H = h; tel = l>h*.9?0:1; camera.aspect = l/h; flou.setSize(...(l>h?[1024,Math.round(1024*h/l)]:[Math.round(1024*l/h),1024])); U.taille.value.set(flou.width,flou.height); placer(); },
     animer(t,dt){ maintenant = t; const pas = min(dt,.05), hate = max(1,Math.abs(but-r)), ici = min(TRAJETS.length-1,Math.floor(r-(but<r?1e-6:0)));

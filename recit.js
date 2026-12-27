@@ -10,6 +10,11 @@ export const SCENES = [
 ];
 export const doux = t => { t = min(1,max(0,t)); return t*t*(3-2*t); };
 const m = (a,b,e) => a+(b-a)*e;
+// Les messages ordinaires, entre l'ouverture et l'histoire. l : 0 l'ouverture, 1 les bulles autour de Boo, 1.5 la nuit est tombee et sa corde l'a remonte hors de l'ecran
+export function poseBulles(l, large){
+  const k = doux(l), s = doux((l-1.02)/.5), but = large?{ zoom:.94, y:1, tx:.68, ty:.47 }:{ zoom:.92, y:1, tx:.5, ty:.325 };
+  return { ecran:'film', plein:0, nuit:doux((l-1.04)/.42), dos:false, ouvert:0, angle:0, penche:.1, bulles:l, vue:b=>({ zoom:m(b.zoom,but.zoom,k), x:0, y:m(b.y,but.y,k), tx:m(b.tx,but.tx,k), ty:m(b.ty,but.ty,k)-1.1*s }) };
+}
 // sol : au telephone, la hauteur (0 a 1) ou le texte commence. mm : les millimetres que montre l'ecran, de haut en bas, sans agrandir
 export function pose(p, large, sol=1, mm=150){
   const i = min(SCENES.length-2,floor(p)), e = doux((p-i-.05)/.9), a = SCENES[i], b = SCENES[i+1], proche = e>.5?b:a;

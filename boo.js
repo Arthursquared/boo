@@ -8,6 +8,7 @@ import { PX, PY, creerEcran, piocher, pret } from './ecran.js';
 import { creerVraiEcran } from './vrai-ecran.js';
 import { creerCadence } from './cadence.js';
 import { creerFamille } from './famille.js';
+import { creerBulles } from './bulles.js';
 
 const { PI, sin, cos, abs, min, max, exp, round, hypot, floor } = Math;
 const borne = T.MathUtils.clamp;
@@ -278,16 +279,20 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
   }
 
   /* Cadrage : l'objet tient dans l'espace que la page lui donne */
-  let taille = '', vueMm = 150, hisse = 0;      // hisse : de combien d'ecrans la corde le remonte, quand il quitte l'ouverture
+  let taille = '', vueMm = 150;
   function cadrer(){
     const W = zone.clientWidth, H = zone.clientHeight; if(!W||!H) return; const { haut, bas } = cadre(second.k,recul), k = Math.tan(camera.fov*PI/360)*2/H;      // k : millimetres par pixel, a un millimetre de distance
     const D = (HAUT-BAS)/(bas-haut)/k, milieu = (HAUT+BAS)/2, decale = round(H/2-(haut+bas)/2);
     camera.aspect = W/H; camera.position.set(0,milieu,D+9); camera.lookAt(0,milieu,0); camera.near = D-150; camera.far = D+200; 
     // Le recit peut s'approcher d'un point de l'objet : on agrandit une partie de l'image, sans changer la perspective
-    const mmpx = k*camera.position.z; vueMm = mmpx*H; const base = { zoom:1, x:0, y:milieu, tx:.5, ty:(haut+bas)/2/H-hisse }, v = guide?guide.vue(base):base; v.zoom *= 1+.05*effort+rebond.x*.55; const ox = W/2+v.x/mmpx-v.tx*W/v.zoom, oy = H/2-(v.y-milieu)/mmpx-v.ty*H/v.zoom;
+    const mmpx = k*camera.position.z; vueMm = mmpx*H; const base = { zoom:1, x:0, y:milieu, tx:.5, ty:(haut+bas)/2/H }, v = guide?guide.vue(base):base; v.zoom *= 1+.05*effort+rebond.x*.55; const ox = W/2+v.x/mmpx-v.tx*W/v.zoom, oy = H/2-(v.y-milieu)/mmpx-v.ty*H/v.zoom;
     camera.setViewOffset(W,H,ox,oy,W/v.zoom,H/v.zoom); const r = rendu.getPixelRatio(), dim = [W,H,r].join(); if(dim!==taille){ taille = dim; rendu.setSize(W,H,false); }
     plafond = milieu+(H/2-oy+30)*mmpx; 
   }
+
+  // Les bulles de message, autour de lui (poseBulles, dans recit.js)
+  const bulles = creerBulles(T); monde.add(bulles.objet); let gomme = null;
+  const flotter = s => { const k = guide?.bulles||0; if(!k&&!bulles.objet.visible) return; bulles.placer(k,{ camera, W:zone.clientWidth, H:zone.clientHeight, s, gomme:k>1?gomme?.():null }); pivot.visible = k<1.5; corde.visible = corde.visible&&pivot.visible; };
 
   /* La famille, sur la page d'accueil */
   const famille = creerFamille({ rendu, nettete, lampe, modele, habiller:(o,nom)=>habiller(o,MF,tenue(nom)), teinte:nom=>COQUES[nom].coque, animerEcran:(rang,t,actif)=>{ ecran.peindre(cf,actif&&!calme?['marche','coeur','voix'][rang%3]:['marche','coeur','voix'][rang%3],actif&&!calme?t:9); dalleF.needsUpdate = true; }, environnement:monde.environment, rotation:monde.environmentRotation, fond, calme });
@@ -313,7 +318,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     }
     m.vz += (-32*m.z-2.6*m.vz-m.vy*.35)*dt; m.z = borne(m.z+m.vz*dt,-.5,.5);
     const c = (t-m.choc)/1000, k = (calme||c>1.1?0:sin(c*34)*exp(-4.2*c))+demo.agite, s = calme?0:t/1000;
-    const a = -ECART*second.k; tour.rotation.y = m.y-.44+.78*second.k+(calme?0:.17*sin(s*.62))+(guide?regard.x*.2:0); pivot.rotation.set(m.x*.55+.02*sin(s*.8)+(guide?regard.y*.07:0),0,m.z*.5+.018*sin(s*.95)+k*.13); if(effort>0||nuit!==(guide?.nuit||0)) veiller(); pivot.position.x = a+m.z*9+(calme?0:.7*sin(s*.7)); boo.rotation.y = k*.1; tendre(brins,pivot,a,s,k*1.6,attacher(premiere,boo,corde,dt,()=>{ m.vz -= 1.2; navigator.vibrate?.(25); })); accompagner(s,dt);
+    const a = -ECART*second.k; tour.rotation.y = m.y-.44+.78*second.k+(calme?0:.17*sin(s*.62))+(guide?regard.x*.2:0); pivot.rotation.set(m.x*.55+.02*sin(s*.8)+(guide?regard.y*.07:0),0,m.z*.5+.018*sin(s*.95)+k*.13); if(effort>0||nuit!==(guide?.nuit||0)) veiller(); pivot.position.x = a+m.z*9+(calme?0:.7*sin(s*.7)); boo.rotation.y = k*.1; tendre(brins,pivot,a,s,k*1.6,attacher(premiere,boo,corde,dt,()=>{ m.vz -= 1.2; navigator.vibrate?.(25); })); accompagner(s,dt); flotter(s);
     if(vitrine){ const but = vouloirRecul(); if(recul!==but){ recul = calme||abs(but-recul)<.002?but:recul+(but-recul)*(1-exp(-dt*7)); cadrer(); } }
     if(!calme) montrerGeste(t);
     for(const o of touches){ const u = o.userData; u.v += (-420*(o.position.z-u.z+(u.enfonce||0)*.72)-30*u.v)*dt; o.position.z = max(o.position.z+u.v*dt,u.z-.8); }
@@ -351,7 +356,8 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     // Avec ou sans la corde, pour le premier ou le deuxieme Boo
     corder(oui,rang=0){ (rang?second.attache:premiere).voulue = oui; },
     // Suit le defilement de l'accueil : une pose du recit, ou rien sur le premier ecran. La molette tourne avec la page
-    hisser(v){ if(v===hisse) return; hisse = v; if(!vitrine) cadrer(); },
+    // Ou se trouve le chewing-gum de l'histoire, en pixels de la page : une fonction
+    viserGomme(f){ gomme = f; },
     raconter(pose, cran=0){ if(!vitrine){ if(pose&&!guide){ const tours = round(m.y/(2*PI))*2*PI; m.y -= tours; m.cible -= tours; } else if(!pose&&guide){ deFace(); prochain = performance.now()+6000; } if(pose?.dos&&!guide?.dos) guideDos = performance.now()+350; guide = pose; zone.classList.toggle('recit',!!pose); if(performance.now()>tenuJusqu) jouer(pose?.ecran||'film'); veiller(); cadrer(); } axe.rotation.z -= cran; },
     exposer(oui){ vitrine = oui; second.k = oui&&second.voulu?1:0; second.v = 0; montrer(second.k>0); recul = oui?vouloirRecul():1; for(const [a,o,c] of [[premiere,boo,corde],[second.attache,second.objet,second.corde]]){ a.k = !oui||a.voulue?1:0; a.v = 0; lever(o,(1-a.k)*LEVEE,a.k>0); c.visible = a.k>0&&(a===premiere||second.k>0); } guide = null; tenuJusqu = 0; eclairer(0); zone.classList.remove('recit'); jouer('film'); m.vy = 0; if(oui){ m.y = calme?0:-2.4; m.vz = calme?0:1.4; versVue(0,0); } else deFace(); prochain = performance.now()+6000; cadrer(); rendu.render(monde,camera); },
     // Les millimetres que montre l'ecran de haut en bas, sans agrandir
@@ -370,7 +376,7 @@ export async function creerBoo(zone, { logo, leds, fond, cadre, choix, surClic, 
     // Le milieu de son ecran, dans la page
     ouEcran(){ repere.set(0,8,9); boo.localToWorld(repere).project(camera); return [(repere.x+1)/2*zone.clientWidth,(1-repere.y)/2*zone.clientHeight]; },
     // Dessine une fois ce qui n'apparait que plus loin, pour que la carte graphique l'ait deja
-    preparer(){ montrer(true); for(const k of [1,0]){ ouvrir(k); rendu.render(monde,camera); montrer(false); } },
+    preparer(){ bulles.montrer(true); rendu.render(monde,camera); bulles.montrer(false); montrer(true); for(const k of [1,0]){ ouvrir(k); rendu.render(monde,camera); montrer(false); } },
     voir:i=>versVue(m.y,i),
     demarrer(){ requestAnimationFrame(t=>{ avant = t; prochain = t+6000; if(!calme) m.y = -PI*1.1; image3D(t); }); } };
 }

@@ -10,11 +10,13 @@ export function creerHistoire(section, { theatre, calme, avant=0, finie }){
     // Appelee a chaque image de la page. Rend vrai si l'histoire couvre tout l'ecran.
     animer(){
       const b = section.getBoundingClientRect(), h = fenetre.clientHeight; if(b.bottom<0||b.top>h){ if(s) s.dort = true; cachee = true; return false; }
-      const brut = -b.top/h-avant, l = Math.min(dernier,Math.max(0,brut)), v = Math.min(1,Math.max(0,(brut+.62)/.55)); fenetre.style.opacity = v>=1?.999:v*v*(3-2*v); fenetre.style.visibility = v?'':'hidden';
+      const brut = -b.top/h-avant, l = Math.min(dernier,Math.max(0,brut)), v = Math.min(1,Math.max(0,(brut+.62)/.45)); fenetre.style.opacity = v>=1?.999:v*v*(3-2*v); fenetre.style.visibility = v?'':'hidden';
       if(s) s.dort = !v||brut>dernier+.02&&!(piece?.place<dernier-.05);      // en partant, elle garde sa derniere image : la suite a toute la carte graphique pour elle
       const i = Math.round(l), la = Math.abs(l-i)<PRES?i:-1; if(la!==dit){ dit = la; blocs.forEach((e,k)=>e.classList.toggle('la',k===la)); }
       if(piece&&v&&(cachee||l!==demande)){ if(calme||cachee) piece.forcer(l); else piece.aller(l); demande = l; s.sale = true; } cachee = !v;
       if(finie){ const t = performance.now(); if(l<=dernier-.1) depuis = 0; else depuis ||= t; if(depuis&&piece?.place<dernier-.1&&t-depuis<PATIENCE*1000) vue = 0; else vue = depuis&&(vue||t); if(vue&&t-vue>VUE*1000){ finie(); finie = null; } }
-      return brut>=0&&brut<=dernier;
-    } };
+      return v>=1&&brut<=dernier;
+    },
+    // Le chewing-gum, tel qu'on le voit : son centre et son rayon, en pixels de la page
+    gomme(){ const g = piece?.gomme(); if(!g) return null; const r = fenetre.querySelector('canvas').getBoundingClientRect(), f = fenetre.getBoundingClientRect(); return [g[0]*r.width+r.left-f.left,g[1]*r.height+r.top-f.top,g[2]*r.height]; } };
 }
